@@ -1,0 +1,53 @@
+<section class="view-section" id="view-tester">
+  <div class="glass-card test-console-wrapper">
+    <div class="console-card-header">
+      <h3 class="section-heading">Test Console — Xác Thực Model AI</h3>
+      <p class="section-desc">Gửi yêu cầu thử nghiệm trực tiếp qua cơ chế failover của Bridge.</p>
+    </div>
+
+    <form id="form-test-console" onsubmit="return false;" class="form-grid">
+      <div class="input-field">
+        <label for="select-provider">Nhà Cung Cấp Model</label>
+        <select id="select-provider" class="control-input">
+          <option value="gemini">Google Gemini</option>
+          <option value="claude">Anthropic Claude</option>
+          <option value="openai">OpenAI GPT</option>
+        </select>
+      </div>
+
+      <div class="input-field">
+        <label for="input-prompt">Prompt Kiểm Tra</label>
+        <input type="text" id="input-prompt" class="control-input mono"
+          value="Xin chào! Hãy xác nhận kết nối và trả lời ngắn gọn trong 1 câu." required>
+      </div>
+
+      <div class="console-actions">
+        <button type="button" class="btn btn-primary" id="btn-run-console">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-icon-play" aria-hidden="true">▶</span>
+          <span id="btn-run-text">Gửi Yêu Cầu Test</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="console-output">
+      <div class="output-top-bar">
+        <div class="output-meta">
+          <span class="output-dot" aria-hidden="true"></span>
+          <span class="output-title">Console Output</span>
+          <span class="output-badge" id="output-status-badge">STANDBY</span>
+          <span class="output-stat mono" id="output-latency-tag">-- ms</span>
+        </div>
+        <button class="btn-copy" id="btn-copy-output" title="Sao chép nội dung" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="copy-label">Copy JSON</span>
+        </button>
+      </div>
+      <pre id="console-output-text" class="mono">// Kết quả phản hồi từ mô hình sẽ hiển thị tại đây...</pre>
+    </div>
+  </div>
+</section>

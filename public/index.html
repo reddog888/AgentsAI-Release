@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agents AI Local — Unified Cockpit & MCP Bridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="dark-theme">
+  <!-- Top Background Ambient Glows -->
+  <div class="glow-orb glow-purple"></div>
+  <div class="glow-orb glow-cyan"></div>
+
+  <!-- Header Bar -->
+  <header class="navbar glass-panel">
+    <div class="nav-brand">
+      <div class="logo-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Agents AI Local</h1>
+        <span class="brand-sub">Unified MCP Bridge • Antigravity IDE</span>
+      </div>
+    </div>
+
+    <div class="nav-center-metrics">
+      <div class="metric-pill">
+        <span class="status-dot pulsing"></span>
+        <span class="metric-label">Bridge:</span>
+        <span class="metric-val" id="bridge-status">ONLINE (127.0.0.1:8787)</span>
+      </div>
+      <div class="metric-pill">
+        <span class="metric-label">Brain Storage:</span>
+        <span class="metric-val mono" title="C:\Users\vminh\.gemini\antigravity-ide\brain">.../brain</span>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-secondary" id="btn-refresh-data" title="Làm mới dữ liệu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+        </svg>
+        <span>Làm mới</span>
+      </button>
+      <button class="btn btn-primary" id="btn-open-add-modal">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>+ Thêm Tài Khoản</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main App Layout -->
+  <main class="app-container">
+    <!-- Quick Stats Cards Row -->
+    <section class="stats-grid">
+      <div class="glass-card stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Chính Sách Điều Phối</span>
+          <span class="tag-badge tag-green">Sticky-Until-Exhausted</span>
+        </div>
+        <div class="stat-main-text">Dùng hết Acc A → mới sang B</div>
+        <div class="stat-footer">Tự động check A reset sau 5h để quay về</div>
+      </div>
+
+      <div class="glass-card stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Tổng Yêu Cầu</span>
+          <span class="tag-badge tag-blue" id="stat-total-reqs">0 reqs</span>
+        </div>
+        <div class="stat-value" id="val-total-requests">0</div>
+        <div class="stat-footer" id="val-tokens-summary">0 tokens xử lý</div>
+      </div>
+
+      <div class="glass-card stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Model Catalog</span>
+          <span class="tag-badge tag-purple">Bleeding Edge</span>
+        </div>
+        <div class="stat-main-text">GPT 5.6 (Sol/Luna/Tera) • Claude 5.0 (Opus/Sonnet/Haiku)</div>
+        <div class="stat-footer">Sẵn sàng slot: Astra 6 & Fable 5.1 (x5/x20)</div>
+      </div>
+
+      <div class="glass-card stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Tài Khoản Hoạt Động</span>
+          <span class="tag-badge tag-orange" id="stat-active-count">0 Sẵn Sàng</span>
+        </div>
+        <div class="stat-value" id="val-accounts-count">0</div>
+        <div class="stat-footer" id="val-cooldown-count">0 đang cooldown</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-nav glass-panel">
+      <button class="tab-btn active" data-target="tab-accounts" id="tab-btn-accounts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Quản Trị Tài Khoản & Quota Pool</span>
+      </button>
+      <button class="tab-btn" data-target="tab-test" id="tab-btn-test">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span>Test Console & Model Tester</span>
+      </button>
+      <button class="tab-btn" data-target="tab-logs" id="tab-btn-logs">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span>Lịch Sử Hoạt Động & Brain Log</span>
+      </button>
+    </div>
+
+    <!-- Tab 1: Accounts Pool -->
+    <div class="tab-content active" id="tab-accounts">
+      <!-- Claude Section -->
+      <div class="provider-section">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <span class="provider-badge badge-claude">CLAUDE</span>
+            <h2>Claude Suite (5.0 Opus • Sonnet • Haiku)</h2>
+          </div>
+          <div class="section-meta">
+            <span class="info-pill">Default: <strong>claude-sonnet-5.0</strong></span>
+            <span class="info-pill reserve-pill" title="Dành riêng cho x5/x20">Slot x5/x20:
+              <strong>claude-fable-5.1</strong></span>
+          </div>
+        </div>
+        <div class="accounts-grid" id="claude-accounts-container">
+          <div class="empty-state">Đang tải danh sách tài khoản Claude...</div>
+        </div>
+      </div>
+
+      <!-- OpenAI Section -->
+      <div class="provider-section">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <span class="provider-badge badge-openai">OPENAI</span>
+            <h2>OpenAI Suite (GPT 5.6 Luna • Sol • Tera)</h2>
+          </div>
+          <div class="section-meta">
+            <span class="info-pill">Default: <strong>gpt-5.6-luna</strong></span>
+            <span class="info-pill reserve-pill" title="Dành riêng cho x5/x20">Slot x5/x20:
+              <strong>gpt-astra-6</strong></span>
+          </div>
+        </div>
+        <div class="accounts-grid" id="openai-accounts-container">
+          <div class="empty-state">Đang tải danh sách tài khoản OpenAI...</div>
+        </div>
+      </div>
+
+      <!-- Gemini Section -->
+      <div class="provider-section">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <span class="provider-badge badge-gemini">GEMINI</span>
+            <h2>Gemini Cloud Suite (3.8 • 3.7 • 3.6 Flash & Pro)</h2>
+          </div>
+          <div class="section-meta">
+            <span class="info-pill">Default: <strong>gemini-3.8-flash</strong></span>
+          </div>
+        </div>
+        <div class="accounts-grid" id="gemini-accounts-container">
+          <div class="empty-state">Đang tải danh sách tài khoản Gemini...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Test Console -->
+    <div class="tab-content" id="tab-test">
+      <div class="glass-card test-console-card">
+        <div class="console-header">
+          <h3>Thử Nghiệm Trực Tiếp Với Gemini & Model Catalog</h3>
+          <p class="text-muted">Kiểm tra kết nối tài khoản đang hoạt động (Sticky) và quan sát cơ chế failover tức thì.
+          </p>
+        </div>
+        <div class="console-form">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="test-provider-select">Nhà Cung Cấp</label>
+              <select id="test-provider-select" class="form-control">
+                <option value="gemini" selected>Gemini Cloud (Google)</option>
+                <option value="claude">Claude (Anthropic)</option>
+                <option value="openai">OpenAI (GPT / Codex)</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label for="test-model-select">Model Lựa Chọn</label>
+              <select id="test-model-select" class="form-control">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="test-prompt-input">Nội Dung Yêu Cầu</label>
+            <textarea id="test-prompt-input" class="form-control mono" rows="4"
+              placeholder="Nhập prompt test tại đây...">Giúp tôi viết 1 LandingPage nhé ko cần quá chi tiết chỉ cần đơn giản thôi là đc rồi!</textarea>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" id="btn-run-test">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Gửi Yêu Cầu Test</span>
+            </button>
+            <span class="test-spinner" id="test-spinner" style="display:none;">⏳ Đang xử lý...</span>
+          </div>
+        </div>
+
+        <div class="console-output-wrap">
+          <div class="output-header">
+            <span>Kết Quả Trả Về:</span>
+            <span class="output-meta" id="test-result-meta">Chưa chạy</span>
+          </div>
+          <pre class="output-box mono" id="test-output-box">// Kết quả phản hồi sẽ hiển thị tại đây...</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: History & Brain Explorer -->
+    <div class="tab-content" id="tab-logs">
+      <div class="glass-card">
+        <div class="table-header">
+          <h3>Nhật Ký Yêu Cầu Gần Nhất</h3>
+          <button class="btn btn-sm btn-secondary" id="btn-refresh-logs">Cập nhật log</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Thời Gian</th>
+                <th>Tài Khoản</th>
+                <th>Provider</th>
+                <th>Model</th>
+                <th>Tokens</th>
+                <th>Độ Trễ</th>
+                <th>Trạng Thái</th>
+              </tr>
+            </thead>
+            <tbody id="logs-table-body">
+              <tr>
+                <td colspan="7" class="text-center">Chưa có bản ghi nào.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-top: 1.5rem;">
+        <div class="table-header">
+          <h3>Các Phiên Lưu Trữ Trong Antigravity Brain</h3>
+          <span class="text-muted" id="brain-path-label">C:\Users\vminh\.gemini\antigravity-ide\brain</span>
+        </div>
+        <div class="brain-list" id="brain-conv-list">
+          <div class="empty-state">Đang quét thư mục Brain...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Add / Edit Account -->
+  <div class="modal-overlay" id="account-modal">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h3 id="modal-title">Thêm Tài Khoản Mới</h3>
+        <button class="btn-close" id="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="modal-provider">Nhà Cung Cấp</label>
+          <select id="modal-provider" class="form-control">
+            <option value="claude">Claude (Anthropic)</option>
+            <option value="openai">OpenAI (Codex / GPT)</option>
+            <option value="gemini">Gemini Cloud</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-acc-id">Mã Định Danh (ID)</label>
+          <input type="text" id="modal-acc-id" class="form-control mono"
+            placeholder="Ví dụ: claude_a, claude_b, openai_a">
+          <small class="text-muted">Mã duy nhất để định danh tài khoản.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-label">Nhãn Hiển Thị</label>
+          <input type="text" id="modal-label" class="form-control"
+            placeholder="Ví dụ: Claude x5 (Acc Chính - vminh@...)">
+        </div>
+
+        <div class="form-group">
+          <label for="modal-priority">Độ Ưu Tiên (Thứ tự A → B → C)</label>
+          <select id="modal-priority" class="form-control">
+            <option value="1">Ưu tiên 1 (Tài khoản A - Dùng đầu tiên)</option>
+            <option value="2">Ưu tiên 2 (Tài khoản B - Dự phòng khi A hết limit)</option>
+            <option value="3">Ưu tiên 3 (Tài khoản C - Dự phòng tiếp theo)</option>
+            <option value="4">Ưu tiên 4 (Tài khoản D)</option>
+          </select>
+          <small class="text-muted">Hệ thống luôn dùng hết A rồi mới chuyển sang B. Khi B hết sẽ kiểm tra lại A
+            trước.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-auth-type">Loại Xác Thực</label>
+          <select id="modal-auth-type" class="form-control">
+            <option value="api_key">API Key (Google AI Studio / OpenAI / Anthropic)</option>
+            <option value="cli_token">Web Session Cookie / Token (gemini.google.com - Trừ Quota Web PRO)</option>
+          </select>
+          <small class="text-muted" id="auth-type-hint">Để trừ Quota Web PRO (gemini.google.com/u/1/usage): Chọn
+            <strong>Web Session Cookie</strong> và dán <code>__Secure-1PSID</code> (hoặc kèm
+            <code>__Secure-1PSIDTS</code>) lấy từ F12 trình duyệt.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-credential">Khóa Bảo Mật / Cookie / Token</label>
+          <input type="password" id="modal-credential" class="form-control mono"
+            placeholder="sk-ant-... hoặc sk-proj-... hoặc __Secure-1PSID=...; __Secure-1PSIDTS=...">
+          <small class="text-muted">Được mã hóa an toàn bằng thuật toán AES-256 trước khi lưu vào SQLite local.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-cancel-modal">Hủy</button>
+        <button class="btn btn-primary" id="btn-save-account">Lưu Tài Khoản</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>

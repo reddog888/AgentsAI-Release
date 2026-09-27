@@ -1,0 +1,128 @@
+/* ============================================================
+   RESPONSIVE (Mobile & Tablet Layout)
+   ============================================================ */
+@media (max-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar-overlay {
+    display: block;
+    z-index: 90;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    max-width: var(--sidebar-w);
+    height: 100vh;
+    height: 100dvh;
+    transform: translate3d(-100%, 0, 0);
+    box-shadow: 10px 0 35px rgba(0, 0, 0, 0.65);
+    transition: transform var(--transition-smooth);
+    padding: 1.25rem 1rem;
+    will-change: transform;
+    z-index: 100;
+    background: #090d16; /* Nền đậm đặc, sắc nét 100%, không bị mờ đục xuyên thấu */
+    opacity: 1 !important;
+  }
+
+  .sidebar.open {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .sidebar * {
+    opacity: 1;
+  }
+
+  .main-content {
+    position: relative;
+    z-index: 1;
+  }
+
+  .sidebar :is(.brand-info, .status-texts, .nav-label) {
+    display: flex;
+    opacity: 1;
+  }
+
+  .sidebar .sidebar-footer {
+    display: block;
+    opacity: 1;
+  }
+
+  .sidebar :is(.sidebar-brand, .bridge-status-badge, .nav-item) {
+    justify-content: flex-start;
+  }
+
+  .sidebar .bridge-status-badge {
+    padding: 0.6rem 0.75rem;
+    background: rgba(16, 185, 129, 0.08);
+    border-color: rgba(16, 185, 129, 0.22);
+  }
+
+  .sidebar .nav-item {
+    padding: 0.65rem 0.8rem;
+  }
+
+  .sidebar .nav-item::after {
+    display: none !important;
+  }
+
+  .btn-sidebar-close {
+    display: block;
+  }
+
+  .topbar {
+    padding: 0.85rem 1.2rem;
+  }
+
+  .content-scrollable {
+    padding: 1.2rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar-sub {
+    display: none;
+  }
+
+  .topbar-title h1 {
+    font-size: 1.05rem;
+  }
+
+  .topbar-actions .btn-text {
+    display: none;
+  }
+
+  .topbar-actions .btn {
+    padding: 0.55rem;
+  }
+
+  .stats-grid,
+  .accounts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-grid {
+    gap: 0.8rem;
+  }
+
+  .provider-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .acc-card {
+    padding: 0.85rem;
+  }
+
+  #console-output-text {
+    max-height: 260px;
+  }
+}

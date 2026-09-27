@@ -1,0 +1,243 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 280px;
+  padding: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0b0e14;
+  color: #e2e8f0;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #1a2234;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #f1f5f9;
+}
+
+.brand-sub {
+  font-size: 10px;
+  color: #64748b;
+}
+
+/* Flat Toggle Switch */
+.switch-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.switch-label {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.switch {
+  position: relative;
+  width: 32px;
+  height: 18px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  inset: 0;
+  background-color: #1e2638;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  height: 12px;
+  width: 12px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #94a3b8;
+  border-radius: 50%;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
+}
+
+input:checked + .slider {
+  background-color: #0284c7;
+}
+
+input:checked + .slider::before {
+  transform: translateX(14px);
+  background-color: #ffffff;
+}
+
+/* Tab Indicator Card */
+.tab-info {
+  background: #111622;
+  border: 1px solid #1c2436;
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tab-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tab-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-domain {
+  font-size: 10px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #1e2638;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tab-status.ready {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.tab-status.unsupported {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+/* Action Button */
+.action-btn {
+  width: 100%;
+  padding: 10px 14px;
+  background: #0284c7;
+  border: 1px solid #0369a1;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.15s ease;
+  margin-bottom: 10px;
+}
+
+.action-btn:hover:not(:disabled) {
+  background: #0369a1;
+  transform: translateY(-1px);
+}
+
+.action-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.action-btn:disabled {
+  background: #141a26;
+  border-color: #1c2436;
+  color: #475569;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.action-btn.loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.action-btn.cooldown {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: #1e2638;
+  border-color: #2a354d;
+  color: #94a3b8;
+  transform: none;
+}
+
+/* Notification Box */
+.notice-box {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #64748b;
+  background: #0d111a;
+  border: 1px solid #161e2e;
+  border-radius: 6px;
+  padding: 7px 10px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.notice-box.success {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.25);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.notice-box.warning {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.05);
+}
+
+.notice-box.error {
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.05);
+}

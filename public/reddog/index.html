@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RedDog AI Bridge — Cầu Nối Model AI & Điều Phối Quota Thông Minh</title>
+  <meta name="description"
+    content="Hạ tầng hợp nhất và điều phối Model AI (Gemini Web Pro $20, Claude 5.0, GPT 5.6) kết nối trực tiếp vào Antigravity IDE qua giao thức MCP.">
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+
+  <!-- Modular Stylesheet -->
+  <link rel="stylesheet" href="/reddog/index.css">
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="container header-nav">
+      <a href="/reddog" class="logo" aria-label="RedDog AI Bridge">
+        <div class="logo-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="4,4 10,4 12,8 8,12 4,8" fill="rgba(255,42,84,0.3)" />
+            <polygon points="20,4 14,4 12,8 16,12 20,8" fill="rgba(0,240,255,0.3)" />
+            <polygon points="12,8 16,12 12,20 8,12" fill="#ff2a54" />
+          </svg>
+        </div>
+        <span>RedDog <span class="logo-accent">AI Bridge</span></span>
+      </a>
+
+      <nav aria-label="Điều hướng">
+        <ul class="nav-menu">
+          <li><a href="#models" class="nav-link">Model AI</a></li>
+          <li><a href="#features" class="nav-link">Tính năng</a></li>
+          <li><a href="#stats" class="nav-link">Số Liệu</a></li>
+          <li><a href="/dashboard" class="nav-link">Bảng Điều Khiển</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <a href="/index.html" class="btn btn-secondary">Videcoding</a>
+        <a href="/dashboard" class="btn btn-primary">Vào Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main>
+    <!-- HERO SECTION -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-tag">Cầu Nối AI Đa Nền Tảng • MCP Unified Bridge v2.0</div>
+        <h1 class="hero-title">
+          Điều Phối Model AI & Quản Trị Quota Với <span class="hero-gradient-text">RedDog AI Bridge</span>
+        </h1>
+        <p class="hero-subtitle">
+          Hợp nhất sức mạnh của Google Gemini Web Pro $20, Anthropic Claude 5.0 và OpenAI GPT 5.6 trực tiếp vào
+          Antigravity IDE. Tiết kiệm tối đa chi phí với cơ chế xoay tua tài khoản Sticky-Until-Exhausted và khóa cứng
+          Zero Silent Fallback.
+        </p>
+        <div class="hero-actions">
+          <a href="#stats" class="btn btn-primary">
+            <span>Xem Số Liệu Hiệu Năng</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+          <a href="/dashboard" class="btn btn-secondary">Vào Bảng Quản Trị Quota</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL SUITE SHOWCASE -->
+    <section class="models-section" id="models">
+      <div class="container">
+        <div class="section-header">
+          <div class="hero-tag">Model Catalog</div>
+          <h2 class="section-title">Hệ Sinh Thái Model AI Hiện Đại Nhất</h2>
+          <p class="section-desc">Hỗ trợ đầy đủ các dòng model thế hệ mới nhất với cơ chế xác thực kép (Web + API).</p>
+        </div>
+
+        <div class="models-grid">
+          <!-- Gemini Card -->
+          <article class="model-card">
+            <div class="model-badge gemini-badge">Google Gemini</div>
+            <h3 class="model-name">Gemini 3.8 Flash & Pro</h3>
+            <p class="model-desc">Tận dụng Quota gói cá nhân $20/tháng trên gemini.google.com qua Web Session Cookie
+              hoặc kết nối Google AI Studio API key.</p>
+            <ul class="model-features">
+              <li>✓ Tốc độ suy luận siêu tốc 0ms lag</li>
+              <li>✓ Hỗ trợ tự động hồi phục 503 spike</li>
+              <li>✓ Khóa cứng Quota Pro qua MCP</li>
+            </ul>
+          </article>
+
+          <!-- Claude Card -->
+          <article class="model-card">
+            <div class="model-badge claude-badge">Anthropic Claude</div>
+            <h3 class="model-name">Claude 5.0 (Sonnet / Opus)</h3>
+            <p class="model-desc">Chuyên gia lập trình kiến trúc sâu, code generation, refactoring phức tạp với tư duy
+              chặt chẽ và an toàn tuyệt đối.</p>
+            <ul class="model-features">
+              <li>✓ Sonnet 5.0 mặc định cho coding</li>
+              <li>✓ Opus 5.0 xử lý bài toán trừu tượng</li>
+              <li>✓ Failover mượt mà khi chạm limit</li>
+            </ul>
+          </article>
+
+          <!-- OpenAI Card -->
+          <article class="model-card">
+            <div class="model-badge openai-badge">OpenAI GPT</div>
+            <h3 class="model-name">GPT 5.6 (Luna / Sol / Tera)</h3>
+            <p class="model-desc">Coding agent thông minh và bộ máy suy luận toán học, logic sâu sắc. Sẵn sàng slot nâng
+              cấp GPT-Astra-6.</p>
+            <ul class="model-features">
+              <li>✓ Luna cho autonomous coding agent</li>
+              <li>✓ Sol siêu tốc độ, nhẹ nhàng</li>
+              <li>✓ Tera cho deep mathematical reasoning</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES SECTION -->
+    <section class="features" id="features">
+      <div class="container">
+        <div class="section-header">
+          <div class="hero-tag">Kiến Trúc Đột Phá</div>
+          <h2 class="section-title">Tính Năng Cốt Lõi Của RedDog AI Bridge</h2>
+          <p class="section-desc">Được thiết kế theo chuẩn Zero-Junk, tối ưu hóa triệt để chi phí token và tài nguyên
+            phần cứng.</p>
+        </div>
+
+        <div class="features-grid">
+          <!-- Feature Card 1 -->
+          <article class="card">
+            <div class="card-icon red">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              </svg>
+            </div>
+            <h3 class="card-title">Xoay Tua Sticky-Until-Exhausted</h3>
+            <p class="card-text">Dùng hết sạch tài khoản hiện tại trước khi chuyển acc mới nhằm tối ưu ngữ cảnh nạp
+              token. Tự động kiểm tra và ưu tiên phục hồi acc chính A > B > C khi hết cooldown 5h.</p>
+          </article>
+
+          <!-- Feature Card 2 -->
+          <article class="card">
+            <div class="card-icon cyan">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+            </div>
+            <h3 class="card-title">Giao Thức MCP Native Cho Antigravity</h3>
+            <p class="card-text">Cung cấp 7 công cụ MCP chuẩn hóa (delegate_to_gemini, claude, gpt, switch_account...).
+              Đồng bộ toàn bộ log đàm thoại và artifacts trực tiếp vào thư mục Antigravity Brain.</p>
+          </article>
+
+          <!-- Feature Card 3 -->
+          <article class="card">
+            <div class="card-icon gold">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <h3 class="card-title">Đồng Bộ Cookie 1-Chạm (Anti-Junk Shield)</h3>
+            <p class="card-text">Tiện ích Chrome Extension v1.3.1 tự động phát hiện tab AI và đồng bộ cookie phiên cốt
+              lõi. Khóa chống spam click 3s, cooldown 5 phút và tự động bỏ qua cookie rác quảng cáo.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS STRIP -->
+    <section class="stats" id="stats">
+      <div class="container">
+        <div class="section-header">
+          <div class="hero-tag">Real-Time Metrics</div>
+          <h2 class="section-title">Số Liệu Vận Hành Hệ Thống</h2>
+          <p class="section-desc">Được đo lường trực tiếp qua các cụm proxy node và MCP bridge thời gian thực.</p>
+        </div>
+
+        <div class="stats-container">
+          <div class="stat-item">
+            <div class="stat-number" id="rd-stat-latency">--<span class="stat-accent">ms</span></div>
+            <div class="stat-label">Độ Trễ Trung Bình</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="rd-stat-requests">0</div>
+            <div class="stat-label">Tổng Lượt Yêu Cầu AI</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="rd-stat-success">100<span class="stat-accent">%</span></div>
+            <div class="stat-label">Tỷ Lệ Phản Hồi Thành Công</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">3<span class="stat-accent"> AI Providers</span></div>
+            <div class="stat-label">Gemini • Claude • GPT</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="logo">
+          <div class="logo-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="4,4 10,4 12,8 8,12 4,8" fill="rgba(255,42,84,0.3)" />
+              <polygon points="20,4 14,4 12,8 16,12 20,8" fill="rgba(0,240,255,0.3)" />
+              <polygon points="12,8 16,12 12,20 8,12" fill="#ff2a54" />
+            </svg>
+          </div>
+          <span>RedDog <span class="logo-accent">AI Bridge</span></span>
+        </div>
+        <ul class="footer-links">
+          <li><a href="/dashboard" class="footer-link">Bảng Quản Trị Quota</a></li>
+          <li><a href="/health" class="footer-link">API Health Status</a></li>
+          <li><a href="#models" class="footer-link">Danh Sách Model</a></li>
+          <li><a href="#stats" class="footer-link">Số Liệu Hiệu Năng</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 RedDog AI Bridge. Chuẩn tối ưu hóa hiệu năng cực hạn (Zero-Junk Architecture).</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modular Scripts -->
+  <script src="/reddog/app.js"></script>
+
+</body>
+
+</html>

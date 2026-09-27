@@ -1,0 +1,15 @@
+/* ============================================================
+   Agents AI Local — Cockpit Design System (Modular CSS)
+   Separation of Concerns & Micro Design Architecture
+   ============================================================ */
+
+@import './styles/variables.css';
+@import './styles/base.css';
+@import './styles/sidebar.css';
+@import './styles/header.css';
+@import './styles/stats.css';
+@import './styles/accounts.css';
+@import './styles/badges-quota.css';
+@import './styles/test-console.css';
+@import './styles/modal.css';
+@import './styles/responsive.css';

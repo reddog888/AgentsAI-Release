@@ -1,0 +1,282 @@
+/* ============================================================
+   SIDEBAR & MINI RAIL SYSTEM
+   ============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  max-width: var(--sidebar-w);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem 0.75rem;
+  border-right: 1px solid var(--panel-border);
+  background: var(--bg-sidebar);
+  position: relative;
+  z-index: 100;
+  overflow: hidden;
+  transition: width var(--transition-smooth), min-width var(--transition-smooth), max-width var(--transition-smooth), padding var(--transition-smooth);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.15rem;
+  height: 40px;
+  padding: 0 0.35rem;
+  overflow: hidden;
+}
+
+.logo-box {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+.brand-info {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.brand-info h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.brand-sub {
+  font-size: 0.68rem;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+.btn-sidebar-close {
+  display: none;
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.3rem;
+  border-radius: 6px;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.btn-sidebar-close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Gateway Badge */
+.bridge-status-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+  transition: padding var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.status-indicator {
+  width: 8px;
+  min-width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  flex-shrink: 0;
+}
+
+.status-texts {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.status-label {
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.status-val {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-green);
+}
+
+/* Navigation List */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.65rem 0.8rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  width: 100%;
+  text-align: left;
+  transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.nav-item svg {
+  min-width: 18px;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.nav-item:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.nav-item.active {
+  color: #fff;
+  background: rgba(0, 240, 255, 0.02);
+  border-color: rgba(0, 240, 255, 0.25);
+  font-weight: 600;
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  width: 3px;
+  background: var(--accent-cyan);
+  border-radius: 0 3px 3px 0;
+}
+
+.nav-label {
+  white-space: nowrap;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 0.9rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  transition: opacity var(--transition-fast);
+}
+
+.system-version {
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.quick-links {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.quick-link {
+  color: var(--accent-cyan);
+  text-decoration: none;
+  font-size: 0.72rem;
+  transition: opacity var(--transition-fast);
+}
+
+.quick-link:hover {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+/* ============================================================
+   COLLAPSED / MINI RAIL (Desktop >= 901px)
+   ============================================================ */
+@media (min-width: 901px) {
+  .collapsed {
+    width: var(--sidebar-collapsed-w);
+    min-width: var(--sidebar-collapsed-w);
+    max-width: var(--sidebar-collapsed-w);
+    padding: 1.15rem 0.5rem;
+  }
+
+  .collapsed :is(.brand-info, .status-texts, .nav-label, .sidebar-footer) {
+    display: none !important;
+  }
+
+  .collapsed :is(.sidebar-brand, .bridge-status-badge, .nav-item) {
+    justify-content: center;
+  }
+
+  .collapsed .sidebar-brand {
+    padding: 0;
+  }
+
+  .collapsed .bridge-status-badge {
+    padding: 0.65rem 0;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .collapsed .nav-item {
+    padding: 0.7rem 0;
+  }
+
+  .collapsed .nav-item.active::before {
+    left: 2px;
+  }
+
+  /* Micro Tooltip */
+  .collapsed .nav-item::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%) scale(0.95);
+    background: #0f1420;
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    color: var(--text-main);
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    transition: opacity var(--transition-fast), transform var(--transition-fast);
+  }
+
+  .collapsed .nav-item:hover::after {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+}

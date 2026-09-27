@@ -1,0 +1,446 @@
+/* ==========================================================================
+   STATUS BADGES & QUOTA PROGRESS BARS (HIGH-PERFORMANCE HARDWARE-ACCELERATED)
+   ========================================================================== */
+
+:root {
+  /* Status & Tier Color Palette */
+  --q-cyan: #00f0ff;
+  --q-emerald: #10b981;
+  --q-emerald-text: #34d399;
+  --q-amber: #f59e0b;
+  --q-amber-text: #fbbf24;
+  --q-slate: #94a3b8;
+  --q-rose: #f43f5e;
+  --q-rose-text: #f87171;
+  --q-purple: #8b5cf6;
+  --q-purple-text: #c084fc;
+  --q-indigo-text: #a5b4fc;
+  --q-sky: #38bdf8;
+  --q-terracotta: #e07a5f;
+}
+
+/* --- Shared Badge Base Performance & Layout --- */
+.interactive-status-badge,
+.interactive-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  box-shadow: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.interactive-status-badge {
+  min-width: 86px;
+  padding: 0 0.5rem;
+}
+
+.interactive-mode-badge {
+  min-width: 66px;
+  padding: 0 0.45rem;
+}
+
+/* Hover Content Swapping (Shared) */
+.interactive-status-badge .hover-text,
+.interactive-mode-badge .hover-text {
+  display: none;
+}
+
+.interactive-status-badge:hover .default-text,
+.interactive-mode-badge:hover .default-text {
+  display: none;
+}
+
+.interactive-status-badge:hover .hover-text,
+.interactive-mode-badge:hover .hover-text {
+  display: inline-block;
+}
+
+/* Micro Interactions */
+.interactive-mode-badge:active {
+  transform: scale(0.96) translateZ(0);
+}
+
+/* Disabled & Cooldown States */
+.interactive-status-badge.loading,
+.interactive-status-badge.cooling-down,
+.interactive-mode-badge.loading,
+.interactive-mode-badge.cooling-down {
+  cursor: not-allowed !important;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.interactive-status-badge.loading:hover .hover-text,
+.interactive-status-badge.cooling-down:hover .hover-text,
+.interactive-mode-badge.loading:hover .hover-text,
+.interactive-mode-badge.cooling-down:hover .hover-text {
+  display: none !important;
+}
+
+.interactive-status-badge.loading:hover .default-text,
+.interactive-status-badge.cooling-down:hover .default-text,
+.interactive-mode-badge.loading:hover .default-text,
+.interactive-mode-badge.cooling-down:hover .default-text {
+  display: inline-block !important;
+}
+
+/* --- Status Badges Themes --- */
+/* Sticky: ĐANG DÙNG */
+.status-badge-sticky {
+  background: rgba(0, 240, 255, 0.08);
+  color: var(--q-cyan);
+  border-color: rgba(0, 240, 255, 0.25);
+}
+.status-badge-sticky:hover {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--q-emerald-text);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+/* Active: ACTIVE */
+.status-badge-active {
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--q-emerald-text);
+  border-color: rgba(52, 211, 153, 0.2);
+}
+.status-badge-active:hover {
+  background: rgba(0, 240, 255, 0.12);
+  color: var(--q-cyan);
+  border-color: rgba(0, 240, 255, 0.35);
+}
+
+/* Cooldown: COOLDOWN */
+.status-badge-cooldown {
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--q-amber-text);
+  border-color: rgba(251, 191, 36, 0.25);
+}
+.status-badge-cooldown:hover {
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--q-indigo-text);
+  border-color: rgba(165, 180, 252, 0.35);
+}
+
+/* Disabled: TẠM DỪNG */
+.status-badge-disabled {
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--q-slate);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+.status-badge-disabled:hover {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--q-emerald-text);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+/* Expired: HẾT HẠN COOKIE */
+.status-badge-expired {
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--q-rose-text);
+  border-color: rgba(239, 68, 68, 0.25);
+}
+.status-badge-expired:hover {
+  background: rgba(249, 115, 22, 0.15);
+  color: #fb923c;
+  border-color: rgba(249, 115, 22, 0.4);
+}
+
+/* --- Mode Badges Themes (WEB <-> IDE) --- */
+/* Mode: WEB */
+.mode-badge-web {
+  background: rgba(168, 85, 247, 0.1);
+  color: var(--q-purple-text);
+  border-color: rgba(168, 85, 247, 0.25);
+}
+.mode-badge-web:hover {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--q-sky);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+/* Mode: IDE */
+.mode-badge-ide {
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--q-sky);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+.mode-badge-ide:hover {
+  background: rgba(168, 85, 247, 0.15);
+  color: var(--q-purple-text);
+  border-color: rgba(168, 85, 247, 0.4);
+}
+
+/* ============================================================
+   ULTRA-MINIMAL DUAL QUOTA BAR & COMBINED ROW (GEMINI + CLAUDE/GPT)
+   ============================================================ */
+.quota-row-combined {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  contain: layout style;
+}
+
+.quota-row-combined .quota-minimal-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.quota-claude-divider {
+  width: 1px;
+  height: 28px;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.1) 20%, rgba(255, 255, 255, 0.1) 80%, transparent);
+  flex-shrink: 0;
+}
+
+.quota-claude-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 0 2px;
+}
+
+.quota-ring-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: default;
+  user-select: none;
+  contain: layout style;
+}
+
+.quota-ring-visual {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  contain: paint;
+}
+
+.quota-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg) translateZ(0);
+  overflow: visible;
+}
+
+.quota-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 2.8;
+}
+
+.quota-ring-stroke {
+  fill: none;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-dasharray: 87.964;
+  will-change: stroke-dashoffset;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.25s ease;
+}
+
+/* Base Model Accents */
+.quota-ring-stroke.stroke-5h {
+  stroke: var(--q-terracotta);
+}
+
+.quota-ring-stroke.stroke-week {
+  stroke: var(--q-emerald);
+}
+
+/* Tier Alert Overrides */
+.quota-ring-item.is-warning .quota-ring-stroke {
+  stroke: var(--q-amber) !important;
+}
+
+.quota-ring-item.is-critical .quota-ring-stroke {
+  stroke: var(--q-rose) !important;
+}
+
+.quota-ring-item.is-cooldown .quota-ring-stroke {
+  stroke: var(--q-purple) !important;
+}
+
+.quota-ring-val {
+  position: absolute;
+  font-size: 0.52rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.quota-ring-sub {
+  font-size: 0.52rem;
+  font-weight: 600;
+  color: var(--q-slate);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.quota-minimal-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+
+.quota-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.quota-col-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 0 1px;
+}
+
+.quota-minimal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.quota-minimal-time {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.65rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quota-minimal-time::before {
+  content: '⏱';
+  font-size: 0.65rem;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.quota-minimal-time.time-week::before {
+  content: '📅';
+  font-size: 0.65rem;
+  opacity: 0.7;
+}
+
+.quota-minimal-time.quota-countdown-live {
+  color: var(--q-sky);
+  padding: 1px 4px;
+  background: rgba(56, 189, 248, 0.08);
+  border-radius: 3px;
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  margin-left: 0;
+}
+
+.quota-minimal-time.is-ready {
+  color: var(--q-emerald-text);
+  background: rgba(52, 211, 153, 0.08);
+  border-color: rgba(52, 211, 153, 0.18);
+}
+
+.quota-minimal-percent {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+/* Quota Progress Track & Bar */
+.quota-minimal-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+  contain: paint;
+}
+
+.quota-minimal-bar {
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: none;
+  transform: translateZ(0);
+  will-change: width;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* WCAG Compliant Contrast Fills */
+.quota-fill-safe {
+  background-color: var(--q-emerald);
+}
+
+.quota-fill-warning {
+  background-color: var(--q-amber);
+}
+
+.quota-fill-critical {
+  background-color: var(--q-rose);
+}
+
+.quota-fill-cooldown {
+  background-color: var(--q-purple);
+}
+
+.quota-pct-safe {
+  color: var(--q-emerald-text);
+}
+
+.quota-pct-warning {
+  color: var(--q-amber-text);
+}
+
+.quota-pct-critical {
+  color: var(--q-rose-text);
+}
+
+.quota-pct-cooldown {
+  color: #a78bfa;
+}
+
+/* Cooldown Alert Strip */
+.quota-cooldown-strip {
+  font-size: 0.64rem;
+  color: var(--q-rose-text);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed rgba(248, 113, 113, 0.2);
+}
