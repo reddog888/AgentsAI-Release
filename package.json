@@ -1,0 +1,10 @@
+{
+  "name": "agents-ai-local",
+  "version": "1.0.0",
+  "description": "Agents AI Local — Unified Multi-AI Bridge & Cockpit Ecosystem",
+  "main": "server.cjs",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.cjs"
+  }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Model Router"
+  short_description: "Dùng tài khoản và model đang ghim trên Web Local"
+  default_prompt: "Dùng $model-router xử lý yêu cầu này với cấu hình đang ghim trên Web Local."
+policy:
+  allow_implicit_invocation: false

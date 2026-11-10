@@ -1,0 +1,24 @@
+<dialog id="codex-app-dialog" class="codex-app-dialog" aria-labelledby="codex-app-title">
+  <section class="codex-app-card">
+    <header class="modal-header">
+      <h3 id="codex-app-title">Phiên chat Codex App</h3>
+      <button type="button" class="btn-close" data-action="codex-app-close" aria-label="Đóng">&times;</button>
+    </header>
+    <div class="codex-app-body">
+      <p id="codex-app-status" role="status" aria-live="polite"></p>
+      <p id="codex-app-observed">Chưa có snapshot danh mục.</p>
+      <div class="codex-app-controls">
+        <label>Project<select id="codex-app-project" aria-label="Project"><option value="">Tất cả project</option></select></label>
+        <label>Tìm phiên<input id="codex-app-search" type="search" maxlength="200" placeholder="Tên, ID hoặc đường dẫn"></label>
+        <button type="button" class="btn btn-secondary" data-action="codex-app-refresh">Làm mới</button>
+      </div>
+      <div id="codex-app-list" class="codex-app-list" aria-label="Danh sách phiên"></div>
+      <nav class="codex-app-pagination" aria-label="Phân trang phiên chat">
+        <button type="button" class="btn btn-secondary" data-action="codex-app-prev">Trước</button>
+        <span id="codex-app-page"></span>
+        <button type="button" class="btn btn-secondary" data-action="codex-app-next">Sau</button>
+      </nav>
+      <p class="codex-app-note">Trạng thái tại lần cập nhật không chứng minh phiên hiện đang rảnh. Chưa xác minh kết nối Desktop thì chưa thể dùng phiên.</p>
+    </div>
+  </section>
+</dialog>

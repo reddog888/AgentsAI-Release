@@ -1,0 +1,94 @@
+/* Antigravity IDE Chat Composer Button & Dropdown Menu
+ * Flat Minimalist (0ms transitions, native Tailwind/Antigravity CSS custom properties)
+ * Matches the Google Antigravity chat iframe design tokens.
+ */
+button.agentsfullai-model-router-button,
+button.agentsfullai-context-button {
+  flex-shrink: 0;
+  max-width: 180px;
+  height: 28px;
+  margin: 0 0 0 4px;
+  padding: 0 4px 0 8px;
+  gap: 4px;
+  border: 0;
+  border-radius: 9999px;
+  color: var(--secondary-foreground, var(--color-secondary-foreground, #999));
+  background: transparent;
+  transition: none;
+  animation: none;
+  outline: none;
+}
+button.agentsfullai-model-router-button > span:first-child,
+button.agentsfullai-context-button > span:first-child { white-space: nowrap; }
+button.agentsfullai-model-router-button > span,
+button.agentsfullai-context-button > span,
+.agentsfullai-instruction-menu button > span { color: inherit; }
+button.agentsfullai-model-router-button:hover,
+button.agentsfullai-context-button:hover {
+  background: var(--secondary, var(--color-secondary, #2d2e2f));
+}
+button.agentsfullai-model-router-button:focus-visible,
+button.agentsfullai-context-button:focus-visible {
+  outline: 1px solid var(--primary, var(--color-primary, #297aa0));
+  outline-offset: -1px;
+}
+button.agentsfullai-model-router-button:disabled,
+button.agentsfullai-context-button:disabled { opacity: .5; cursor: wait; }
+button.agentsfullai-context-button[data-status="saving"] { opacity: .8; }
+button.agentsfullai-context-button[data-status="conflict"] { color: var(--warning, #eab308); }
+button.agentsfullai-context-button[data-status="error"] { color: var(--destructive, #e55); }
+.agentsfullai-instruction-menu {
+  position: fixed;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  max-height: 250px;
+  overflow: auto;
+  padding: 4px;
+  gap: 1px;
+  border: 1px solid var(--border, var(--color-border, rgba(255,255,255,.05)));
+  border-radius: 10px;
+  background: var(--card, var(--color-card, #212223));
+  color: var(--foreground, var(--color-foreground, #bfbfbf));
+  transition: none;
+  animation: none;
+}
+.agentsfullai-instruction-menu button {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 4px 8px;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--secondary-foreground, var(--color-secondary-foreground, #999));
+  font-size: 13px;
+  line-height: 19.5px;
+  outline: none;
+  transition: none;
+  animation: none;
+}
+.agentsfullai-instruction-menu button > span:first-child { font-size: inherit; line-height: inherit; }
+.agentsfullai-instruction-menu button[aria-checked="true"] {
+  color: var(--foreground, var(--color-foreground, #bfbfbf));
+  background: var(--secondary, var(--color-secondary, #2d2e2f));
+}
+.agentsfullai-instruction-menu button:focus {
+  color: var(--foreground, var(--color-foreground, #bfbfbf));
+  background: var(--secondary, var(--color-secondary, #2d2e2f));
+}
+.agentsfullai-instruction-menu button:hover {
+  color: var(--foreground, var(--color-foreground, #bfbfbf));
+  background: var(--secondary, var(--color-secondary, #2d2e2f));
+}
+.agentsfullai-submenu-arrow { margin-left: auto; padding-left: 8px; flex-shrink: 0; }
+.agentsfullai-menu-check {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: inherit;
+  display: none;
+}
+.agentsfullai-instruction-menu button[aria-checked="true"] .agentsfullai-menu-check {
+  display: inline-flex;
+}

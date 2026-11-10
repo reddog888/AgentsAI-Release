@@ -1,0 +1,20 @@
+<dialog id="brain-rename-dialog" class="modal-card" aria-labelledby="brain-rename-heading">
+  <form id="brain-rename-form">
+    <div class="modal-header">
+      <h3 id="brain-rename-heading">Đổi tên phiên Anti IDE</h3>
+      <button class="btn-close" data-brain-close aria-label="Đóng" type="button">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="section-desc">Chỉ thay đổi tên hiển thị native. Giữ nguyên ID, nội dung chat và artifact.</p>
+      <div class="form-group">
+        <label for="brain-rename-title">Tên phiên</label>
+        <input id="brain-rename-title" class="control-input" type="text" maxlength="200" required autocomplete="off">
+      </div>
+      <p id="brain-rename-error" class="brain-feedback" role="alert" hidden></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-brain-close type="button">Hủy</button>
+      <button id="brain-rename-save" class="btn btn-primary" type="submit">Lưu tên</button>
+    </div>
+  </form>
+</dialog>

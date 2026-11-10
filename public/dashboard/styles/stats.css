@@ -4,7 +4,7 @@
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
+  gap: var(--gap-lg, 1rem);
   margin-bottom: 1.8rem;
 }
 
@@ -12,7 +12,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-sm, 0.5rem);
 }
 
 .stat-label {
@@ -44,7 +44,7 @@
   font-size: 0.62rem;
   font-weight: 700;
   padding: 0.2rem 0.5rem;
-  border-radius: 5px;
+  border-radius: var(--radius-sm, 4px);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   white-space: nowrap;

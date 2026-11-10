@@ -1,0 +1,150 @@
+/**
+ * Google 1.9.x inserts one space in its host command and another in Lexical's
+ * mention insertion. Normalize ONLY the newly inserted mention's generated tail.
+ * No DOM text replacement, global trim, synthetic Backspace or draft reserialization.
+ * Private editor discovery is capability-checked: a changed editor simply skips
+ * normalization rather than risking user text. All writes use Lexical's update API.
+ * Serialized into the verified Google frame; keep independent of module closures.
+ */
+function createDraftSpacing() {
+  function editor() {
+    const roots = document.querySelectorAll('[id="antigravity.agentSidePanelInputBox"] [contenteditable="true"]');
+    if (roots.length !== 1) return;
+    const root = roots[0], api = root.__lexicalEditor;
+    if (typeof api?.getEditorState !== 'function' || typeof api?.update !== 'function' || typeof api?.read !== 'function') return;
+    return { root, api };
+  }
+  function capture() {
+    const current = editor();
+    if (!current) return;
+    let mentions;
+    try {
+      current.api.read(() => {
+        const state = current.api.getEditorState();
+        if (state?._nodeMap instanceof Map) {
+          mentions = [...state._nodeMap.values()]
+            .filter(node => node.getType?.() === 'contextScopeItemMention')
+            .map(node => node.getKey());
+        }
+      });
+    } catch { return; }
+    return mentions && { mentions };
+  }
+  /** Read-only inspection: wait only for IPC insertion, never for unsafe user state. */
+  function inspect(current, before, inUpdate = false) {
+    let result = { status: 'skip' };
+    const read = () => {
+      const state = current.api.getEditorState();
+      if (!(state?._nodeMap instanceof Map)) return;
+      const all = [...state._nodeMap.values()].filter(node => node.getType?.() === 'contextScopeItemMention');
+      if (!before.mentions.every(key => all.some(node => node.getKey() === key))) return;
+      if (all.length === before.mentions.length) { result = { status: 'pending' }; return; }
+      if (all.length !== before.mentions.length + 1) return;
+      const newMention = all.find(node => !before.mentions.includes(node.getKey()));
+      if (!newMention) return;
+      const tail = state._nodeMap.get(newMention.__next);
+      if (tail?.getType?.() !== 'text' || tail.__prev !== newMention.getKey() ||
+        tail.__parent !== newMention.__parent || typeof tail.setTextContent !== 'function' || typeof tail.select !== 'function') return;
+      // A serialized link can have two spaces even when each Lexical text node
+      // has only one. Inspect the contiguous boundary, not just the first node.
+      const parts = [];
+      let node = tail, previous = newMention, spaces = 0;
+      while (node?.getType?.() === 'text' && parts.length < 8) {
+        if (node.__prev !== previous.getKey() || node.__parent !== newMention.__parent ||
+          typeof node.setTextContent !== 'function') return;
+        const text = node.getTextContent(), count = text.match(/^ */)[0].length;
+        if (!count) break;
+        parts.push({ node, text, count }); spaces += count;
+        if (count !== text.length) break;
+        previous = node; node = state._nodeMap.get(node.__next);
+      }
+      if (spaces < 2 || parts.length === 8) return;
+      const { anchor, focus } = state._selection || {};
+      const caretPart = parts.find(part => part.node.getKey() === anchor?.key);
+      if (anchor?.type !== 'text' || focus?.type !== 'text' ||
+        anchor.key !== focus.key || anchor.offset !== focus.offset ||
+        !caretPart || anchor.offset < 1 || anchor.offset > caretPart.count ||
+        (caretPart.node === tail && anchor.offset < 2)) return;
+      result = { status: 'edit', tail, parts };
+    };
+    if (inUpdate) read(); else current.api.read(read);
+    return result;
+  }
+  async function normalize(before, maxWaitMs = 800) {
+    if (!Array.isArray(before?.mentions)) return { normalized: false };
+    const current = editor();
+    if (!current) return { normalized: false };
+    const budget = Number.isFinite(maxWaitMs) ? Math.min(800, Math.max(0, maxWaitMs)) : 800;
+    const deadline = Date.now() + budget;
+    while (true) {
+      const latest = editor();
+      if (latest?.root !== current.root || latest.api !== current.api ||
+        (before.route !== undefined && typeof location !== 'undefined' && location.pathname !== before.route)) break;
+      const candidate = inspect(current, before);
+      if (candidate.status === 'edit') {
+        let normalized = false;
+        // Google can leave the model/menu button focused after insertion. Focus
+        // is not proof of whether delivery happened: use the NEW mention and its
+        // collapsed insertion caret, without pulling OS/DOM focus to the editor.
+        current.api.update(() => {
+          // Recheck in the transaction: selection/editor state may have changed.
+          const checked = inspect(current, before, true);
+          if (checked.status !== 'edit' || checked.tail !== candidate.tail || checked.parts.length !== candidate.parts.length ||
+            checked.parts.some((part, index) => part.node !== candidate.parts[index].node || part.text !== candidate.parts[index].text)) return;
+          for (const [index, part] of checked.parts.entries()) {
+            part.node.setTextContent((index === 0 ? ' ' : '') + part.text.slice(part.count));
+          }
+          checked.tail.select(1, 1);
+          normalized = true;
+        }, {
+          discrete: true, tag: document.activeElement !== current.root || (typeof document.hasFocus === 'function' && !document.hasFocus())
+            ? ['history-merge', 'skip-dom-selection'] : 'history-merge'
+        });
+        return { normalized };
+      }
+      if (candidate.status !== 'pending' || Date.now() >= deadline) break;
+      // Only delayed Google IPC warrants a bounded read-only wait. Correct spacing,
+      // moved caret, existing mentions and invalid state all stop immediately.
+      await new Promise(resolve => setTimeout(resolve, Math.min(40, deadline - Date.now())));
+    }
+    return { normalized: false };
+  }
+  /** Restore typing only for this new mention's unchanged insertion caret. */
+  function restoreFocus(before) {
+    const current = editor();
+    if (!current || !Array.isArray(before?.mentions) ||
+      (before.route !== undefined && location.pathname !== before.route)) return false;
+    const active = document.activeElement;
+    if (active && active !== current.root && active !== document.body &&
+      !active.closest?.('.agentsfullai-instruction-menu, .agentsfullai-model-router-button')) return false;
+    let safe = false;
+    current.api.read(() => {
+      const state = current.api.getEditorState();
+      if (!(state?._nodeMap instanceof Map)) return;
+      const mentions = [...state._nodeMap.values()].filter(n => n.getType?.() === 'contextScopeItemMention');
+      if (mentions.length !== before.mentions.length + 1 ||
+        !before.mentions.every(key => mentions.some(n => n.getKey() === key))) return;
+      const added = mentions.find(n => !before.mentions.includes(n.getKey()));
+      const { anchor, focus } = state._selection || {};
+      const tail = state._nodeMap.get(added?.__next);
+      safe = tail?.getType?.() === 'text' && tail.__prev === added.getKey() &&
+        anchor?.type === 'text' && focus?.type === 'text' && anchor.key === tail.getKey() &&
+        focus.key === anchor.key && anchor.offset === focus.offset && anchor.offset === 1 &&
+        tail.getTextContent().startsWith(' ');
+    });
+    if (!safe || typeof current.api.focus !== 'function' || typeof current.root.focus !== 'function') return false;
+    // Lexical.focus dirties its selection; it does not itself focus the DOM root.
+    // An OOPIF may retain activeElement while the actual typing focus is outside.
+    // Focus once now, then after Lexical commits; no timer/polling or end-of-draft move.
+    current.root.focus({ preventScroll: true });
+    current.api.focus(() => {
+      const latest = editor();
+      if (latest?.root === current.root && latest.api === current.api &&
+        (before.route === undefined || location.pathname === before.route) &&
+        document.activeElement === current.root) current.root.focus({ preventScroll: true });
+    });
+    return true;
+  }
+  return { capture, normalize, restoreFocus };
+}
+module.exports = { createDraftSpacing };

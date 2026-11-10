@@ -1,8 +1,13 @@
 /* ==========================================================================
    RedDog AI Bridge — Core Design System (Dark Glassmorphism & High-Performance)
+   Kế thừa Pricing Component Core từ /dashboard/styles/pricing-view.css
    ========================================================================== */
 
+@import '/dashboard/styles/pricing-view.css';
+
 :root {
+  --text-main: #dee2e6;
+  --panel-border: rgba(255, 255, 255, 0.08);
   --bg-main: #06080d;
   --bg-surface: rgba(13, 17, 28, 0.75);
   --bg-surface-hover: rgba(22, 28, 45, 0.85);
@@ -15,7 +20,7 @@
   --accent-gold: #f59e0b;
   --accent-green: #10b981;
 
-  --text-primary: #f8fafc;
+  --text-primary: #dee2e6;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
@@ -104,7 +109,7 @@ ul {
   font-weight: 800;
   font-size: 1.25rem;
   letter-spacing: -0.5px;
-  color: #fff;
+  color: #dee2e6;
 }
 
 .logo-badge {
@@ -144,7 +149,7 @@ ul {
 }
 
 .nav-link:hover {
-  color: #fff;
+  color: #dee2e6;
 }
 
 .header-actions {
@@ -172,7 +177,7 @@ ul {
 
 .btn-primary {
   background: linear-gradient(135deg, var(--accent-red) 0%, #e0173e 100%);
-  color: #fff;
+  color: #dee2e6;
   box-shadow: 0 4px 16px var(--accent-red-glow);
 }
 
@@ -334,7 +339,7 @@ ul {
   font-size: 1.25rem;
   font-weight: 700;
   margin-bottom: 12px;
-  color: #fff;
+  color: #dee2e6;
 }
 
 .model-desc,
@@ -422,7 +427,7 @@ ul {
   font-size: 2.25rem;
   font-weight: 800;
   font-family: var(--font-mono);
-  color: #fff;
+  color: #dee2e6;
   line-height: 1.2;
   margin-bottom: 8px;
 }
@@ -469,7 +474,7 @@ ul {
 }
 
 .footer-link:hover {
-  color: #fff;
+  color: #dee2e6;
 }
 
 .footer-bottom {
@@ -478,6 +483,274 @@ ul {
   text-align: center;
   font-size: 0.82rem;
   color: var(--text-muted);
+}
+
+/* ----------------------------------------------------
+   7b. Pricing Section (RedDog Glassmorphic Dark Luxury)
+   ---------------------------------------------------- */
+.pricing-section {
+  padding: 80px 0;
+  position: relative;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto 32px;
+}
+
+.pricing-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 30px 24px;
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.pricing-card:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-glass-bright);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+
+.pricing-card.pricing-featured {
+  border-color: rgba(255, 42, 84, 0.4);
+  background: rgba(255, 42, 84, 0.03);
+  box-shadow: 0 8px 32px rgba(255, 42, 84, 0.08);
+}
+
+.pricing-card.pricing-featured:hover {
+  border-color: var(--accent-red);
+  box-shadow: 0 14px 40px rgba(255, 42, 84, 0.2);
+}
+
+.pricing-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  min-height: 22px;
+}
+
+.pricing-tier-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.pricing-tier-badge.badge-featured {
+  color: var(--accent-red);
+}
+
+.pricing-pill-hot {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #dee2e6;
+  background: var(--accent-red);
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pricing-pill-subtle {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-glass);
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.pricing-name {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #dee2e6;
+  margin-bottom: 4px;
+  letter-spacing: -0.3px;
+}
+
+.pricing-models {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  margin-bottom: 16px;
+}
+
+.pricing-price-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.pricing-curr {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pricing-num {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 700;
+  color: #dee2e6;
+  letter-spacing: -0.5px;
+}
+
+.pricing-unit {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.pricing-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  padding: 0;
+  margin-bottom: 24px;
+}
+
+.pricing-features li {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  position: relative;
+  padding-left: 18px;
+}
+
+.pricing-features li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.pricing-features li strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Hero Price, Bento 3+2 Tiers Matrix & Comparison Table kế thừa trực tiếp từ /dashboard/styles/pricing-view.css */
+.pricing-btn {
+  width: 100%;
+  text-align: center;
+  padding: 10px 16px;
+  font-size: 0.88rem;
+}
+
+.pricing-section .btn-primary.pricing-btn,
+.pricing-card.pricing-featured .btn-primary.pricing-btn,
+.pricing-card.pricing-featured .pricing-btn-primary {
+  background: linear-gradient(135deg, var(--accent-red) 0%, #e0173e 100%) !important;
+  color: #dee2e6 !important;
+  border: none !important;
+  box-shadow: 0 4px 16px var(--accent-red-glow) !important;
+}
+
+.pricing-section .btn-primary.pricing-btn:hover,
+.pricing-card.pricing-featured .btn-primary.pricing-btn:hover,
+.pricing-card.pricing-featured .pricing-btn-primary:hover {
+  background: linear-gradient(135deg, #ff4065 0%, #ff2a54 100%) !important;
+  box-shadow: 0 6px 24px rgba(255, 42, 84, 0.5) !important;
+  color: #dee2e6 !important;
+}
+
+.pricing-comparison-section {
+  max-width: 1200px;
+  margin: 0 auto 32px;
+}
+
+/* Contact Bar (RedDog Style) */
+.pricing-contact-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-glass-bright);
+  border-radius: var(--radius-md);
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.pricing-contact-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pricing-contact-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #dee2e6;
+}
+
+.pricing-contact-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pricing-contact-items {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.pricing-contact-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.pricing-contact-label {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pricing-contact-val {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.pricing-contact-link {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.4);
+}
+
+.pricing-contact-link:hover {
+  color: var(--accent-red);
+  border-bottom-color: var(--accent-red);
+}
+
+.pricing-contact-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border-glass);
 }
 
 /* ----------------------------------------------------
@@ -497,7 +770,8 @@ ul {
   }
 
   .models-grid,
-  .features-grid {
+  .features-grid,
+  .pricing-grid {
     grid-template-columns: 1fr;
   }
 
@@ -513,6 +787,22 @@ ul {
 
   .hero {
     padding: 50px 0 30px;
+  }
+
+  .pricing-contact-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .pricing-contact-items {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .pricing-contact-divider {
+    display: none;
   }
 
   .stats {

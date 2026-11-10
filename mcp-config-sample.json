@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "agents-ai-local": {
+      "__comment_windows_standalone": "Dùng cho Windows không cần cài Node.js:",
+      "command": "C:/Duong_dan/AgentsAI-Release/AgentsAI-Server.exe",
+      "args": [
+        "--mcp"
+      ],
+      "__comment_macos_or_linux": "Dùng cho Macbook (macOS) hoặc Linux (yêu cầu Node 22+):",
+      "_macos_command": "node",
+      "_macos_args": [
+        "/Users/ten_ban/AgentsAI-Release/server.cjs",
+        "--mcp"
+      ],
+      "env": {
+        "NODE_ENV": "production"
+      }
+    }
+  },
+  "_instructions": {
+    "antiIdeWindows": "C:\\Users\\<user>\\.gemini\\config\\mcp_config.json",
+    "antiIdeMacOs": "~/.gemini/config/mcp_config.json",
+    "claudeDesktopWindows": "%APPDATA%\\Claude\\claude_desktop_config.json",
+    "claudeDesktopMacOs": "~/Library/Application Support/Claude/claude_desktop_config.json",
+    "cursor": "Settings > Features > MCP Servers",
+    "codex": "Chạy: node tools/codex-model-router/install.mjs để tự động cấu hình ~/.codex/config.toml"
+  }
+}

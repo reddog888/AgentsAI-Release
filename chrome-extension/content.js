@@ -16,29 +16,36 @@ window.addEventListener('AGENTS_AI_FORCE_SYNC', (e) => {
   const provider = detail.provider || null;
   const userPrefix = detail.userPrefix || '';
   const accountId = detail.accountId || '';
+  const requestId = detail.requestId || '';
 
   try {
     chrome.runtime.sendMessage({ 
       action: 'FORCE_SYNC_ALL', 
       provider, 
       userPrefix, 
-      accountId 
+      accountId,
+      requestId
     }, (response) => {
       if (chrome.runtime.lastError) {
         window.dispatchEvent(
           new CustomEvent('AGENTS_AI_SYNC_COMPLETED', {
-            detail: { success: false, error: chrome.runtime.lastError.message },
+            detail: { success: false, error: chrome.runtime.lastError.message, requestId, accountId },
           })
         );
       } else {
         window.dispatchEvent(
           new CustomEvent('AGENTS_AI_SYNC_COMPLETED', {
-            detail: response || { success: true },
+            detail: { ...(response || { success: true }), requestId, accountId },
           })
         );
       }
     });
   } catch (err) {
     console.warn('[Agents AI Bridge] Không thể kết nối với Extension Worker:', err.message);
+    window.dispatchEvent(
+      new CustomEvent('AGENTS_AI_SYNC_COMPLETED', {
+        detail: { success: false, error: err.message, requestId, accountId },
+      })
+    );
   }
 });

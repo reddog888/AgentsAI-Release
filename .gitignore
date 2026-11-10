@@ -5,6 +5,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # Databases & local user data (Bảo mật tuyệt đối cookie, token và tài khoản)
+data/
+data/*
 data/*.db
 data/*.db-wal
 data/*.db-shm

@@ -1,0 +1,11 @@
+{
+  "extension.cjs": "extension.cjs",
+  "composer-session.cjs": "composer-session.cjs",
+  "draft-spacing.cjs": "draft-spacing.cjs",
+  "runtime-updater.cjs": "runtime-updater.cjs",
+  "layouts/vscode.css": "layouts/vscode.css",
+  "instruction-controller.cjs": "../antigravity-model-router-chat-button/extension/instruction-controller.cjs",
+  "cdp-client.cjs": "../antigravity-model-router-chat-button/extension/cdp-client.cjs",
+  "composer-button.cjs": "../antigravity-model-router-chat-button/extension/composer-button.cjs",
+  "composer-view.cjs": "../antigravity-model-router-chat-button/extension/ui/composer-view.cjs"
+}

@@ -15,7 +15,7 @@
   align-items: center;
   padding: 0.9rem 1.8rem;
   border-bottom: 1px solid var(--panel-border);
-  gap: 1rem;
+  gap: var(--gap-lg, 1rem);
 }
 
 .topbar-left {
@@ -30,16 +30,16 @@
   border: 1px solid var(--panel-border);
   color: var(--text-secondary);
   padding: 0.5rem;
-  border-radius: 7px;
+  border-radius: var(--radius-md, 6px);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .sidebar-toggle:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.08);
   color: var(--accent-cyan);
   border-color: rgba(0, 240, 255, 0.3);
 }
@@ -69,7 +69,7 @@
 
 .topbar-actions {
   display: flex;
-  gap: 0.65rem;
+  gap: var(--gap-md, 0.65rem);
   align-items: center;
   flex-shrink: 0;
 }
@@ -78,27 +78,32 @@
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-sm, 0.5rem);
   padding: 0.55rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-base, 8px);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
-  will-change: transform;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.btn:focus-visible {
+  outline: none;
+  border-color: rgba(0, 240, 255, 0.45);
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #00f0ff, #0099ff);
-  color: #040810;
-  border: none;
-  box-shadow: 0 4px 12px rgba(0, 240, 255, 0.2);
+  background: rgba(0, 240, 255, 0.08);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  box-shadow: none;
 }
 
 .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 240, 255, 0.35);
+  background: rgba(0, 240, 255, 0.14);
+  border-color: rgba(0, 240, 255, 0.4);
+  color: var(--text-main);
 }
 
 .btn-secondary {
@@ -121,12 +126,6 @@
 
 .icon-refresh.spinning {
   animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .content-scrollable {

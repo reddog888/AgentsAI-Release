@@ -1,0 +1,18 @@
+/* Native title controls only. No animation, injected IDE UI or image assets. */
+.brain-item { gap: var(--gap-lg, 1rem); transition: none; }
+.brain-item-info { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.brain-item-title { font-weight: 600; font-size: 0.88rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brain-item-id { font-size: 0.7rem; }
+.brain-item-actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+.brain-item-time { font-size: 0.75rem; white-space: nowrap; }
+.brain-rename-button { padding: 0.35rem 0.6rem; font-size: 0.75rem; transition: none; }
+.brain-rename-button:disabled { opacity: 0.5; cursor: not-allowed; }
+#brain-rename-dialog { padding: 0; color: var(--text-main); margin: auto; inset: 0; max-width: min(490px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+#brain-rename-dialog::backdrop { background: rgba(3, 6, 12, 0.8); }
+#brain-rename-dialog button { transition: none; }
+.brain-feedback { color: #fca5a5; font-size: 0.78rem; overflow-wrap: anywhere; }
+.brain-feedback[hidden] { display: none; }
+@media (max-width: 600px) {
+  .brain-item { flex-wrap: wrap; }
+  .brain-item-actions { width: 100%; justify-content: space-between; }
+}

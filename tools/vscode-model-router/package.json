@@ -1,0 +1,30 @@
+{
+  "name": "model-router-vscode",
+  "displayName": "AgentsFullAI — Antigravity Document Picker",
+  "description": "Project-first AI documents for Google Antigravity in VS Code. Draft attachments only.",
+  "publisher": "agentsfullai-local",
+  "icon": "assets/agentsfullai-logo.png",
+  "version": "0.1.0",
+  "engines": { "vscode": "^1.96.0" },
+  "main": "./bootstrap.cjs",
+  "scripts": {
+    "test": "node test.cjs && node session-test.cjs && node spacing-test.cjs && node update-test.cjs"
+  },
+  "activationEvents": ["onStartupFinished", "onView:antigravity.panel"],
+  "extensionDependencies": ["google.google-antigravity"],
+  "capabilities": { "untrustedWorkspaces": { "supported": false } },
+  "contributes": {
+    "commands": [
+      { "command": "agentsfullai.vscode.pickDocument", "title": "AgentsFullAI: Chọn tài liệu AI", "icon": "$(book)" },
+      { "command": "agentsfullai.vscode.modelRouter", "title": "AgentsFullAI: Đính kèm model-router", "icon": "$(file-code)" },
+      { "command": "agentsfullai.vscode.reconnect", "title": "AgentsFullAI: Kết nối lại dropdown trong khung chat" },
+      { "command": "agentsfullai.vscode.update", "title": "AgentsFullAI: Cập nhật Extension — không reload cửa sổ", "icon": "$(refresh)" }
+    ],
+    "configuration": { "title": "AgentsFullAI documents", "properties": {
+      "agentsfullai.chatButton.coreRoot": { "type": "string", "default": "", "description": "Shared core directory; defaults to ~/.gemini/config." },
+      "agentsfullai.chatButton.routerCorePath": { "type": "string", "default": "", "description": "Optional absolute model-router core document path." },
+      "agentsfullai.vscode.debugPort": { "type": "number", "default": 9338, "description": "Cổng Remote Debugging của VS Code (khai báo trong ~/.vscode/argv.json)." },
+      "agentsfullai.vscode.sourceRoot": { "type": "string", "default": "", "scope": "machine", "description": "Thư mục tools/vscode-model-router để cập nhật JS/CSS tại chỗ. Lần đầu có thể chọn thư mục nguồn." }
+    } }
+  }
+}

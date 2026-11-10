@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <Metadata>
+    <Identity Language="en-US" Id="model-router-vscode" Version="0.1.0" Publisher="agentsfullai-local"/>
+    <DisplayName>AgentsFullAI — Antigravity Document Picker</DisplayName>
+    <Description xml:space="preserve">Project-first AI document attachments for Google Antigravity in VS Code.</Description>
+    <Icon>extension/assets/agentsfullai-logo.png</Icon>
+    <Tags>antigravity,model-router</Tags>
+    <Categories>Other</Categories>
+    <GalleryFlags>Public</GalleryFlags>
+    <Properties>
+      <Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.96.0"/>
+      <Property Id="Microsoft.VisualStudio.Code.ExtensionDependencies" Value="google.google-antigravity"/>
+    </Properties>
+  </Metadata>
+  <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation>
+  <Dependencies/>
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/>
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/assets/agentsfullai-logo.png" Addressable="true"/>
+  </Assets>
+</PackageManifest>

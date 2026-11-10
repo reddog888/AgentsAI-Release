@@ -1,0 +1,84 @@
+{
+    "version": "1.0.0",
+    "name": "ai-core",
+    "description": "Kho tài liệu lõi dùng chung On-Demand cho các dự án",
+    "documents": [
+        {
+            "id": "general",
+            "project": ".ai/rules/general.md",
+            "name": "Quy tắc chung AI — On-Demand Core",
+            "category": "core",
+            "source": "rules/general.md",
+            "core": ".ai/rules/general.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Nguyên tắc vận hành, bằng chứng thực nghiệm, cự ly ưu tiên và triệt tiêu mâu thuẫn (Conflict Shadowing)."
+        },
+        {
+            "id": "coding",
+            "project": ".ai/rules/coding.md",
+            "name": "Chuẩn mực lập trình — On-Demand Core",
+            "category": "engineering",
+            "source": "rules/coding.md",
+            "core": ".ai/rules/coding.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Chuẩn mực lập trình phòng thủ, xử lý lỗi có cấu trúc, bảo toàn chuỗi nguyên nhân và an toàn tài nguyên."
+        },
+        {
+            "id": "design",
+            "project": ".ai/rules/design.md",
+            "name": "Chuẩn mực Thiết kế Giao diện & Trải nghiệm Người dùng — On-Demand Core",
+            "category": "design",
+            "source": "rules/design.md",
+            "core": ".ai/rules/design.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Nguyên lý trải nghiệm người dùng, khả năng tiếp cận WCAG AA, phản hồi tức thì và trạng thái dữ liệu toàn vẹn."
+        },
+        {
+            "id": "experience",
+            "project": ".ai/rules/experience.md",
+            "name": "Kinh nghiệm tích lũy — On-Demand Core",
+            "category": "experience",
+            "dependencies": ["general", "coding", "design"],
+            "source": "rules/experience.md",
+            "core": ".ai/rules/experience.md",
+            "scope": ["**/*"],
+            "description": "Lớp bài học thực tế bổ sung cho general/coding/design; không tự nạp khi chưa được gọi."
+        },
+        {
+            "id": "seo",
+            "project": ".ai/rules/seo.md",
+            "name": "SEO — On-Demand Core",
+            "category": "web",
+            "source": "rules/seo.md",
+            "core": ".ai/rules/seo.md",
+            "scope": ["web/**", "app/**", "pages/**"],
+            "description": "Checklist SEO, semantics và metadata cho trang công khai; không áp lên màn hình nội bộ nếu không được chọn."
+        },
+        {
+            "id": "docker",
+            "project": ".ai/rules/docker.md",
+            "name": "Docker — On-Demand Core",
+            "category": "operations",
+            "source": "rules/docker.md",
+            "core": ".ai/rules/docker.md",
+            "scope": ["Dockerfile", "docker-compose*.yml", "compose*.yml"],
+            "description": "Ranh giới build/runtime và vận hành container; thao tác restart hay deploy luôn cần xác nhận riêng."
+        },
+        {
+            "id": "recover-chat-history",
+            "project": ".ai/skills/recover-chat-history.md",
+            "name": "Khôi phục lịch sử chat — On-Demand Core",
+            "category": "recovery",
+            "source": "skills/recover-chat-history.md",
+            "core": ".ai/skills/recover-chat-history.md",
+            "scope": ["**/*"],
+            "description": "Quy trình điều tra và khôi phục lịch sử theo ID, bảo toàn dữ liệu và không tạo prompt mới."
+        }
+    ]
+}

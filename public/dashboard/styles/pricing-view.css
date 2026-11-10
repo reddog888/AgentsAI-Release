@@ -1,0 +1,868 @@
+/* ============================================================
+   Pricing View Section (Dashboard Page Tab)
+   Quiet Luxury • Dark Glassmorphic Flat Minimalist
+   Tận dụng toàn bộ Container 100% của Dashboard (Zero-Squish)
+   ============================================================ */
+
+.pricing-view-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.25rem 0 2.5rem 0;
+}
+
+.pricing-view-header {
+  text-align: center;
+  margin-bottom: 0.25rem;
+}
+
+.pricing-view-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 3px 12px;
+  margin-bottom: 0.4rem;
+}
+
+.pricing-view-title {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #dee2e6;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.35rem;
+}
+
+.pricing-view-subtitle {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+/* 2 Cards Grid: Spans 100% container with 2 equal responsive columns */
+.pricing-view-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.pricing-view-card {
+  background: rgba(245, 158, 11, 0.018);
+  border: 1px solid rgba(245, 158, 11, 0.16);
+  border-radius: var(--radius-lg, 10px);
+  padding: 1.5rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pricing-view-card:hover {
+  border-color: rgba(245, 158, 11, 0.48);
+  background: rgba(245, 158, 11, 0.045);
+  transform: translateY(-4px);
+}
+
+.pricing-view-card.card-featured {
+  background: rgba(0, 240, 255, 0.025);
+  border-color: rgba(0, 240, 255, 0.28);
+}
+
+.pricing-view-card.card-featured:hover {
+  background: rgba(0, 240, 255, 0.06);
+  border-color: rgba(0, 240, 255, 0.7);
+  transform: translateY(-4px);
+}
+
+.pricing-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  min-height: 20px;
+}
+
+.pricing-tier-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.pricing-tier-badge.badge-featured {
+  color: var(--text-main);
+}
+
+.pricing-pill-hot {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 1px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.pricing-pill-subtle {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 1px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.pricing-card-name {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #dee2e6;
+  margin-bottom: 3px;
+}
+
+.pricing-card-models {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+/* ============================================================
+   Hero Price Block (Điểm tựa thị giác chuẩn SaaS)
+   ============================================================ */
+.pricing-hero-price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-md, 8px);
+}
+
+.pricing-hero-price.pricing-hero-featured {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.pricing-hero-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pricing-hero-prefix {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pricing-hero-amount {
+  font-family: var(--font-mono);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #dee2e6;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.pricing-hero-unit {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.pricing-hero-range {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.pricing-card-desc {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  min-height: 40px;
+  margin-bottom: 14px;
+}
+
+.pricing-card-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 16px;
+}
+
+.pricing-card-features li {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  padding-left: 18px;
+  position: relative;
+}
+
+.pricing-card-features li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.pricing-card-features li strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+/* ============================================================
+   Tiers Box — Horizontal Bento 3+2 Matrix (Hài hòa, Tối giản)
+   Hàng 1: 3 gói tiêu chuẩn/phổ biến (mỗi ô 2/6 cột = 33.3%)
+   Hàng 2: 2 gói lớn/tiết kiệm (mỗi ô 3/6 cột = 50%)
+   ============================================================ */
+.pricing-view-card .pricing-tiers-box,
+.pricing-card .pricing-tiers-box {
+  background: rgba(255, 255, 255, 0.012);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-md, 8px);
+  padding: 12px 14px 14px 14px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pricing-tiers-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.pricing-view-card .pricing-tiers-title,
+.pricing-card .pricing-tiers-title {
+  font-size: 0.69rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-main);
+  margin: 0;
+  padding: 0;
+}
+
+.pricing-tiers-subtitle {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+/* Bento 6-Column Grid: 3 items on row 1 (span 2), 2 items on row 2 centered (span 2) */
+.pricing-view-card .pricing-tiers-grid,
+.pricing-view-card .pricing-tiers-list,
+.pricing-card .pricing-tiers-grid,
+.pricing-card .pricing-tiers-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+/* Mỗi ô nấc giá có kích thước đồng đều hoàn hảo (span 2 = 1/3 chiều rộng) */
+.pricing-tier-card,
+.pricing-tier-row {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 6px);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  position: relative;
+  text-align: left;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Hàng 2: 2 nấc lớn căn giữa đối xứng, giữ kích thước đồng đều với hàng 1 */
+.pricing-tier-card.tier-span-wide,
+.pricing-tier-row.tier-span-wide {
+  grid-column: 2 / span 2;
+  max-width: 100%;
+}
+
+.pricing-tier-card.tier-span-wide:last-child,
+.pricing-tier-row.tier-span-wide:last-child {
+  grid-column: 4 / span 2;
+}
+
+.pricing-tier-card:hover,
+.pricing-tier-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.tier-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Tier Badge / Tag */
+.tier-tag {
+  font-size: 0.58rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  line-height: 1.35;
+}
+
+.tier-tag.tag-popular {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.tier-tag.tag-best {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+/* Dòng chính: Dung lượng bên trái — Giá VND bên phải */
+.tier-main-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tier-amount,
+.tier-val {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #dee2e6;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.tier-unit {
+  font-size: 0.70rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-left: 2px;
+  letter-spacing: 0;
+}
+
+.tier-price,
+.tier-vnd {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tier-sep {
+  display: none;
+}
+
+/* Điểm nhấn Nấc Phổ Biến (Cyan dịu) */
+.pricing-tier-card.tier-card-popular,
+.pricing-tier-row.tier-card-popular {
+  background: rgba(56, 189, 248, 0.035);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.pricing-tier-card.tier-card-popular:hover,
+.pricing-tier-row.tier-card-popular:hover {
+  background: rgba(56, 189, 248, 0.06);
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.tier-card-popular .tier-amount,
+.tier-card-popular .tier-val {
+  color: #e0f2fe;
+}
+
+.tier-card-popular .tier-price,
+.tier-card-popular .tier-vnd {
+  color: #bae6fd;
+}
+
+/* Điểm nhấn Nấc Tiết Kiệm Nhất (Warm Gold/Amber dịu) */
+.pricing-tier-card.tier-card-best,
+.pricing-tier-row.tier-card-best,
+.pricing-tier-row.tier-highlight {
+  background: rgba(245, 158, 11, 0.035);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.pricing-tier-card.tier-card-best:hover,
+.pricing-tier-row.tier-card-best:hover,
+.pricing-tier-row.tier-highlight:hover {
+  background: rgba(245, 158, 11, 0.06);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.tier-card-best .tier-amount,
+.tier-highlight .tier-val {
+  color: #fde68a;
+}
+
+.tier-card-best .tier-price,
+.tier-highlight .tier-vnd {
+  color: #fcd34d;
+}
+
+/* Responsive cho Bento Tiers Grid trên màn hình nhỏ */
+@media (max-width: 640px) {
+
+  .pricing-view-card .pricing-tiers-grid,
+  .pricing-view-card .pricing-tiers-list,
+  .pricing-card .pricing-tiers-grid,
+  .pricing-card .pricing-tiers-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pricing-tier-card,
+  .pricing-tier-row,
+  .pricing-tier-card.tier-span-wide,
+  .pricing-tier-row.tier-span-wide {
+    grid-column: span 1;
+  }
+
+  .pricing-tier-card.tier-card-best,
+  .pricing-tier-row.tier-card-best {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 420px) {
+
+  .pricing-view-card .pricing-tiers-grid,
+  .pricing-view-card .pricing-tiers-list,
+  .pricing-card .pricing-tiers-grid,
+  .pricing-card .pricing-tiers-list {
+    grid-template-columns: 1fr;
+  }
+
+  .pricing-tier-card,
+  .pricing-tier-row,
+  .pricing-tier-card.tier-span-wide,
+  .pricing-tier-row.tier-span-wide,
+  .pricing-tier-card.tier-card-best,
+  .pricing-tier-row.tier-card-best {
+    grid-column: span 1;
+  }
+}
+
+/* ============================================================
+   Pricing Card Actions & Buttons (Dashboard View Exclusive)
+   Căn giữa hoàn hảo (Flex & Text-Center) • Chao chuốt màu sắc
+   ============================================================ */
+.pricing-view-container .pricing-card-action,
+.pricing-view-container .pricing-action {
+  margin-top: auto;
+  padding-top: 14px;
+  width: 100%;
+  display: flex;
+}
+
+.pricing-view-container .pricing-btn,
+.pricing-view-container .btn-block {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  padding: 12px 18px !important;
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  text-decoration: none !important;
+  border-radius: var(--radius-md, 8px) !important;
+  box-sizing: border-box !important;
+  cursor: pointer;
+  line-height: 1.35;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Secondary Button (Card 1: Claude Đô $) — Warm Amber / Terracotta Anthropic Luxury */
+.pricing-view-container .btn-secondary.pricing-btn,
+.pricing-modal-body .btn-secondary.pricing-btn {
+  background: rgba(245, 158, 11, 0.09) !important;
+  border: 1px solid rgba(245, 158, 11, 0.28) !important;
+  color: #fde68a !important;
+}
+
+.pricing-view-container .btn-secondary.pricing-btn:hover,
+.pricing-modal-body .btn-secondary.pricing-btn:hover {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: rgba(245, 158, 11, 0.7) !important;
+  color: #dee2e6 !important;
+  transform: translateY(-2px) !important;
+}
+
+/* Primary Button (Card 2: Token API Đa AI) — Electric Cyan Glow Platform Identity */
+.pricing-view-container .btn-primary.pricing-btn,
+.pricing-view-container .pricing-btn-primary,
+.pricing-modal-body .btn-primary.pricing-btn,
+.pricing-modal-body .pricing-btn-primary {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.16) 0%, rgba(56, 189, 248, 0.09) 100%) !important;
+  color: #bae6fd !important;
+  border: 1px solid rgba(0, 240, 255, 0.38) !important;
+  font-weight: 600 !important;
+}
+
+.pricing-view-container .btn-primary.pricing-btn:hover,
+.pricing-view-container .pricing-btn-primary:hover,
+.pricing-modal-body .btn-primary.pricing-btn:hover,
+.pricing-modal-body .pricing-btn-primary:hover {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.32) 0%, rgba(56, 189, 248, 0.22) 100%) !important;
+  border-color: rgba(0, 240, 255, 0.85) !important;
+  color: #dee2e6 !important;
+  transform: translateY(-2px) !important;
+}
+
+/* ============================================================
+   Comparison Section: 3 Cách Dùng (Cheap $ • Phổ Thông $ • Token)
+   Full Width Responsive Spanning
+   ============================================================ */
+.pricing-comparison-section {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg, 10px);
+  padding: 1.6rem 1.8rem;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.pricing-comparison-header {
+  text-align: center;
+}
+
+.pricing-comp-tag {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-bottom: 0.35rem;
+}
+
+.pricing-comparison-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #dee2e6;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.25rem;
+}
+
+.pricing-comparison-subtitle {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  max-width: 800px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.pricing-comparison-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md, 8px);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.pricing-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.pricing-comparison-table th {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.pricing-comparison-table td {
+  padding: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.pricing-comparison-table tr:last-child td {
+  border-bottom: none;
+}
+
+.comp-row-highlight {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.comp-td-name {
+  white-space: nowrap;
+}
+
+.comp-name-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.comp-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #dee2e6;
+}
+
+.comp-origin {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.comp-pill {
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.comp-pill-gold {
+  color: #dee2e6;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.comp-pill-subtle {
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--panel-border);
+}
+
+.comp-pill-multi {
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.comp-badge-model {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #dee2e6;
+  margin-bottom: 2px;
+}
+
+.comp-text-strong {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+
+.text-gold {
+  color: #dee2e6;
+  font-weight: 700;
+}
+
+.text-green {
+  color: #10b981;
+}
+
+.text-warn {
+  color: #f59e0b;
+}
+
+.comp-text-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.comp-suit-text {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* ============================================================
+   Contact Bar inside View (Full Width)
+   ============================================================ */
+.pricing-view-container .pricing-contact-bar,
+.pricing-view-contact {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md, 8px);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+.pricing-view-container .pricing-contact-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pricing-view-container .pricing-contact-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #dee2e6;
+}
+
+.pricing-view-container .pricing-contact-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pricing-view-container .pricing-contact-items {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.pricing-view-container .pricing-contact-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.pricing-view-container .pricing-contact-label {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pricing-view-container .pricing-contact-val {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.pricing-view-container .pricing-contact-link {
+  color: var(--text-main);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.4);
+}
+
+.pricing-view-container .pricing-contact-link:hover {
+  color: #dee2e6;
+  border-bottom-color: #dee2e6;
+}
+
+.pricing-view-container .pricing-contact-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--panel-border);
+}
+
+.pricing-view-container .pricing-view-footer-note,
+.pricing-view-container .pricing-modal-footer-note,
+.pricing-view-footer-note {
+  text-align: center;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  padding: 0.5rem 0 1rem 0;
+  line-height: 1.5;
+}
+
+/* Badges for model in comparison table */
+.comp-badge-model.badge-claude {
+  color: #cbd5e1;
+}
+
+.comp-badge-model.badge-multi {
+  color: #38bdf8;
+}
+
+/* ============================================================
+   Responsive Breakpoints
+   ============================================================ */
+@media (max-width: 980px) {
+  .pricing-view-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+
+  .pricing-view-container .pricing-contact-bar,
+  .pricing-view-contact {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pricing-view-container .pricing-contact-items,
+  .pricing-view-contact .pricing-contact-items {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pricing-view-container .pricing-contact-divider,
+  .pricing-view-contact .pricing-contact-divider {
+    display: none;
+  }
+}

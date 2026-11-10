@@ -1,0 +1,358 @@
+<!-- =====================================================================
+     PRICING CONTENT COMPONENT (SINGLE SOURCE OF TRUTH)
+     Dùng chung cho: /dashboard (View & Modal), /pricing và /reddog.
+     Mọi điều chỉnh về Model Claude, Token hoặc Bảng giá chỉ cần sửa tại đây!
+     ===================================================================== -->
+
+<!-- 2 CARDS MUA HẠN MỨC -->
+<div class="pricing-grid pricing-view-grid">
+  <!-- CARD 1: Hạn Mức Đô ($) - Dành riêng Claude -->
+  <article class="pricing-card pricing-view-card">
+    <div class="pricing-card-header">
+      <div class="pricing-badge-row">
+        <span class="pricing-tier-badge">Claude Only</span>
+        <span class="pricing-pill-subtle">Hỗ trợ Cheap $ &amp; Phổ Thông $</span>
+      </div>
+      <h3 class="pricing-card-name pricing-name">Gói Hạn Mức Đô ($)</h3>
+      <div class="pricing-card-models pricing-models">Chuyên sâu Anthropic Claude: <span
+          data-catalog="claude-list">Fable, Opus, Sonnet, Haiku</span></div>
+
+      <!-- Hero Price Anchor -->
+      <div class="pricing-hero-price">
+        <div class="pricing-hero-main">
+          <span class="pricing-hero-prefix">Chỉ từ</span>
+          <span class="pricing-hero-amount" data-catalog="dollar-start-vnd">25.000₫</span>
+          <span class="pricing-hero-unit">/ nấc 50$</span>
+        </div>
+        <span class="pricing-hero-range">Linh hoạt 50$ – 500$ &bull; Tiết kiệm &gt;50% với Cheap $</span>
+      </div>
+
+      <p class="pricing-card-desc pricing-desc">Hạn mức tài khoản Claude dùng cho IDE và Local Server. Tối ưu cho lập
+        trình chuyên sâu với 2 chế độ: <strong>Cheap $</strong> (tiết kiệm &gt;50% chi phí, mượt &amp; ổn định nhất)
+        hoặc <strong>Phổ thông $</strong> tiêu chuẩn.</p>
+    </div>
+
+    <!-- Features -->
+    <ul class="pricing-card-features pricing-features">
+      <li><strong>Chuyên sâu Claude</strong>: Tối ưu cho <span data-catalog="claude-and">Fable, Opus, Sonnet &amp;
+          Haiku</span></li>
+      <li><strong>Cheap $</strong>: Tiết kiệm &gt;50% chi phí, độ ổn định đường truyền cao nhất</li>
+      <li><strong>Phổ thông $</strong>: Trừ cước theo biểu phí Đô ($) niêm yết thông thường</li>
+      <li><strong>IDE &amp; Tooling</strong>: Antigravity IDE, Claude Code, Cline, Cursor &amp; Local Bridge</li>
+    </ul>
+
+    <!-- Price Tiers Bento Grid (3 + 2 Horizontal Balanced Layout) -->
+    <div class="pricing-tiers-box">
+      <div class="pricing-tiers-header">
+        <span class="pricing-tiers-title">Các nấc hạn mức Đô ($)</span>
+        <span class="pricing-tiers-subtitle">Nạp theo nhu cầu sử dụng</span>
+      </div>
+      <div class="pricing-tiers-grid pricing-tiers-list">
+        <!-- Tier 1: 50$ -->
+        <div class="pricing-tier-card pricing-tier-row">
+          <div class="tier-top-bar">
+            <span class="tier-tag" data-catalog="tier-d1-tag">Khởi đầu</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">50<span class="tier-unit">$</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-d1-vnd">25.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 2: 100$ -->
+        <div class="pricing-tier-card pricing-tier-row">
+          <div class="tier-top-bar">
+            <span class="tier-tag" data-catalog="tier-d2-tag">Cơ bản</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">100<span class="tier-unit">$</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-d2-vnd">45.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 3: 150$ (Phổ biến) -->
+        <div class="pricing-tier-card pricing-tier-row tier-card-popular">
+          <div class="tier-top-bar">
+            <span class="tier-tag tag-popular" data-catalog="tier-d3-tag">Phổ biến</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">150<span class="tier-unit">$</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-d3-vnd">65.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 4: 200$ -->
+        <div class="pricing-tier-card pricing-tier-row tier-span-wide">
+          <div class="tier-top-bar">
+            <span class="tier-tag" data-catalog="tier-d4-tag">Nâng cao</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">200<span class="tier-unit">$</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-d4-vnd">80.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 5: 500$ (Tiết kiệm nhất) -->
+        <div class="pricing-tier-card pricing-tier-row tier-card-best tier-highlight tier-span-wide">
+          <div class="tier-top-bar">
+            <span class="tier-tag tag-best" data-catalog="tier-d5-tag">Tiết kiệm nhất</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">500<span class="tier-unit">$</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-d5-vnd">180.000₫</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action -->
+    <div class="pricing-card-action pricing-action">
+      <a href="https://www.facebook.com/people/Voxen/61592573281090/" target="_blank" rel="noopener noreferrer"
+        class="btn btn-secondary btn-block pricing-btn" data-catalog="contact-fb-link">
+        Liên Hệ Tư Vấn &amp; Mua Thêm
+      </a>
+    </div>
+  </article>
+
+  <!-- CARD 2: Hạn Mức Token - Đa AI (Gemini · GPT · Claude) -->
+  <article class="pricing-card pricing-view-card card-featured pricing-featured">
+    <div class="pricing-card-header">
+      <div class="pricing-badge-row">
+        <span class="pricing-tier-badge badge-featured">Đa Nền Tảng</span>
+        <span class="pricing-pill-hot">Pay-As-You-Go</span>
+      </div>
+      <h3 class="pricing-card-name pricing-name">Gói Hạn Mức Token</h3>
+      <div class="pricing-card-models pricing-models" data-catalog="token-subtitle">Gemini (Flash, Pro) &middot; GPT
+        &middot; Claude (Fable, Opus, Sonnet, Haiku)</div>
+
+      <!-- Hero Price Anchor -->
+      <div class="pricing-hero-price pricing-hero-featured">
+        <div class="pricing-hero-main">
+          <span class="pricing-hero-prefix">Chỉ từ</span>
+          <span class="pricing-hero-amount" data-catalog="token-start-vnd">20.000₫</span>
+          <span class="pricing-hero-unit">/ gói 2,5M Token</span>
+        </div>
+        <span class="pricing-hero-range">Linh hoạt 2,5M – 25M Token &bull; Không giới hạn phiên</span>
+      </div>
+
+      <p class="pricing-card-desc pricing-desc">Nạp Token API dùng chung cho cả 3 hệ sinh thái AI theo lượng dùng thực
+        tế. Đa năng hơn Phổ thông $ nhưng cần lưu ý độ ổn định có thể chập chờn hơn Cheap $.</p>
+    </div>
+
+    <!-- Features -->
+    <ul class="pricing-card-features pricing-features">
+      <li><strong>3 Hệ sinh thái AI</strong>: Gemini (Flash/Pro), GPT, Claude (<span data-catalog="claude-list">Fable,
+          Opus, Sonnet, Haiku</span>)</li>
+      <li><strong>Pay-As-You-Go</strong>: Tính theo token in/out thực tế, không giới hạn số phiên</li>
+      <li><strong>Linh hoạt vượt trội</strong>: Hỗ trợ chuyển đổi đa mô hình và Agentic Loop</li>
+      <li><strong>Lưu ý đường truyền</strong>: Đôi khi chập chờn do phụ thuộc upstream proxy node</li>
+    </ul>
+
+    <!-- Price Tiers Bento Grid (3 + 2 Horizontal Balanced Layout) -->
+    <div class="pricing-tiers-box">
+      <div class="pricing-tiers-header">
+        <span class="pricing-tiers-title">Các gói nạp Token API</span>
+        <span class="pricing-tiers-subtitle">Pay-as-you-go đa AI</span>
+      </div>
+      <div class="pricing-tiers-grid pricing-tiers-list">
+        <!-- Tier 1: 2,5M -->
+        <div class="pricing-tier-card pricing-tier-row">
+          <div class="tier-top-bar">
+            <span class="tier-tag" data-catalog="tier-t1-tag">Khởi đầu</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">2,5<span class="tier-unit">M</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-t1-vnd">20.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 2: 5M -->
+        <div class="pricing-tier-card pricing-tier-row">
+          <div class="tier-top-bar">
+            <span class="tier-tag" data-catalog="tier-t2-tag">Cơ bản</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">5<span class="tier-unit">M</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-t2-vnd">35.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 3: 10M (Phổ biến) -->
+        <div class="pricing-tier-card pricing-tier-row tier-card-popular">
+          <div class="tier-top-bar">
+            <span class="tier-tag tag-popular" data-catalog="tier-t3-tag">Phổ biến</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">10<span class="tier-unit">M</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-t3-vnd">65.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 4: 15M -->
+        <div class="pricing-tier-card pricing-tier-row tier-span-wide">
+          <div class="tier-top-bar">
+            <span class="tier-tag" data-catalog="tier-t4-tag">Nâng cao</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">15<span class="tier-unit">M</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-t4-vnd">90.000₫</span>
+          </div>
+        </div>
+        <!-- Tier 5: 25M (Tiết kiệm nhất) -->
+        <div class="pricing-tier-card pricing-tier-row tier-card-best tier-highlight tier-span-wide">
+          <div class="tier-top-bar">
+            <span class="tier-tag tag-best" data-catalog="tier-t5-tag">Tiết kiệm nhất</span>
+          </div>
+          <div class="tier-main-row">
+            <span class="tier-amount tier-val">25<span class="tier-unit">M</span></span>
+            <span class="tier-price tier-vnd" data-catalog="tier-t5-vnd">140.000₫</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action -->
+    <div class="pricing-card-action pricing-action">
+      <a href="https://www.facebook.com/people/Voxen/61592573281090/" target="_blank" rel="noopener noreferrer"
+        class="btn btn-primary btn-block pricing-btn pricing-btn-primary" data-catalog="contact-fb-link">
+        Liên Hệ Tư Vấn &amp; Mua Thêm
+      </a>
+    </div>
+  </article>
+</div>
+
+<!-- KHỐI SO SÁNH 3 CÁCH DÙNG: CHEAP $ • PHỔ THÔNG $ • TOKEN -->
+<div class="pricing-comparison-section">
+  <div class="pricing-comparison-header">
+    <div class="pricing-comp-tag">Phân Tích Kỹ Thuật &amp; Vận Hành</div>
+    <h3 class="pricing-comparison-title">So Sánh 3 Phương Thức Sử Dụng: Cheap $ &bull; Phổ Thông $ &bull; Token</h3>
+    <p class="pricing-comparison-subtitle">
+      Phân tích thực tế về mô hình hỗ trợ, chi phí tiêu hao, độ ổn định đường truyền và mục đích phù hợp để bạn lựa chọn
+      đúng nhu cầu:
+    </p>
+  </div>
+
+  <div class="pricing-comparison-table-wrapper">
+    <table class="pricing-comparison-table">
+      <thead>
+        <tr>
+          <th style="width: 18%;">Phương Thức</th>
+          <th style="width: 18%;">Mô Hình Hỗ Trợ</th>
+          <th style="width: 18%;">Mức Chi Phí</th>
+          <th style="width: 23%;">Độ Ổn Định &amp; Đường Truyền</th>
+          <th style="width: 23%;">Mục Đích Khuyên Dùng</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- HÀNG 1: CHEAP $ -->
+        <tr class="comp-row-highlight">
+          <td class="comp-td-name">
+            <div class="comp-name-box">
+              <span class="comp-pill comp-pill-gold">Khuyên Dùng</span>
+              <strong class="comp-title">Cheap $</strong>
+              <span class="comp-origin">Thuộc Gói Đô ($)</span>
+            </div>
+          </td>
+          <td>
+            <span class="comp-badge-model badge-claude">Chỉ Claude</span>
+            <div class="comp-text-sub" data-catalog="claude-bullets">Fable &bull; Opus &bull; Sonnet &bull; Haiku</div>
+          </td>
+          <td>
+            <div class="comp-text-strong text-gold">Rẻ nhất</div>
+            <div class="comp-text-sub">Tiết kiệm &gt;50% chi phí so với Phổ thông $</div>
+          </td>
+          <td>
+            <div class="comp-text-strong text-green">Rất cao &amp; Ổn định nhất</div>
+            <div class="comp-text-sub">Đường truyền tối ưu, phản hồi nhanh, ít lỗi gián đoạn</div>
+          </td>
+          <td>
+            <div class="comp-suit-text">
+              Lựa chọn tối ưu nhất cho Lập trình viên làm việc chuyên sâu hàng ngày với Claude trong IDE, cần tiết kiệm
+              chi phí tối đa mà vẫn giữ độ ổn định cao nhất.
+            </div>
+          </td>
+        </tr>
+
+        <!-- HÀNG 2: PHỔ THÔNG $ -->
+        <tr>
+          <td class="comp-td-name">
+            <div class="comp-name-box">
+              <span class="comp-pill comp-pill-subtle">Tiêu Chuẩn</span>
+              <strong class="comp-title">Phổ Thông $</strong>
+              <span class="comp-origin">Thuộc Gói Đô ($)</span>
+            </div>
+          </td>
+          <td>
+            <span class="comp-badge-model badge-claude">Chỉ Claude</span>
+            <div class="comp-text-sub" data-catalog="claude-bullets">Fable &bull; Opus &bull; Sonnet &bull; Haiku</div>
+          </td>
+          <td>
+            <div class="comp-text-strong">Tiêu chuẩn</div>
+            <div class="comp-text-sub">Trừ theo biểu phí Đô ($) niêm yết thông thường</div>
+          </td>
+          <td>
+            <div class="comp-text-strong">Ổn định cao</div>
+            <div class="comp-text-sub">Kết nối API/Web chuẩn xác, theo dõi Quota Live trực tiếp</div>
+          </td>
+          <td>
+            <div class="comp-suit-text">
+              Phù hợp cho nhu cầu dùng Claude tiêu chuẩn, kiểm tra và đối soát hạn mức Live 5h và tuần trực quan.
+            </div>
+          </td>
+        </tr>
+
+        <!-- HÀNG 3: TOKEN -->
+        <tr>
+          <td class="comp-td-name">
+            <div class="comp-name-box">
+              <span class="comp-pill comp-pill-multi">Đa Nền Tảng</span>
+              <strong class="comp-title">Token</strong>
+              <span class="comp-origin">Thuộc Gói Token</span>
+            </div>
+          </td>
+          <td>
+            <span class="comp-badge-model badge-multi">3 AI: Gemini &bull; GPT &bull; Claude</span>
+            <div class="comp-text-sub" data-catalog="token-bullets">Flash/Pro &bull; GPT &bull; Fable/Opus/Sonnet/Haiku
+            </div>
+          </td>
+          <td>
+            <div class="comp-text-strong">Theo lượng dùng</div>
+            <div class="comp-text-sub">Pay-As-You-Go tính trên token in/out thực tế</div>
+          </td>
+          <td>
+            <div class="comp-text-strong text-warn">Hơn Phổ Thông $, nhưng chập chờn hơn Cheap $</div>
+            <div class="comp-text-sub">Đa năng vượt trội nhưng đôi khi chập chờn do phụ thuộc upstream proxy node</div>
+          </td>
+          <td>
+            <div class="comp-suit-text">
+              Phù hợp khi cần chuyển đổi linh hoạt giữa nhiều dòng AI (Gemini, GPT, Claude), chạy test pipeline đa mô
+              hình hoặc tác nhân tự hành Agentic Loop.
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Contact Bar -->
+<div class="pricing-contact-bar pricing-view-contact">
+  <div class="pricing-contact-lead">
+    <span class="pricing-contact-title">Liên hệ kích hoạt &amp; cấp hạn mức</span>
+    <span class="pricing-contact-sub">Nhắn tin kích hoạt tài khoản hoặc cấp token API 24/7</span>
+  </div>
+  <div class="pricing-contact-items">
+    <div class="pricing-contact-item">
+      <span class="pricing-contact-label">Facebook</span>
+      <a class="pricing-contact-link pricing-contact-val" href="https://www.facebook.com/people/Voxen/61592573281090/"
+        target="_blank" rel="noopener noreferrer" data-catalog="contact-fb-link">Voxen</a>
+    </div>
+    <div class="pricing-contact-divider" aria-hidden="true"></div>
+    <div class="pricing-contact-item">
+      <span class="pricing-contact-label">Zalo / Hotline</span>
+      <span class="pricing-contact-val" data-catalog="contact-hotline">09xx.xxx.xxx</span>
+    </div>
+    <div class="pricing-contact-divider" aria-hidden="true"></div>
+    <div class="pricing-contact-item">
+      <span class="pricing-contact-label">Cấp quyền</span>
+      <span class="pricing-contact-val" data-catalog="contact-activation">Kích hoạt theo ID</span>
+    </div>
+  </div>
+</div>
+
+<div class="pricing-modal-footer-note pricing-view-footer-note">
+  Lưu trữ SQLite WAL cục bộ &bull; Mã hóa AES-256-GCM an toàn &bull; Tương thích Antigravity IDE &amp; Local Bridge
+</div>

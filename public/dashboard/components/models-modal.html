@@ -1,0 +1,83 @@
+<div class="modal-overlay" id="modal-manage-models" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="modal-card models-modal-card">
+    <div class="modal-header">
+      <h3 id="models-modal-title">Cấu hình Models <span id="models-modal-provider"
+          class="provider-tag tag-openai">OPENAI</span></h3>
+      <button class="btn-close" id="btn-close-models-modal" aria-label="Đóng" type="button">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Alert Box -->
+      <div id="models-modal-alert" class="modal-alert-box"></div>
+
+      <!-- Model Grid View -->
+      <div class="form-group">
+        <div class="section-label-row">
+          <label>Models</label>
+          <span class="acc-tier-tag tier-badge-free" id="models-count-badge">0</span>
+        </div>
+        <div class="model-grid-container" id="model-grid-container">
+          <div class="model-grid" id="model-grid">
+            <!-- Dynamic Model Cards -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Add / Edit Model Form -->
+      <div class="form-group">
+        <label id="model-form-label">Thêm Model Mới</label>
+        <div class="smart-input-row">
+          <input type="text" id="registry-model-id" class="control-input mono"
+            placeholder="Mã Model (vd: claude-5-5-sonnet)" autocomplete="off" spellcheck="false">
+          <input type="text" id="registry-model-name" class="control-input"
+            placeholder="Tên hiển thị (vd: Claude 5.5 Sonnet)" autocomplete="off">
+          <button type="button" id="btn-cancel-edit-model" class="btn btn-secondary" style="display: none;">
+            <span>Hủy</span>
+          </button>
+          <button type="button" id="btn-add-custom-model" class="btn btn-primary">
+            <span id="btn-add-model-text">+ Thêm</span>
+          </button>
+        </div>
+      </div>
+
+      <details class="form-group">
+        <summary>Kết nối nâng cao (Web / API / IDE)</summary>
+        <label for="registry-model-transports">Cấu hình từng chế độ</label>
+        <textarea id="registry-model-transports" class="control-input mono" rows="7" spellcheck="false" placeholder='{"web":{"wireSlug":"..."},"api":{"wireSlug":"..."},"ide":null}'></textarea>
+        <small>Để trống khi thêm để dùng quy ước mặc định. Mỗi chế độ có wireSlug và reasoningEfforts riêng; null là không hỗ trợ. Claude API có reasoningType: adaptive, enabled hoặc none. Gemini Web cần hexId (16 ký tự), mode và observedName đúng giao thức.</small>
+      </details>
+
+      <!-- Reasoning Effort Section -->
+      <div id="reasoning-effort-section">
+        <div class="section-label-row">
+          <label id="reasoning-model-name">Mức Độ Suy Luận</label>
+          <span class="acc-tier-tag" id="reasoning-effort-badge"></span>
+        </div>
+
+        <div class="reasoning-slider-container">
+          <div class="reasoning-track-bg">
+            <div class="reasoning-track-fill" id="reasoning-track-fill"></div>
+          </div>
+          <input type="range" id="reasoning-effort-slider" min="1" max="6" value="3" step="1"
+            class="reasoning-range-input" aria-label="Mức độ suy luận">
+        </div>
+        <div class="reasoning-ticks" aria-hidden="true">
+          <span data-step="1">1</span>
+          <span data-step="2">2</span>
+          <span data-step="3">3</span>
+          <span data-step="4">4</span>
+          <span data-step="5">5</span>
+          <span data-step="6">6</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="btn-cancel-models-modal">Hủy</button>
+      <button type="button" class="btn btn-primary" id="btn-save-models-config">
+        <span class="btn-spinner" id="btn-save-models-spinner" aria-hidden="true"></span>
+        <span id="btn-save-models-text">Lưu</span>
+      </button>
+    </div>
+  </div>
+</div>

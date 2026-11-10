@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <Metadata>
+    <Identity Language="en-US" Id="model-router-chat-button" Version="0.3.1" Publisher="agentsfullai-local" />
+    <DisplayName>AgentsFullAI — Model Router Chat Button (Experimental)</DisplayName>
+    <Icon>extension/assets/agentsfullai-logo.png</Icon>
+    <Description xml:space="preserve">Experimental local CDP attachment button for Antigravity IDE's native chat composer.</Description>
+    <Tags>antigravity,model-router</Tags><Categories>Other</Categories><GalleryFlags>Public</GalleryFlags>
+    <Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.96.2" /></Properties>
+  </Metadata>
+  <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code" /></Installation><Dependencies />
+  <Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" /></Assets>
+</PackageManifest>

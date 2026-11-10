@@ -11,66 +11,115 @@
       <div class="form-group">
         <label for="modal-provider">Nhà Cung Cấp Model</label>
         <select id="modal-provider" class="control-input">
-          <option value="gemini">Google Gemini Cloud (3.8 Flash & Pro)</option>
-          <option value="claude">Anthropic Claude (5.0 Sonnet & Opus)</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="claude">Anthropic Claude</option>
           <option value="openai">OpenAI GPT</option>
         </select>
       </div>
 
       <div class="form-group">
         <label for="modal-acc-id">Mã Định Danh (ID)</label>
-        <input type="text" id="modal-acc-id" class="control-input mono" placeholder="Ví dụ: gemini_acc_1"
+        <input type="text" id="modal-acc-id" class="control-input mono" placeholder="Ví dụ: gemini_acc_xxx"
           autocomplete="off" spellcheck="false" required>
-        <span class="text-muted">Mã định danh duy nhất (chữ cái, số, gạch dưới/gạch ngang).</span>
       </div>
 
       <div class="form-group">
         <label for="modal-label">Nhãn Hiển Thị</label>
-        <input type="text" id="modal-label" class="control-input" placeholder="Ví dụ: Gemini Pro (Chính)"
+        <input type="text" id="modal-label" class="control-input" placeholder="Ví dụ: Gemini Pro (xxx)"
           autocomplete="off">
       </div>
 
       <div class="form-group">
-        <label for="modal-email">Email Tài Khoản (Google / AI Account)</label>
-        <input type="email" id="modal-email" class="control-input mono" placeholder="Ví dụ: 6minhduyvo@gmail.com"
+        <label for="modal-email">Email Tài Khoản</label>
+        <input type="email" id="modal-email" class="control-input mono" placeholder="Ví dụ: name@gmail.com"
           autocomplete="off" spellcheck="false">
-        <span class="text-muted">Địa chỉ email để đồng bộ chính xác với Token Vault & Quota IDE.</span>
       </div>
 
       <div class="form-group">
-        <label for="modal-priority">Thứ Tự Ưu Tiên Failover (A ➔ B ➔ C)</label>
-        <select id="modal-priority" class="control-input">
-          <option value="1">Ưu tiên 1 (Tài khoản A - Dùng đầu tiên)</option>
-          <option value="2">Ưu tiên 2 (Tài khoản B - Dự phòng khi A hết limit)</option>
-          <option value="3">Ưu tiên 3 (Tài khoản C - Dự phòng tiếp theo)</option>
-          <option value="4">Ưu tiên 4 (Tài khoản D)</option>
+        <label for="modal-tier">Gói Cước / Cấp Độ (Tier)</label>
+        <select id="modal-tier" class="control-input">
+          <option value="free">FREE (Tiêu chuẩn / Miễn phí)</option>
+          <option value="go">Go</option>
+          <option value="k12">K12</option>
+          <option value="plus">Plus</option>
+          <option value="pro">PRO (Advanced)</option>
+          <option value="ultra">ULTRA (Ultra / Team / Enterprise)</option>
         </select>
-        <span class="text-muted">Tự động chuyển tài khoản tiếp theo khi gặp 429 và quay lại A sau chu kỳ hồi
-          phục.</span>
+      </div>
+
+      <div class="form-group">
+        <label for="modal-priority">Thứ Tự Ưu Tiên Failover</label>
+        <select id="modal-priority" class="control-input">
+          <option value="1">Ưu tiên 1 (Dùng đầu tiên)</option>
+          <option value="2">Ưu tiên 2 (nhãn quản trị)</option>
+          <option value="3">Ưu tiên 3 (nhãn quản trị)</option>
+          <option value="4">Ưu tiên 4 (nhãn quản trị)</option>
+        </select>
       </div>
 
       <div class="form-group">
         <label for="modal-auth-type">Loại Xác Thực</label>
         <select id="modal-auth-type" class="control-input">
-          <option value="cli_token">Web Session Cookie / Token (gemini.google.com - Trừ Quota PRO)</option>
-          <option value="api_key">API Key (Google AI Studio / OpenAI / Anthropic)</option>
+          <option value="cli_token">Web Session Cookie / Token</option>
+          <option value="api_key">API Key</option>
+          <option value="oauth_refresh">OAuth Refresh Token (Codex CLI)</option>
+          <option value="ide_token" id="opt-auth-ide-token">IDE Token</option>
         </select>
         <span class="text-muted" id="modal-auth-hint"></span>
       </div>
 
+      <div class="form-group" id="form-group-execution-mode">
+        <label for="modal-execution-mode">Chế Độ Thực Thi (Execution Mode)</label>
+        <select id="modal-execution-mode" class="control-input">
+          <option value="web">Web Browser In-Tab (Mặc định)</option>
+          <option value="ide" id="opt-exec-ide-cli">IDE</option>
+          <option value="api">API Endpoint Trực Tiếp</option>
+        </select>
+        <span class="text-muted" id="modal-mode-hint">Chọn chế độ thực thi phù hợp cho tài khoản.</span>
+      </div>
+
+      <!-- Third-Party Proxy / Endpoint Toggle & Input (Chỉ khi chọn API Key) -->
+      <div class="form-group" id="form-group-proxy-toggle" style="display: none;">
+        <div class="toggle-switch-row">
+          <div class="toggle-switch-info">
+            <label for="modal-toggle-proxy" class="toggle-switch-label">Sử dụng Endpoint / API Bên Thứ 3</label>
+            <span class="text-muted" id="proxy-toggle-desc">Bật nếu bạn dùng Proxy API hoặc Base URL tùy chỉnh thay vì
+              endpoint chính thức.</span>
+          </div>
+          <label class="switch-toggle" for="modal-toggle-proxy">
+            <input type="checkbox" id="modal-toggle-proxy" aria-describedby="proxy-toggle-desc">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" id="form-group-base-url" style="display: none;">
+        <label for="modal-base-url">Endpoint API đầy đủ</label>
+        <input type="url" id="modal-base-url" class="control-input mono" placeholder="https://api.mwapi.dev/v1/messages"
+          autocomplete="off" spellcheck="false" aria-describedby="base-url-hint">
+        <span class="text-muted" id="base-url-hint">Dán URL endpoint đầy đủ từ nhà cung cấp. Gửi đúng URL đã nhập; không
+          tự nối /v1/messages hoặc /chat/completions.</span>
+      </div>
+
+      <div class="form-group" id="form-group-user-prefix" style="display: none;">
+        <label for="modal-user-prefix">Gemini Profile Prefix</label>
+        <input type="text" id="modal-user-prefix" class="control-input mono" placeholder="Ví dụ: /u/0 hoặc /u/1"
+          autocomplete="off" spellcheck="false" inputmode="text" aria-describedby="user-prefix-hint">
+        <span class="text-muted" id="user-prefix-hint">Chỉ dùng khi sửa tài khoản Gemini. Để trống để giữ nguyên giá trị
+          hiện tại.</span>
+      </div>
+
       <div class="form-group" id="form-group-credential">
-        <label for="modal-credential">Khóa Bảo Mật / Cookie Token</label>
+        <label for="modal-credential">Khóa Bảo Mật / Cookie</label>
         <input type="password" id="modal-credential" class="control-input mono"
-          placeholder="sk-... hoặc __Secure-1PSID=..." autocomplete="off">
-        <span class="text-muted" id="credential-default-hint">Được mã hóa an toàn bằng thuật toán AES-256 trong SQLite
-          local.</span>
+          placeholder="sk-... hoặc __Secure-xxx=..." autocomplete="off">
+        <span class="text-muted" id="credential-default-hint">Mã hóa AES-256 an toàn trong SQLite local.</span>
       </div>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Hủy</button>
       <button type="button" class="btn btn-primary" id="btn-save-account">
-        <span class="btn-spinner" id="btn-save-spinner" aria-hidden="true"
-          style="display: none; width: 13px; height: 13px; border: 2px solid rgba(5, 11, 20, 0.3); border-top-color: #050b14; border-radius: 50%; animation: spin 0.7s linear infinite;"></span>
+        <span class="btn-spinner" id="btn-save-spinner" aria-hidden="true"></span>
         <span id="btn-save-text">Lưu Tài Khoản</span>
       </button>
     </div>

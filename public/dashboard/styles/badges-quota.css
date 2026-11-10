@@ -1,23 +1,6 @@
 /* ==========================================================================
-   STATUS BADGES & QUOTA PROGRESS BARS (HIGH-PERFORMANCE HARDWARE-ACCELERATED)
+   STATUS BADGES & QUOTA PROGRESS BARS (High-Performance Zero-Lag)
    ========================================================================== */
-
-:root {
-  /* Status & Tier Color Palette */
-  --q-cyan: #00f0ff;
-  --q-emerald: #10b981;
-  --q-emerald-text: #34d399;
-  --q-amber: #f59e0b;
-  --q-amber-text: #fbbf24;
-  --q-slate: #94a3b8;
-  --q-rose: #f43f5e;
-  --q-rose-text: #f87171;
-  --q-purple: #8b5cf6;
-  --q-purple-text: #c084fc;
-  --q-indigo-text: #a5b4fc;
-  --q-sky: #38bdf8;
-  --q-terracotta: #e07a5f;
-}
 
 /* --- Shared Badge Base Performance & Layout --- */
 .interactive-status-badge,
@@ -26,7 +9,7 @@
   align-items: center;
   justify-content: center;
   height: 22px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm, 4px);
   font-size: 0.65rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -35,11 +18,7 @@
   white-space: nowrap;
   border: 1px solid transparent;
   box-shadow: none;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition: none;
 }
 
 .interactive-status-badge {
@@ -70,30 +49,22 @@
 
 /* Micro Interactions */
 .interactive-mode-badge:active {
-  transform: scale(0.96) translateZ(0);
+  transform: none;
 }
 
 /* Disabled & Cooldown States */
-.interactive-status-badge.loading,
-.interactive-status-badge.cooling-down,
-.interactive-mode-badge.loading,
-.interactive-mode-badge.cooling-down {
+:is(.interactive-status-badge, .interactive-mode-badge):is(.loading, .cooling-down) {
   cursor: not-allowed !important;
   opacity: 0.65;
-  transition: opacity 0.2s ease;
+  transition: none;
+  pointer-events: none !important;
 }
 
-.interactive-status-badge.loading:hover .hover-text,
-.interactive-status-badge.cooling-down:hover .hover-text,
-.interactive-mode-badge.loading:hover .hover-text,
-.interactive-mode-badge.cooling-down:hover .hover-text {
+:is(.interactive-status-badge, .interactive-mode-badge):is(.loading, .cooling-down):hover .hover-text {
   display: none !important;
 }
 
-.interactive-status-badge.loading:hover .default-text,
-.interactive-status-badge.cooling-down:hover .default-text,
-.interactive-mode-badge.loading:hover .default-text,
-.interactive-mode-badge.cooling-down:hover .default-text {
+:is(.interactive-status-badge, .interactive-mode-badge):is(.loading, .cooling-down):hover .default-text {
   display: inline-block !important;
 }
 
@@ -104,6 +75,7 @@
   color: var(--q-cyan);
   border-color: rgba(0, 240, 255, 0.25);
 }
+
 .status-badge-sticky:hover {
   background: rgba(16, 185, 129, 0.12);
   color: var(--q-emerald-text);
@@ -116,6 +88,7 @@
   color: var(--q-emerald-text);
   border-color: rgba(52, 211, 153, 0.2);
 }
+
 .status-badge-active:hover {
   background: rgba(0, 240, 255, 0.12);
   color: var(--q-cyan);
@@ -128,6 +101,7 @@
   color: var(--q-amber-text);
   border-color: rgba(251, 191, 36, 0.25);
 }
+
 .status-badge-cooldown:hover {
   background: rgba(99, 102, 241, 0.12);
   color: var(--q-indigo-text);
@@ -140,6 +114,7 @@
   color: var(--q-slate);
   border-color: rgba(148, 163, 184, 0.2);
 }
+
 .status-badge-disabled:hover {
   background: rgba(16, 185, 129, 0.12);
   color: var(--q-emerald-text);
@@ -152,6 +127,7 @@
   color: var(--q-rose-text);
   border-color: rgba(239, 68, 68, 0.25);
 }
+
 .status-badge-expired:hover {
   background: rgba(249, 115, 22, 0.15);
   color: #fb923c;
@@ -165,6 +141,7 @@
   color: var(--q-purple-text);
   border-color: rgba(168, 85, 247, 0.25);
 }
+
 .mode-badge-web:hover {
   background: rgba(56, 189, 248, 0.15);
   color: var(--q-sky);
@@ -177,6 +154,7 @@
   color: var(--q-sky);
   border-color: rgba(56, 189, 248, 0.3);
 }
+
 .mode-badge-ide:hover {
   background: rgba(168, 85, 247, 0.15);
   color: var(--q-purple-text);
@@ -191,7 +169,6 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  contain: layout style;
 }
 
 .quota-row-combined .quota-minimal-grid {
@@ -221,7 +198,6 @@
   gap: 2px;
   cursor: default;
   user-select: none;
-  contain: layout style;
 }
 
 .quota-ring-visual {
@@ -231,13 +207,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  contain: paint;
 }
 
 .quota-ring-svg {
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg) translateZ(0);
+  transform: rotate(-90deg);
   overflow: visible;
 }
 
@@ -252,8 +227,7 @@
   stroke-width: 2.8;
   stroke-linecap: round;
   stroke-dasharray: 87.964;
-  will-change: stroke-dashoffset;
-  transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.25s ease;
+  transition: none;
 }
 
 /* Base Model Accents */
@@ -263,6 +237,14 @@
 
 .quota-ring-stroke.stroke-week {
   stroke: var(--q-emerald);
+}
+
+.quota-ring-stroke.stroke-argon {
+  stroke: #06b6d4;
+}
+
+.quota-ring-item.argon .quota-ring-sub {
+  color: #22d3ee;
 }
 
 /* Tier Alert Overrides */
@@ -278,17 +260,26 @@
   stroke: var(--q-purple) !important;
 }
 
+.quota-ring-item.is-disabled {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+  cursor: not-allowed;
+}
+
+.quota-ring-item.is-disabled .quota-ring-sub {
+  color: var(--q-slate);
+}
+
 .quota-ring-val {
   position: absolute;
   font-size: 0.52rem;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #dee2e6;
   letter-spacing: -0.03em;
   line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  text-shadow: none;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
 }
 
 .quota-ring-sub {
@@ -307,11 +298,26 @@
   padding: 4px 0 2px;
 }
 
+.quota-minimal-grid.is-single-col {
+  grid-template-columns: 1fr;
+}
+
+/* API limit meters share one row; no implicit second grid row. */
+.quota-minimal-grid.is-api-multi-col {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
 .quota-col {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+
+.quota-col.quota-col-full {
+  width: 100%;
 }
 
 .quota-col-divider {
@@ -334,7 +340,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
   font-size: 0.65rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -360,7 +366,7 @@
   color: var(--q-sky);
   padding: 1px 4px;
   background: rgba(56, 189, 248, 0.08);
-  border-radius: 3px;
+  border-radius: var(--radius-xs, 3px);
   border: 1px solid rgba(56, 189, 248, 0.18);
   margin-left: 0;
 }
@@ -384,20 +390,17 @@
 .quota-minimal-track {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;
   overflow: hidden;
   position: relative;
-  contain: paint;
 }
 
 .quota-minimal-bar {
   height: 100%;
   border-radius: 999px;
   box-shadow: none;
-  transform: translateZ(0);
-  will-change: width;
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: none;
 }
 
 /* WCAG Compliant Contrast Fills */

@@ -12,4 +12,9 @@
 @import './styles/badges-quota.css';
 @import './styles/test-console.css';
 @import './styles/modal.css';
+@import './styles/models-modal.css';
+@import './styles/pricing-modal.css';
+@import './styles/pricing-view.css';
+@import './styles/codex-app.css';
+@import './styles/brain-titles.css';
 @import './styles/responsive.css';

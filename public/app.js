@@ -3,12 +3,19 @@
  * Tự động nạp các module logic từ dashboard nếu chạy qua /index.html
  */
 const modules = [
-  '/dashboard/logics/utils.js',
-  '/dashboard/logics/stats.js',
-  '/dashboard/logics/accounts.js',
-  '/dashboard/logics/modal.js',
-  '/dashboard/logics/test-console.js',
-  '/dashboard/logics/sync-bridge.js'
+  '/dashboard/utils/utils.js',
+  '/dashboard/utils/quota-utils.js',
+  '/dashboard/containers/account-card.js',
+  '/dashboard/containers/ide-quota.js',
+  '/dashboard/containers/stats-grid.js',
+  '/dashboard/containers/accounts.js',
+  '/dashboard/controllers/sidebar.js',
+  '/dashboard/controllers/tabs.js',
+  '/dashboard/controllers/accounts.js',
+  '/dashboard/controllers/stats.js',
+  '/dashboard/controllers/modal.js',
+  '/dashboard/controllers/test-console.js',
+  '/dashboard/controllers/sync-bridge.js'
 ];
 
 modules.forEach(src => {

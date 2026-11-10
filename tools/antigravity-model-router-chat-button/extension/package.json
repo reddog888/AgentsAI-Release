@@ -1,0 +1,39 @@
+{
+  "name": "model-router-chat-button",
+  "displayName": "AgentsFullAI — Model Router Chat Button (Experimental)",
+  "description": "Text-only AI instruction picker inside the Antigravity IDE chat composer, with project-first/core resolution.",
+  "version": "0.3.1",
+  "publisher": "agentsfullai-local",
+  "icon": "assets/agentsfullai-logo.png",
+  "engines": { "vscode": "^1.96.2" },
+  "main": "./extension.cjs",
+  "extensionKind": ["ui"],
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "agentsfullai.chatButton.reconnect", "title": "Model Router: Reconnect Experimental Chat Button" },
+      { "command": "agentsfullai.chatButton.applyWorkspaceChanges", "title": "Model Router: Apply Workspace Changes & Refresh" }
+    ],
+    "configuration": {
+      "title": "Model Router Chat Button",
+      "properties": {
+        "agentsfullai.chatButton.coreRoot": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Shared core directory. Empty uses ~/.gemini/config. Project files always take priority."
+        },
+        "agentsfullai.chatButton.routerCorePath": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Optional absolute model-router.md override. Empty keeps a legacy corePath override or uses coreRoot/.ai/model-router.md."
+        },
+        "agentsfullai.chatButton.enabled": {
+          "type": "boolean", "default": true, "scope": "machine",
+          "description": "Show the experimental attachment button inside the Anti IDE chat composer when local CDP is available."
+        },
+        "agentsfullai.chatButton.cdpPort": {
+          "type": "integer", "default": 9337, "minimum": 1024, "maximum": 65535, "scope": "machine",
+          "description": "Loopback CDP port used when starting Antigravity IDE. Changing this requires matching launch arguments."
+        }
+      }
+    }
+  }
+}

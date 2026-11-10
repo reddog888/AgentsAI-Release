@@ -1,23 +1,75 @@
 :root {
-  /* Surface colors (High Contrast Solid Dark Theme - Zero GPU Overhead) */
-  --bg-dark: #07090e;
-  --bg-sidebar: #090d16;
-  --panel-bg: #0d121c;
-  --panel-bg-hover: #131926;
+  /* ============================================================
+     1. PRIMITIVE PALETTE (Base Tokens)
+     ============================================================ */
+  --color-dark-root: #07090e;
+  --color-dark-panel: #0d121c;
+  --color-dark-hover: #131926;
+  --color-dark-sidebar: #090d16;
+
+  --color-cyan: #00f0ff;
+  --color-sky: #38bdf8;
+  --color-blue: #3b82f6;
+  --color-purple: #8b5cf6;
+  --color-emerald: #10b981;
+  --color-amber: #f59e0b;
+  --color-rose: #ef4444;
+  --color-slate: #94a3b8;
+
+  /* ============================================================
+     2. SEMANTIC DESIGN TOKENS (Universal Component Surface)
+     ============================================================ */
+  /* Surfaces */
+  --bg-dark: var(--color-dark-root);
+  --bg-sidebar: var(--color-dark-sidebar);
+  --panel-bg: var(--color-dark-panel);
+  --panel-bg-hover: var(--color-dark-hover);
+  --surface-root: var(--color-dark-root);
+  --surface-panel: var(--color-dark-panel);
+  --surface-hover: var(--color-dark-hover);
+
+  /* Borders */
   --panel-border: rgba(255, 255, 255, 0.08);
   --panel-border-hover: rgba(0, 240, 255, 0.3);
+  --border-default: var(--panel-border);
+  --border-hover: var(--panel-border-hover);
 
-  /* Brand Accents */
-  --accent-cyan: #00f0ff;
-  --accent-cyan-glow: rgba(0, 240, 255, 0.28);
-  --accent-purple: #8b5cf6;
-  --accent-blue: #3b82f6;
-  --accent-green: #10b981;
-  --accent-orange: #f59e0b;
-  --accent-red: #ef4444;
+  /* Brand & Accents */
+  --accent-cyan: var(--color-cyan);
+  --accent-purple: var(--color-purple);
+  --accent-blue: var(--color-blue);
+  --accent-green: var(--color-emerald);
+  --accent-orange: var(--color-amber);
+  --accent-red: var(--color-rose);
+  --brand-primary: var(--color-cyan);
+  --brand-gemini: #2563eb;
+  --brand-claude: #d97706;
+  --brand-openai: #059669;
+
+  /* Status Tokens */
+  --status-success: var(--color-emerald);
+  --status-warning: var(--color-amber);
+  --status-error: var(--color-rose);
+  --status-info: var(--color-sky);
+
+  /* Quota Palette (Backward-Compatible Standard) */
+  --q-cyan: var(--color-cyan);
+  --q-emerald: var(--color-emerald);
+  --q-emerald-text: #34d399;
+  --q-amber: var(--color-amber);
+  --q-amber-text: #fbbf24;
+  --q-slate: var(--color-slate);
+  --q-rose: var(--color-rose);
+  --q-rose-text: #f87171;
+  --q-purple: var(--color-purple);
+  --q-purple-text: #c084fc;
+  --q-indigo-text: #a5b4fc;
+  --q-sky: var(--color-sky);
+  --q-terracotta: #e07a5f;
 
   /* Typography */
-  --text-main: #f8fafc;
+  --text-main: #dee2e6;
+  --text-primary: #dee2e6;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -27,10 +79,24 @@
   --sidebar-w: 248px;
   --sidebar-collapsed-w: 64px;
 
-  /* Physics & Animations */
+  /* Spacing & Gap Tokens */
+  --gap-xs: 0.35rem;
+  --gap-sm: 0.5rem;
+  --gap-md: 0.65rem;
+  --gap-lg: 1rem;
+
+  /* Border Radius Tokens */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-btn: 5px;
+  --radius-md: 6px;
+  --radius-base: 8px;
+  --radius-lg: 10px;
+
+  /* Transitions (Zero GPU overhead, instant responsiveness) */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-fast: 0.18s var(--ease-spring);
-  --transition-smooth: 0.26s var(--ease-spring);
+  --transition-fast: 0.16s var(--ease-spring);
+  --transition-smooth: 0.24s var(--ease-spring);
 }
 
 *,
@@ -56,7 +122,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-cyan-glow);
+  background: rgba(0, 240, 255, 0.45);
 }
 
 body.dark-theme {
@@ -72,4 +138,10 @@ body.dark-theme {
 
 .mono {
   font-family: var(--font-mono);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

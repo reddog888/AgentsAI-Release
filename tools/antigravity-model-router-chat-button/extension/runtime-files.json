@@ -1,0 +1,14 @@
+[
+  "extension.cjs",
+  "cdp-client.cjs",
+  "composer-button.cjs",
+  "draft-spacing.cjs",
+  "instruction-controller.cjs",
+  "host/ide-target.cjs",
+  "host/ide-session.cjs",
+  "host/renderer-payload.cjs",
+  "host/runtime-loader.cjs",
+  "host/workspace-reload.cjs",
+  "ui/composer-view.cjs",
+  "ui/composer.css"
+]

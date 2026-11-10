@@ -5,6 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Agents AI Local — Unified Cockpit & MCP Bridge</title>
+  <meta name="application-name" content="AgentsFullAI">
+  <meta property="og:title" content="AgentsFullAI">
+  <meta property="og:image" content="/assets/agentsfullai-logo.png">
+  <meta property="og:image:alt" content="Logo chính thức AgentsFullAI">
+  <link rel="icon" type="image/png" href="/assets/agentsfullai-logo.png">
+  <link rel="apple-touch-icon" href="/assets/agentsfullai-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -71,7 +77,7 @@
       <div class="glass-card stat-card">
         <div class="stat-header">
           <span class="stat-title">Chính Sách Điều Phối</span>
-          <span class="tag-badge tag-green">Sticky-Until-Exhausted</span>
+          <span class="tag-badge tag-green">Global Single Sticky</span>
         </div>
         <div class="stat-main-text">Dùng hết Acc A → mới sang B</div>
         <div class="stat-footer">Tự động check A reset sau 5h để quay về</div>
@@ -195,7 +201,7 @@
       <div class="glass-card test-console-card">
         <div class="console-header">
           <h3>Thử Nghiệm Trực Tiếp Với Gemini & Model Catalog</h3>
-          <p class="text-muted">Kiểm tra kết nối tài khoản đang hoạt động (Sticky) và quan sát cơ chế failover tức thì.
+          <p class="text-muted">Kiểm tra kết nối tài khoản đang hoạt động (Sticky); khi lỗi hệ thống phanh và chờ Người dùng đổi ghim thủ công.
           </p>
         </div>
         <div class="console-form">
@@ -315,15 +321,14 @@
         </div>
 
         <div class="form-group">
-          <label for="modal-priority">Độ Ưu Tiên (Thứ tự A → B → C)</label>
+          <label for="modal-priority">Độ Ưu Tiên Quản Trị (chỉ hiển thị)</label>
           <select id="modal-priority" class="form-control">
-            <option value="1">Ưu tiên 1 (Tài khoản A - Dùng đầu tiên)</option>
-            <option value="2">Ưu tiên 2 (Tài khoản B - Dự phòng khi A hết limit)</option>
-            <option value="3">Ưu tiên 3 (Tài khoản C - Dự phòng tiếp theo)</option>
+            <option value="1">Ưu tiên 1 (nhãn quản trị)</option>
+            <option value="2">Ưu tiên 2 (nhãn quản trị)</option>
+            <option value="3">Ưu tiên 3 (nhãn quản trị)</option>
             <option value="4">Ưu tiên 4 (Tài khoản D)</option>
           </select>
-          <small class="text-muted">Hệ thống luôn dùng hết A rồi mới chuyển sang B. Khi B hết sẽ kiểm tra lại A
-            trước.</small>
+          <small class="text-muted">Giá trị này không tự chọn, xoay tua hoặc chuyển tài khoản. Chỉ tài khoản được Người dùng ghim mới được sử dụng.</small>
         </div>
 
         <div class="form-group">
