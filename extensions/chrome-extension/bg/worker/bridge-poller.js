@@ -11,6 +11,7 @@
 import { getActiveServerUrl, serverReadyPromise } from '../server-discovery.js';
 import { flushGptCompletionOutbox } from '../bridge-task-runner.js';
 import { executeChatGptWebInTab } from './task-dispatcher.js';
+import { executeGeminiWebInTab } from './gemini-tab-executor.js';
 
 let isBridgeWorkerActive = true;
 let isPollingLoopRunning = false;
@@ -158,7 +159,7 @@ export async function pollBridgeLoop() {
         let res, data;
         try {
           res = await fetch(
-            `${activeServerUrl}/api/bridge/poll?provider=openai&wait=15000`,
+            `${activeServerUrl}/api/bridge/poll?provider=all&wait=15000`,
             { signal: merged.signal, cache: 'no-store' }
           );
 
@@ -193,10 +194,14 @@ export async function pollBridgeLoop() {
       if (!isBridgeWorkerActive || generation !== workerGeneration) break;
 
       if (task) {
-        console.log(`📥 [Agents AI Bridge] Nhận task mới từ IDE: ${task.id}`);
+        console.log(`📥 [Agents AI Bridge] Nhận task mới từ IDE (${task.provider || 'openai'}): ${task.id}`);
         try {
           // Patch 4A: Truyền activeServerUrl cố định — task được poll từ server nào thì gửi về server đó
-          await executeChatGptWebInTab(task.id, task.payload, activeServerUrl);
+          if (task.provider === 'gemini') {
+            await executeGeminiWebInTab(task.id, task.payload, activeServerUrl);
+          } else {
+            await executeChatGptWebInTab(task.id, task.payload, activeServerUrl);
+          }
         } catch (error) {
           // Không retry prompt — outbox/lease phía server chịu trách nhiệm recovery
           console.error(`[Bridge Execution] ${task.id}:`, error.code || error.message);

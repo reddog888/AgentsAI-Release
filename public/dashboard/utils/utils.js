@@ -28,16 +28,17 @@
     };
     const rolling_5h = normalize(q.rolling_5h, true), rolling_week = normalize(q.rolling_week, true);
     const claude_gpt = { ...q.claude_gpt, five_hour: normalize(q.claude_gpt?.five_hour), weekly: normalize(q.claude_gpt?.weekly) };
+    /* [LOCKED: Argon đã gộp vào hạn mức Gemini Models trong Anti IDE v2.8.0]
     const gemini_argon = q.gemini_argon ? {
       ...q.gemini_argon,
       weekly: normalize(q.gemini_argon.weekly, true),
       five_hour: normalize(q.gemini_argon.five_hour, true),
     } : null;
-    const live = [rolling_5h, rolling_week, claude_gpt.five_hour, claude_gpt.weekly,
-      gemini_argon?.weekly, gemini_argon?.five_hour].filter(Boolean).some(w => Number.isFinite(w.percentage));
+    */
+    const live = [rolling_5h, rolling_week, claude_gpt.five_hour, claude_gpt.weekly].filter(Boolean).some(w => Number.isFinite(w.percentage));
     return {
       ...q, source: live ? q.source : 'ide_quota_unavailable', freshness: live ? 'fresh' : 'unknown',
-      rolling_5h, rolling_week, claude_gpt, ...(gemini_argon ? { gemini_argon } : {})
+      rolling_5h, rolling_week, claude_gpt
     };
   }
 
@@ -78,12 +79,12 @@
     const diff = target - now;
     if (diff <= 0) return 'Đã reset';
 
-    const days = Math.floor(diff / (24 * 3600000));
-    const hours = Math.floor((diff % (24 * 3600000)) / 3600000);
+    const hours = Math.floor(diff / 3600000);
     const minutes = Math.floor((diff % 3600000) / 60000);
 
-    if (days > 0) {
-      return `${days}d ${hours}h`;
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      return `${days}d ${hours % 24}h`;
     }
     if (hours > 0) {
       return `${hours}h ${minutes}m`;
@@ -107,8 +108,10 @@
       : `Reset sau: ${text}`;
   }
 
-  function updateAllCountdowns() {
-    const elements = document.querySelectorAll('.quota-countdown-live');
+  function updateAllCountdowns(root = document) {
+    const targetRoot = (root && typeof root.querySelectorAll === 'function') ? root : (typeof document !== 'undefined' ? document : null);
+    if (!targetRoot) return;
+    const elements = targetRoot.querySelectorAll('.quota-countdown-live');
     if (!elements.length) return;
 
     const now = Date.now();
@@ -150,10 +153,102 @@
     });
   }
 
+  const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
   function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
-    }[m]));
+    return String(str || '').replace(/[&<>"']/g, m => ESCAPE_MAP[m]);
+  }
+
+  function normalizeProvider(prov) {
+    const p = String(prov || '').toLowerCase();
+    return p === 'gpt' ? 'openai' : p;
+  }
+
+  function findCachedAccount(id) {
+    if (!id || !Array.isArray(window.cachedAccounts)) return null;
+    const strId = String(id);
+    return window.cachedAccounts.find(a => a && String(a.id) === strId) || null;
+  }
+
+  // ==========================================
+  // fetchAPI — Client-side Response Cache (SWR-like, TTL mặc định 5 phút)
+  // ==========================================
+  const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
+  const _apiCache = new Map();   // key -> { data, expiresAt }
+  const _inFlight = new Map();   // key -> Promise
+
+  function readCache(key) {
+    const entry = _apiCache.get(key);
+    if (!entry) return undefined;
+    if (Date.now() >= entry.expiresAt) { _apiCache.delete(key); return undefined; }
+    return entry.data;
+  }
+
+  function writeCache(key, data, ttl = DEFAULT_CACHE_TTL_MS) {
+    if (_apiCache.size >= 100) {
+      const now = Date.now();
+      for (const [k, v] of _apiCache) if (now >= v.expiresAt) _apiCache.delete(k);
+    }
+    _apiCache.set(key, { data, expiresAt: Date.now() + ttl });
+  }
+
+  function withAbort(promise, signal) {
+    if (!signal) return promise;
+    if (signal.aborted) return Promise.reject(signal.reason || new Error('Aborted'));
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(signal.reason || new Error('Aborted'));
+      signal.addEventListener('abort', onAbort, { once: true });
+      promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
+  }
+
+  /**
+   * GET JSON có cache. Chỉ cache GET.
+   * @param {string} url
+   * @param {RequestInit} [options] - fetch options (signal chỉ hủy phía người gọi, không hủy request dùng chung)
+   * @param {{ ttl?: number, force?: boolean, cacheKey?: string }} [cacheConfig]
+   */
+  async function fetchAPI(url, options = {}, { ttl = DEFAULT_CACHE_TTL_MS, force = false, cacheKey } = {}) {
+    const method = String(options.method || 'GET').toUpperCase();
+    const key = cacheKey || `${method}:${url}`;
+    const cacheable = method === 'GET' && ttl > 0;
+    const { signal, ...fetchOptions } = options;
+
+    if (cacheable && !force) {
+      const hit = readCache(key);
+      if (hit !== undefined) return hit;
+      if (_inFlight.has(key)) return withAbort(_inFlight.get(key), signal);
+    }
+
+    const request = (async () => {
+      const res = await fetch(url, cacheable ? fetchOptions : options);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (cacheable) writeCache(key, data, ttl);
+      return data;
+    })();
+
+    if (cacheable) {
+      _inFlight.set(key, request);
+      request.catch(() => { }).finally(() => { if (_inFlight.get(key) === request) _inFlight.delete(key); });
+    }
+    return withAbort(request, cacheable ? signal : null);
+  }
+
+  // Xóa cache: không tham số = xóa hết; truyền key chính xác hoặc path prefix theo segment (vd '/api/models', '/api/accounts/abc').
+  function invalidateApiCache(target) {
+    if (!target) { _apiCache.clear(); return; }
+    for (const k of _apiCache.keys()) {
+      const path = k.slice(k.indexOf(':') + 1);
+      if (k === target || path === target || path.startsWith(target + '/') || path.startsWith(target + '?')) _apiCache.delete(k);
+    }
+  }
+
+  fetchAPI.has = (key) => readCache(key) !== undefined;
+  fetchAPI.get = (key) => readCache(key) ?? null;
+  fetchAPI.set = writeCache;
+
+  function isApiAccountMode(acc) {
+    return Boolean(acc && (acc.execution_mode ? acc.execution_mode === 'api' : acc.auth_type === 'api_key'));
   }
 
   window.formatTokenCount = formatTokenCount;
@@ -163,6 +258,11 @@
   window.updateAllCountdowns = updateAllCountdowns;
   window.escapeHtml = escapeHtml;
   window.normalizeGeminiIdeQuota = normalizeGeminiIdeQuota;
+  window.normalizeProvider = normalizeProvider;
+  window.findCachedAccount = findCachedAccount;
+  window.isApiAccountMode = isApiAccountMode;
+  window.fetchAPI = fetchAPI;
+  window.invalidateApiCache = invalidateApiCache;
 
   // Khởi chạy timer đếm ngược tự động 1s/lần
   setInterval(updateAllCountdowns, 1000);

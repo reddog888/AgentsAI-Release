@@ -56,31 +56,35 @@ export async function detectCurrentTab() {
   };
 }
 
+function matchConversationFromUrl(url, hostPredicate, pattern) {
+  if (!url || typeof url !== 'string') return null;
+  try {
+    const parsed = new URL(url);
+    if (!hostPredicate(parsed.hostname.toLowerCase())) return null;
+    return parsed.pathname.match(pattern)?.[1] || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Trích xuất Conversation ID của ChatGPT từ URL tab
  * Hỗ trợ cả chat thường (/c/xxx) và Projects (/g/p-xxx/c/xxx hoặc /project/xxx/c/xxx)
  */
+const isChatGptHost = (h) => h === 'chatgpt.com' || h.endsWith('.chatgpt.com') || h === 'chat.openai.com';
+
 export function extractChatGptConversationId(url) {
-  if (!url || typeof url !== 'string') return null;
+  const fromPath = matchConversationFromUrl(
+    url,
+    isChatGptHost,
+    /\/c\/([a-zA-Z0-9_-]{8,})(?:[/?#]|$)/,
+  );
+  if (fromPath) return fromPath;
   try {
     const parsed = new URL(url);
-    const host = parsed.hostname.toLowerCase();
-    const isChatGpt = host === 'chatgpt.com' || host.endsWith('.chatgpt.com') || host === 'chat.openai.com';
-    if (!isChatGpt) return null;
-
-    // Pattern 1: /c/<conversation_id> với ranh giới kết thúc rõ ràng
-    const match = parsed.pathname.match(/\/c\/([a-zA-Z0-9_-]{8,})(?:[/?#]|$)/);
-    if (match && match[1]) {
-      return match[1];
-    }
-
-    // Pattern 2: query parameter ?c=<id>
+    if (!isChatGptHost(parsed.hostname.toLowerCase())) return null;
     const queryC = parsed.searchParams.get('c');
-    if (queryC && /^[a-zA-Z0-9_-]{8,}$/.test(queryC)) {
-      return queryC;
-    }
-
-    return null;
+    return queryC && /^[a-zA-Z0-9_-]{8,}$/.test(queryC) ? queryC : null;
   } catch {
     return null;
   }
@@ -91,22 +95,11 @@ export function extractChatGptConversationId(url) {
  * Hỗ trợ /chat/<uuid> và Projects (/project/<project_id>/chat/<uuid>)
  */
 export function extractClaudeConversationId(url) {
-  if (!url || typeof url !== 'string') return null;
-  try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.toLowerCase();
-    const isClaude = host === 'claude.ai' || host.endsWith('.claude.ai');
-    if (!isClaude) return null;
-
-    const match = parsed.pathname.match(/\/chat\/([a-zA-Z0-9_-]{8,})(?:[/?#]|$)/);
-    if (match && match[1]) {
-      return match[1];
-    }
-
-    return null;
-  } catch {
-    return null;
-  }
+  return matchConversationFromUrl(
+    url,
+    (h) => h === 'claude.ai' || h.endsWith('.claude.ai'),
+    /\/chat\/([a-zA-Z0-9_-]{8,})(?:[/?#]|$)/,
+  );
 }
 
 /**
@@ -114,22 +107,11 @@ export function extractClaudeConversationId(url) {
  * Hỗ trợ /app/<id>, /u/N/app/<id>, /app/canvas/<id>, và /u/N/app/canvas/<id>
  */
 export function extractGeminiConversationId(url) {
-  if (!url || typeof url !== 'string') return null;
-  try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.toLowerCase();
-    const isGemini = host === 'gemini.google.com' || host.endsWith('.gemini.google.com');
-    if (!isGemini) return null;
-
-    const match = parsed.pathname.match(/\/(?:u\/\d+\/)?app\/(?:canvas\/)?([a-zA-Z0-9_-]{8,})(?:[/?#]|$)/);
-    if (match && match[1]) {
-      return match[1];
-    }
-
-    return null;
-  } catch {
-    return null;
-  }
+  return matchConversationFromUrl(
+    url,
+    (h) => h === 'gemini.google.com' || h.endsWith('.gemini.google.com'),
+    /\/(?:u\/\d+\/)?app\/(?:canvas\/)?([a-zA-Z0-9_-]{8,})(?:[/?#]|$)/,
+  );
 }
 
 /**
@@ -338,9 +320,59 @@ export async function extractGeminiCursorFromTab(tabId, expectedConversationId) 
 }
 
 /**
+ * Tự động đọc email tài khoản Google đang đăng nhập trên tab Gemini Web hiện tại.
+ * Chỉ đọc thụ động trên DOM, không click hay tác động trạng thái trang.
+ *
+ * @param {number} tabId
+ * @returns {Promise<string>}
+ */
+export async function extractGeminiEmailFromTab(tabId) {
+  if (!Number.isInteger(tabId)) return '';
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId },
+      world: 'ISOLATED',
+      func: () => {
+        try {
+          const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+          const primarySelectors = [
+            'a[href*="SignOutOptions"][aria-label*="@"]',
+            'a[aria-label*="Google"][aria-label*="@"]',
+            'button[aria-label*="Google"][aria-label*="@"]',
+            'a[aria-label*="Tài khoản"][aria-label*="@"]',
+            'button[aria-label*="Tài khoản"][aria-label*="@"]',
+          ].join(', ');
+          for (const el of document.querySelectorAll(primarySelectors)) {
+            const label = el.getAttribute('aria-label') || el.textContent || '';
+            const match = label.match(emailRegex);
+            if (match) return match[0].trim().toLowerCase();
+          }
+          for (const el of document.querySelectorAll('[data-email]')) {
+            const raw = el.getAttribute('data-email') || '';
+            const match = raw.match(emailRegex);
+            if (match) return match[0].trim().toLowerCase();
+          }
+          for (const el of document.querySelectorAll('a[aria-label*="@"], button[aria-label*="@"]')) {
+            const label = el.getAttribute('aria-label') || '';
+            const match = label.match(emailRegex);
+            if (match) return match[0].trim().toLowerCase();
+          }
+          return '';
+        } catch {
+          return '';
+        }
+      },
+    });
+    return results?.[0]?.result || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Trích xuất thông tin phiên xác thực cho Provider
  */
-export async function extractAuthInfo(providerCfg) {
+export async function extractAuthInfo(providerCfg, tabId = null) {
   if (!providerCfg) return null;
   const cookies = await chrome.cookies.getAll({ domain: providerCfg.domain });
   let matched = providerCfg.filter ? cookies.filter((c) => providerCfg.filter.includes(c.name)) : cookies;
@@ -393,6 +425,8 @@ export async function extractAuthInfo(providerCfg) {
     } catch (e) {
       // Fallback dùng cookie string nếu endpoint session bị block
     }
+  } else if (providerCfg.id === 'gemini' && Number.isInteger(tabId)) {
+    email = await extractGeminiEmailFromTab(tabId).catch(() => '');
   }
 
   return {

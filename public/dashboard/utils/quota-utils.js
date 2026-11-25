@@ -12,6 +12,7 @@
     pro: { cls: 'tier-badge-pro', label: 'PRO' },
     plus: { cls: 'tier-badge-plus', label: 'PLUS' },
     k12: { cls: 'tier-badge-k12', label: 'K12' },
+    payg: { cls: 'tier-badge-k12', label: 'PAYG' },
     go: { cls: 'tier-badge-go', label: 'GO' },
     free: { cls: 'tier-badge-free', label: 'FREE' }
   };
@@ -22,6 +23,7 @@
     const t = String(tier || '').toLowerCase().trim();
     if (TIER_MAP[t]) return TIER_MAP[t];
 
+    if (t.includes('payg')) return TIER_MAP.payg;
     if (t.includes('20') || t.includes('ultra') || t.includes('team')) return TIER_MAP.ultra;
     if (t.includes('pro') || t.includes('5')) return TIER_MAP.pro;
     if (t.includes('plus')) return TIER_MAP.plus;
@@ -70,7 +72,12 @@
     return { fill: 'quota-fill-safe', pct: 'quota-pct-safe', tier: 'is-safe' };
   }
 
+  function isApiAccountMode(acc) {
+    return Boolean(acc && (acc.execution_mode ? acc.execution_mode === 'api' : acc.auth_type === 'api_key'));
+  }
+
   window.resolveTierBadge = resolveTierBadge;
+  window.isApiAccountMode = isApiAccountMode;
   /** Convert at the display boundary only; never mutate stored provider telemetry.
    * IDE/OpenAI meters are remaining; legacy Gemini/Claude Web meters are used.
    * Explicit semantics wins, allowing future providers to send remaining directly. */

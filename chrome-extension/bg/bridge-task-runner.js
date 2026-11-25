@@ -11,6 +11,7 @@ let storageTail = Promise.resolve();
 const flushes = new Map();
 const bytes = value => new TextEncoder().encode(JSON.stringify(value)).length;
 const fault = code => Object.assign(new Error(code), { code, commitState: 'NOT_SENT' });
+const getReceiptEntry = async key => (await chrome.storage.local.get([key]))[key];
 const mutate = fn => {
   const next = storageTail.then(fn, fn);
   storageTail = next.catch(() => {});
@@ -88,12 +89,12 @@ async function acknowledge(serverUrl, completion) {
 async function deliver(key, serverUrl) {
   if (deliveries.has(key)) return deliveries.get(key);
   const pending = (async () => {
-    const entry = (await chrome.storage.local.get([key]))[key];
+    const entry = await getReceiptEntry(key);
     if (!entry || entry.acknowledged || !entry.completion) return;
     if (entry.serverUrl !== serverUrl) throw fault('JOB_SERVER_MISMATCH');
     await acknowledge(serverUrl, entry.completion);
     await mutate(async () => {
-      const current = (await chrome.storage.local.get([key]))[key];
+      const current = await getReceiptEntry(key);
       if (!current || current.acknowledged) return;
       await chrome.storage.local.set({ [key]: { version: 2, state: current.state, acknowledged: true,
         serverUrl, taskId: current.taskId || current.completion.task_id, replayId: current.replayId,
@@ -137,7 +138,7 @@ export function flushGptCompletionOutbox(serverUrl) {
     for (const [key] of candidates) {
       try {
         const eligible = await mutate(async () => {
-          const current = (await chrome.storage.local.get([key]))[key];
+          const current = await getReceiptEntry(key);
           if (!current?.completion || current.acknowledged ||
               current.serverUrl !== server) return false;
 
@@ -286,7 +287,7 @@ async function run(taskId, payload, executor, serverUrl, fingerprint) {
   let uncertain = Boolean(previous?.executing || ['persisted_before_inject', 'injected'].includes(previous?.state));
   let completion;
   const update = changes => mutate(async () => {
-    const entry = (await chrome.storage.local.get([key]))[key];
+    const entry = await getReceiptEntry(key);
     if (!entry || entry.acknowledged) throw fault('RECEIPT_STATE_INVALID');
     await chrome.storage.local.set({ [key]: { ...entry, ...changes, updatedAt: Date.now() } });
   });
@@ -299,7 +300,7 @@ async function run(taskId, payload, executor, serverUrl, fingerprint) {
     const tab = await ensureBridgeGptTab({ conversationId: payload.conversationId });
     completion = await withTabLock(tab.id, async () => {
       // Patch 3B: Đọc userMessageId đã lưu từ receipt trước khi refresh/inject
-      const currentReceipt = (await chrome.storage.local.get([key]))[key];
+      const currentReceipt = await getReceiptEntry(key);
       // Receipt phải chứa message ID bền vững trước khi inject.
       if (
         typeof currentReceipt?.userMessageId !== 'string' ||
@@ -460,15 +461,13 @@ async function run(taskId, payload, executor, serverUrl, fingerprint) {
       telemetry: error.telemetry || null,
     };
     // Gắn recovery evidence để server có thể reconcile khi gặp SEND_UNKNOWN/SENT
-    const receipt = await chrome.storage.local.get([key]).then(s => s[key]).catch(() => null);
+    const receipt = await getReceiptEntry(key).catch(() => null);
     if (receipt?.userMessageId) completion.user_message_id = receipt.userMessageId;
     if (receipt?.conversationId) completion.conversation_id = receipt.conversationId;
   }
 
   if (bytes(completion) > RECEIPT_POLICY.maxCompletionBytes) {
-    const receipt = await chrome.storage.local.get([key])
-      .then(store => store[key])
-      .catch(() => null);
+    const receipt = await getReceiptEntry(key).catch(() => null);
 
     const source = completion;
     const id = value =>

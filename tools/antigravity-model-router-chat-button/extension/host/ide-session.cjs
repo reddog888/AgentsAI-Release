@@ -1,4 +1,3 @@
-const path = require('node:path');
 const http = require('node:http');
 const { randomUUID } = require('node:crypto');
 const { listTargets, connect } = require('../cdp-client.cjs');
@@ -8,6 +7,7 @@ const { installComposerButton } = require('../composer-button.cjs');
 const { createComposerView } = require('../ui/composer-view.cjs');
 const { createDraftSpacing } = require('../draft-spacing.cjs');
 const { cssText } = require('./renderer-payload.cjs');
+const { syncSettingsAccount, disposeSettingsInjector } = require('./settings-injector.cjs');
 
 const KEY = '__agentsfullaiComposerButton';
 const BINDING = '__agentsfullaiAttachModelRouter';
@@ -53,7 +53,7 @@ function resolveWorkspaceFsPath(workspaceUri, vscode) {
     if (workspaceUri?.startsWith('file:')) {
       return vscode.Uri.parse(workspaceUri).fsPath;
     }
-  } catch {}
+  } catch { /* fallback to raw URI string */ }
   return workspaceUri || '';
 }
 
@@ -173,7 +173,7 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
   async function confirmAttachment(before, uri) {
     const current = entry;
     if (stopped || !current?.ready || current.client.closed || !before ||
-        before.owner !== current.owner || before.workspace !== current.workspace) return false;
+      before.owner !== current.owner || before.workspace !== current.workspace) return false;
     try {
       const confirmed = await evaluate(current.client,
         `(${createDraftSpacing.toString()})().confirmFile(${JSON.stringify(before)},${JSON.stringify(uri)})`);
@@ -187,7 +187,7 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     let payload;
     try { payload = JSON.parse(event.params.payload); } catch { return; }
     if (stopped || suspended || !vscode.workspace.getConfiguration('agentsfullai.chatButton').get('enabled', true) ||
-        payload.owner !== current.owner) return;
+      payload.owner !== current.owner) return;
 
     if (payload.action === 'set_context_level') {
       const level = payload.level;
@@ -219,7 +219,7 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     }
 
     if (typeof payload.requestId !== 'string' || payload.requestId.length > 100 ||
-        !DOCUMENTS.some(document => document.id === payload.documentId && document.selectable !== false) || current.busy || current.seen.has(payload.requestId)) return;
+      !DOCUMENTS.some(document => document.id === payload.documentId && document.selectable !== false) || current.busy || current.seen.has(payload.requestId)) return;
     current.seen.add(payload.requestId);
     if (current.seen.size > 32) current.seen.delete(current.seen.values().next().value);
     current.busy = true;
@@ -354,12 +354,23 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
       await release(previous);
       attempts++;
       report(error.message);
+    } finally {
+      if (!stopped) {
+        try {
+          const config = vscode.workspace.getConfiguration('agentsfullai.chatButton');
+          if (config.get('enabled', true)) {
+            const port = config.get('cdpPort', 9337);
+            await syncSettingsAccount(port, vscode);
+          }
+        } catch { /* Silent */ }
+      }
     }
   }
 
   async function disable() {
     const previous = entry; entry = undefined;
     await release(previous);
+    disposeSettingsInjector();
     report('Chat instruction menu disabled.');
   }
 
@@ -381,6 +392,7 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     await refreshTask;
     const previous = entry; entry = undefined;
     await release(previous);
+    disposeSettingsInjector();
   }
 
   return {

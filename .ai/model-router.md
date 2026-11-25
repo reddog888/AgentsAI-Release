@@ -226,10 +226,12 @@ Khi gửi yêu cầu qua `delegate_ai`, caller có thể chỉ định `operatio
    - Gọi `preflight_check({ provider: "auto" })`. Nếu thất bại: phanh ngay và báo cáo, không tự fallback.
    - Nếu thành công, truyền nguyên `model_config` nhận được cùng session scope đã chốt vào đúng một lần gọi `delegate_ai`.
    - Backend (`WorkspaceLeaseManager`) độc quyền cấp và kiểm soát `workspace_lease` gắn fencing token đơn điệu tăng cho task.
-2. **Context Pack Tinh Gọn & On-Demand Document Resolution**:
-   - Đóng gói manifest, files, evidence, constraints, diff có giới hạn dung lượng (256KB/file, 2MB tổng).
+2. **Context Pack Tinh Gọn & Chuẩn Đóng Gói Cache-Friendly**:
+   - Đóng gói manifest, files, evidence, constraints, diff có giới hạn dung lượng (256KB/file, 2MB tổng) và tách `userRequestOriginalRaw` (audit nội bộ) khỏi `userRequestNormalized` (đã gỡ `@model-router`/`/model-router`).
+   - Tự động chưng cất trước điều phối (bỏ mềm out-of-root IDE notes như `brain/*/walkthrough.md`, `.agents/teamwork/**/progress.md`, `.system_generated`, tệp binary/media/db và biểu đồ khi không có ý định vẽ), phân tầng nhạy cảm 4 mức (`DROP_FILE | MASK_WHOLE_FILE | REDACT_CONTENT | ALLOW`) giúp giữ nguyên mã nguồn hợp lệ (`secret-manager.js`), mask `.env*` thành `KEY=xxxx` và che `<sensitive>...</sensitive>`.
+   - **Quy chuẩn Prefix/Suffix thân thiện Prompt Cache**: Mặc định luôn bật Cache 5 phút (type: 'ephemeral') cho Claude API; tự động tắt cache (no_cache: true) khi người dùng yêu cầu không cache hoặc hỏi/test 1 lần để tiết kiệm 25% phí ghi mới (hỗ trợ cache_ttl: '1h'); giữ phần Prefix bất biến ở đầu (vai trò Harness 3 tầng cố định + chính sách tác vụ + quy tắc đọc-chỉ, **không** chèn timestamp, UUID hay số ngẫu nhiên vào Prefix); chỉ đính kèm tệp tối thiểu ban đầu dưới trần `wire_byte_upper_bound`; khi nối phiên `xpiki_session` chỉ truyền `id + revision + delta`; với Web transport biên dịch ngữ cảnh tài liệu trung tính ngắn gọn (`web_text_context`) không giả lập thẻ hệ thống.
    - Tự động nạp tài liệu được chọn qua `selected_documents` theo quy tắc ADR-012 `Project-First -> Core-Fallback`.
-   - Tự động áp dụng **Path Traversal Guard** (chỉ đọc trong workspace) và **Secret Redaction** (che giấu API keys/tokens).
+   - Tự động áp dụng **Path Traversal Guard** (fail-closed `CONTEXT_PACK_SECURITY_VIOLATION` khi thoát `workspace_root`) và **Secret Redaction**.
 3. **Single Send & Bounded Wait**:
    - **Emergency Halt có ưu tiên cao nhất**: `preflight_check`/`delegate_ai` lỗi hoặc timeout → báo ngay message/code/job ID đã nhận rồi kết thúc lượt. Không gọi thêm tool, terminal/curl, đọc file/DB/log, reasoning hay retry để điều tra. Chỉ điều tra ở lượt sau khi Người dùng yêu cầu; không cần điều tra để được báo lỗi.
    - Gửi duy nhất 1 lần cho mỗi `request_id`.

@@ -16,17 +16,19 @@ Nếu bạn không rành về kỹ thuật hoặc muốn tiết kiệm thời gi
 
 ### 🤖 Chỉ dẫn hành động tự động dành cho AI hỗ trợ:
 Khi tiếp nhận yêu cầu từ người dùng, AI hỗ trợ vui lòng làm theo các bước chuẩn sau:
-1. **Kiểm tra môi trường**: Chạy `node -v` (yêu cầu Node >= 22 nếu chạy từ mã nguồn) hoặc dùng file nhị phân `AgentsAI-Server.exe` nếu người dùng ở trên Windows.
-2. **Kiểm tra hệ thống**: Chạy lệnh `npm run doctor` ở thư mục gốc để xác nhận SQLite WAL và tính nguyên vẹn của DB.
+1. **Kiểm tra môi trường**: Chạy `node -v` (yêu cầu Node >= 22+, khuyến nghị v24+ ESM khi chạy từ mã nguồn) hoặc dùng file nhị phân `AgentsAI-Server.exe` nếu người dùng ở trên Windows.
+2. **Kiểm tra hệ thống**:
+   - Nếu chạy từ mã nguồn (Git): chạy `npm run doctor` ở thư mục gốc để xác nhận SQLite WAL và tính nguyên vẹn của DB.
+   - Nếu chạy từ gói `AgentsAI-Release`: mở trực tiếp `Start.vbs` / `Start-Console.bat` (Windows) hoặc `./start.sh` (Mac/Linux).
 3. **Khởi chạy máy chủ**: 
    - Trên Windows: Chạy `Start.vbs` (hoặc `npm start`).
    - Trên macOS / Linux: Chạy `./start.sh` (hoặc `node agents-ai-local/src/server.js`).
 4. **Hướng dẫn người dùng**:
    - Truy cập Web Dashboard tại `http://127.0.0.1:8787/dashboard` để thêm tài khoản (OpenAI, Claude, Gemini) và bấm **Ghim (Sử dụng)** 1 tài khoản mong muốn.
    - Nạp thư mục `chrome-extension/` vào Chrome/Brave/Edge qua `chrome://extensions/` (Developer Mode -> Load Unpacked).
-   - Cài đặt extension `.vsix` tương ứng trong thư mục `extensions/` hoặc `tools/` vào IDE của người dùng.
-   - Thêm cấu hình MCP từ file `mcp-config-sample.json` vào file cấu hình của IDE.
-5. **Bảo toàn bất biến**: Tuyệt đối không can thiệp auto-rotate tài khoản, bảo toàn nguyên tắc **Global Single Sticky**.
+   - Cài đặt extension `.vsix` tương ứng trong thư mục `extensions/` hoặc `tools/` vào IDE của người dùng (trên Windows Antigravity IDE v2.8+, chạy thêm `npm run patch:ide` để bật nút **Change Account** trong Settings).
+   - Thêm cấu hình MCP từ file `mcp-config-sample.json` vào file cấu hình của IDE (MCP tự động nối đúng DB của Build hoặc Dev nhờ Active Instance Auto-Switching).
+5. **Bảo toàn bất biến**: Tuyệt đối không can thiệp auto-rotate tài khoản, bảo toàn nguyên tắc **Global Single Sticky** và 12 Bất biến hệ thống trong `AGENTS.md`.
 
 ---
 
@@ -53,10 +55,11 @@ Hệ sinh thái hỗ trợ 2 hình thức sử dụng tùy theo cách bạn nh�
    - **Cách 1 (Nhanh nhất)**: Bấm đúp vào `Start.vbs` (Windows) hoặc chạy `./start.sh` (Mac/Linux).
    - **Cách 2 (Dòng lệnh)**: Chạy lệnh `npm start` tại thư mục gốc.
 3. **Đóng gói bản phát hành độc lập (Build Release)**:
-   Nếu bạn muốn đóng gói thành file `.exe` và bộ cài độc lập xuất ra Desktop:
+   Nếu bạn muốn chẩn đoán hệ thống, đóng gói `AgentsAI-Server.exe` (Node SEA), tạo file `.vsix` mới nhất và xuất trọn vẹn ra `Desktop/AgentsAI-Release` (giữ nguyên `.git`, `data/` và `.env`):
    ```bash
-   npm run build
+   npm run build:check
    ```
+   *(Hoặc chạy nhanh `npm run build` để bỏ qua bước chẩn đoán trước build; script tự động đồng bộ luôn Extension cục bộ nếu đã cài trên máy).*
 
 ---
 
@@ -84,15 +87,19 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
   1. Trong Antigravity IDE, mở mục **Extensions** (`Ctrl + Shift + X` trên Windows hoặc `Cmd + Shift + X` trên Mac).
   2. Bấm vào menu ba chấm `...` ở góc trên, chọn **"Install from VSIX..."**.
   3. Chọn file `extensions/agentsfullai-model-router-anti-ide-0.3.1.vsix` (hoặc trong `tools/antigravity-model-router-chat-button/`).
-- **Kích hoạt cờ CDP để hiện nút Composer**:
+- **Kích hoạt cờ CDP & nút Change Account IDE**:
   - Mở file `~/.antigravity-ide/argv.json` và thêm:
     ```json
     {
       "remote-debugging-port": "9337"
     }
     ```
-  - Hoặc khởi động Anti IDE bằng file `Launch-Antigravity-IDE.cmd` (Windows) / `launch-antigravity-ide.sh` (Mac).
-  - Thanh Composer sẽ có **Nút Ngữ Cảnh (Low, Medium, High, Max)** và **Nút Tài Liệu AI**!
+  - Khởi động lại hoàn toàn Antigravity IDE. Thanh Composer sẽ có **Nút Ngữ Cảnh (`Low`, `Medium`, `High`, `Max`)** và **Nút Tài Liệu AI**.
+  - Để bật nút **Change Account** trong trang *Settings -> Account* của Antigravity IDE v2.8+ (đổi tài khoản Native tức thì từ Token Vault trên Web Local mà không ghi đè ghim `global_sticky`), chạy 1 lần sau khi cài/cập nhật IDE:
+    ```bash
+    node scripts/patch-agy-change-account.mjs
+    ```
+    *(Hoặc `npm run patch:ide` khi ở thư mục gốc mã nguồn).*
 
 ### 2. VSCode / Cursor IDE Extension:
 - Mở VSCode / Cursor -> Extensions (`Ctrl + Shift + X` / `Cmd + Shift + X`).
@@ -143,7 +150,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 ## 💡 PHẦN 6: CÁCH DÙNG MODEL ROUTER TRONG DỰ ÁN CODE BẤT KỲ
 
-1. Sao chép 2 thư mục `.agents/` và `.ai/` (cùng file `AGENTS.md`) từ AgentsFullAI vào thư mục gốc dự án code của bạn.
+1. Bản lõi chuẩn `~/.gemini/config/.ai/model-router.md` được đồng bộ tự động khi khởi chạy Server/MCP, và kỹ năng `@model-router` hoạt động xuyên mọi workspace (có thể sao chép thêm `.agents/skills/model-router/SKILL.md` vào dự án mới nếu cần; **không** sao chép `AGENTS.md` của AgentsFullAI sang dự án khác vì đó là luật riêng của repo AgentsFullAI).
 2. Trong khung chat IDE (Antigravity IDE, Cursor, Claude Code...):
    - **Gõ lệnh**: `@model-router <nội dung yêu cầu lập trình>`
    - Hoặc bấm chọn mục `model-router` từ Nút Tài Liệu trên thanh Composer.
@@ -154,15 +161,16 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 ---
 
-## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD
+## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.20)
 
 - Địa chỉ truy cập: `http://127.0.0.1:8787/dashboard`
 - **Ghim Tài Khoản Duy Nhất (Global Single Sticky)**: Bấm vào thẻ tài khoản bất kỳ để đưa vào trạng thái "Đang dùng". Hệ thống duy nhất 1 tài khoản hoạt động toàn cục, loại trừ hoàn toàn rủi ro auto-rotation ngầm làm rò rỉ token.
-- **4 Nút Thao Tác Thẻ Tài Khoản Đồng Bộ**:
-  - `Làm mới` (Xoay xanh): Làm mới trạng thái kết nối tài khoản.
-  - `Chat mới` (Sáng trắng): Đặt lại phiên làm việc sạch sẽ, bắt đầu ngữ cảnh mới mà không bị dính lịch sử cũ.
-  - `Sửa` (Vàng Amber): Chỉnh sửa tên, model, token limit, API Key.
-  - `Xóa` (Đỏ Rose): Gỡ tài khoản khỏi hệ thống.
+- **Thao Tác Thẻ Tài Khoản & API Gateway Info Modal**:
+  - `Làm mới`: Làm mới trạng thái kết nối và đồng bộ Quota thời gian thực.
+  - `Chat mới`: Đặt lại phiên làm việc sạch sẽ, bắt đầu ngữ cảnh mới mà không bị dính lịch sử cũ.
+  - `Show List Req` (API Gateway Modal): Xem thống kê chi phí, token nạp/còn lại và nhật ký request trực tiếp cho YeToken, LinksAPI, Mwapi, Xpiki, Boxying, UU API; hỗ trợ hiển thị chuẩn xác **Prompt Cache 5m** (`📝 X`) và **1h** (`📝 Y 1h`).
+  - `Sửa` / `Xóa`: Chỉnh sửa tên, model, token limit, API Key hoặc gỡ tài khoản khỏi hệ thống.
+- **Đổi Tài Khoản IDE Native & Token Vault**: Theo dõi Quota Google AI Pro/Ultra (5h/tuần) và chuyển đổi tài khoản Native kèm cửa sổ bảo vệ 15s chống lây nhiễm Quota.
 - **Thanh trượt Mức Suy Luận (Reasoning Effort 1..6)**: Chọn độ sâu phân tích thuật toán từ 1 đến 6 mốc ticks phẳng tối giản.
 
 ---

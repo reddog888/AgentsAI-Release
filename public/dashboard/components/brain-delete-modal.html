@@ -1,0 +1,19 @@
+<dialog id="brain-delete-dialog" class="modal-card brain-dialog" aria-labelledby="brain-delete-heading">
+  <div class="modal-header">
+    <h3 id="brain-delete-heading">Xóa phiên Brain</h3>
+    <button class="btn-close" data-brain-delete-close aria-label="Đóng" type="button">&times;</button>
+  </div>
+  <div class="modal-body">
+    <p class="section-desc">Thao tác này xóa vĩnh viễn dữ liệu phiên khỏi Anti IDE, thư mục Brain, file hội thoại và lịch sử tóm tắt.</p>
+    <div class="brain-delete-summary">
+      <div id="brain-delete-target-title" class="brain-delete-target-title"></div>
+      <div id="brain-delete-target-id" class="mono text-muted"></div>
+    </div>
+    <p id="brain-delete-error" class="brain-feedback" role="alert" hidden></p>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" data-brain-delete-close type="button">Hủy</button>
+    <button id="brain-delete-confirm" class="btn btn-danger" type="button">Xóa vĩnh viễn</button>
+  </div>
+</dialog>
+

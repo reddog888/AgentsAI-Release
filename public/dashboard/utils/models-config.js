@@ -68,48 +68,50 @@
    * @note This is a presentation mapping, never a provider capability inference.
    */
   function toClientModel(model) {
-    return {...model, builtin:Boolean(model.is_builtin), supportsReasoning:Boolean(model.supports_reasoning),
-      defaultEffort:model.default_effort};
+    return {
+      ...model, builtin: Boolean(model.is_builtin), supportsReasoning: Boolean(model.supports_reasoning),
+      defaultEffort: model.default_effort
+    };
   }
 
   // Remote in-memory catalog synced from SQLite REST API
   let remoteCatalog = null;
   let isMigrating = false;
 
-  async function syncRemoteCatalog() {
+  async function syncRemoteCatalog(options = {}) {
     try {
-      const res = await fetch('/api/models');
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.ok && Array.isArray(data.models)) {
-          const grouped = {
-            openai: { name: 'OpenAI', models: [] },
-            claude: { name: 'Claude', models: [] },
-            gemini: { name: 'Gemini', models: [] }
-          };
-          for (const m of data.models) {
-            if (grouped[m.provider]) {
-              grouped[m.provider].models.push(toClientModel(m));
-            }
+      const force = Boolean(options?.force);
+      const data = window.fetchAPI
+        ? await window.fetchAPI('/api/models', {}, { force })
+        : await fetch('/api/models').then(r => (r.ok ? r.json() : null));
+      if (data && data.ok && Array.isArray(data.models)) {
+        const grouped = {
+          openai: { name: 'OpenAI', models: [] },
+          claude: { name: 'Claude', models: [] },
+          gemini: { name: 'Gemini', models: [] }
+        };
+        for (const m of data.models) {
+          if (grouped[m.provider]) {
+            grouped[m.provider].models.push(toClientModel(m));
           }
-          remoteCatalog = grouped;
-
-          // Perform one-time idempotent migration from localStorage if exists
-          if (data.user_catalog_only) {
-            const legacy = localStorage.getItem(REGISTRY_STORAGE_KEY);
-            if (legacy) {
-              localStorage.setItem(REGISTRY_STORAGE_KEY + '_backup', legacy);
-              localStorage.removeItem(REGISTRY_STORAGE_KEY);
-            }
-          } else if (!isMigrating) {
-            isMigrating = true;
-            migrateLegacyLocalStorage(data.models)
-              .catch(e => console.warn('[Migration Warning]:', e))
-              .finally(() => { isMigrating = false; });
-          }
-
-          return remoteCatalog;
         }
+        remoteCatalog = grouped;
+
+        // Perform one-time idempotent migration from localStorage if exists
+        if (data.user_catalog_only) {
+          const legacy = localStorage.getItem(REGISTRY_STORAGE_KEY);
+          if (legacy) {
+            localStorage.setItem(REGISTRY_STORAGE_KEY + '_backup', legacy);
+            localStorage.removeItem(REGISTRY_STORAGE_KEY);
+          }
+        } else if (!isMigrating) {
+          isMigrating = true;
+          migrateLegacyLocalStorage(data.models)
+            .catch(e => console.warn('[Migration Warning]:', e))
+            .finally(() => { isMigrating = false; });
+        }
+
+        return remoteCatalog;
       }
     } catch (e) {
       console.warn('[ModelRegistry] Lỗi nạp catalog từ API:', e);
@@ -127,6 +129,7 @@
       const serverSet = new Set((Array.isArray(existingServerModels) ? existingServerModels : []).map(m => `${m.provider}:${m.id.toLowerCase()}`));
 
       let hasFailures = false;
+      let changed = false;
       const updatedSaved = { ...saved };
 
       for (const prov of ['openai', 'claude', 'gemini']) {
@@ -157,6 +160,7 @@
               if (res.ok) {
                 // Backend confirmed success
                 serverSet.add(key);
+                changed = true;
               } else if (res.status === 409) {
                 const check = await fetch('/api/models?provider=' + encodeURIComponent(prov));
                 const current = check.ok ? await check.json() : null;
@@ -193,6 +197,7 @@
         console.warn('[ModelRegistry Migration Warning] Một số model chưa được backend xác nhận lưu thành công đã được giữ lại trong localStorage.');
       }
 
+      if (changed) window.invalidateApiCache?.('/api/models');
       await syncRemoteCatalog();
     } catch (err) {
       console.warn('[ModelRegistry] Migration error:', err);
@@ -304,6 +309,7 @@
         }
 
         // Đồng bộ bảo đảm: luôn cập nhật remoteCatalog sau khi backend xác nhận
+        window.invalidateApiCache?.('/api/models');
         if (!remoteCatalog || !remoteCatalog[provider]) {
           await syncRemoteCatalog();
         } else {
@@ -340,6 +346,7 @@
           return { success: false, error: data.error || `HTTP ${res.status}` };
         }
 
+        window.invalidateApiCache?.('/api/models');
         // Cập nhật remoteCatalog trong RAM hoặc đồng bộ lại từ backend
         if (!remoteCatalog || !remoteCatalog[provider]) {
           await syncRemoteCatalog();
@@ -347,7 +354,7 @@
           const provData = remoteCatalog[provider];
           const idx = provData.models.findIndex(m => m.id.toLowerCase() === cleanOld.toLowerCase());
           if (idx !== -1) {
-            Object.assign(provData.models[idx], toClientModel({...provData.models[idx], ...data.model}), { id: cleanNew, name: newName || formatModelName(cleanNew) });
+            Object.assign(provData.models[idx], toClientModel({ ...provData.models[idx], ...data.model }), { id: cleanNew, name: newName || formatModelName(cleanNew) });
           }
         }
 
@@ -373,6 +380,7 @@
           return { success: false, error: data.error || `HTTP ${res.status}` };
         }
 
+        window.invalidateApiCache?.('/api/models');
         // Cập nhật remoteCatalog trong RAM hoặc đồng bộ lại từ backend
         if (!remoteCatalog || !remoteCatalog[provider]) {
           await syncRemoteCatalog();

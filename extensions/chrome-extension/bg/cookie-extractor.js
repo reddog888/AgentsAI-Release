@@ -15,45 +15,28 @@ const RETRY_COOLDOWN_MS = 30000; // 30s giãn cách retry tối thiểu nếu l�
 const cooldownStorageKey = provider =>
   `cookie-sync:last-sync:${provider}`;
 
+async function sessionGet(key) {
+  try { return (await chrome.storage?.session?.get(key))?.[key] ?? null; }
+  catch { return null; }
+}
+
+async function sessionSet(key, value) {
+  try { await chrome.storage?.session?.set({ [key]: value }); }
+  catch { /* Giữ RAM trong worker */ }
+}
+
 async function readLastSyncTime(provider) {
   const ramTimestamp = lastSyncTimes[provider] || 0;
-
-  try {
-    const storage = chrome.storage?.session;
-    if (!storage) return ramTimestamp;
-
-    const key = cooldownStorageKey(provider);
-    const stored = await storage.get(key);
-    const timestamp = stored[key];
-
-    if (
-      typeof timestamp === 'number' &&
-      Number.isFinite(timestamp) &&
-      timestamp >= 0
-    ) {
-      lastSyncTimes[provider] = Math.max(ramTimestamp, timestamp);
-    }
-  } catch {
-    // Storage unavailable: tiếp tục dùng RAM.
+  const timestamp = await sessionGet(cooldownStorageKey(provider));
+  if (typeof timestamp === 'number' && Number.isFinite(timestamp) && timestamp >= 0) {
+    lastSyncTimes[provider] = Math.max(ramTimestamp, timestamp);
   }
-
   return lastSyncTimes[provider] || 0;
 }
 
 async function writeLastSyncTime(provider, timestamp) {
-  // Gán RAM đồng bộ trước khi chờ storage.
   lastSyncTimes[provider] = timestamp;
-
-  try {
-    const storage = chrome.storage?.session;
-    if (!storage) return;
-
-    await storage.set({
-      [cooldownStorageKey(provider)]: timestamp,
-    });
-  } catch {
-    // Mutex và cooldown RAM vẫn hoạt động trong worker hiện tại.
-  }
+  await sessionSet(cooldownStorageKey(provider), timestamp);
 }
 
 // Cache in-memory cho OpenAI Auth Session để triệt tiêu request trùng lặp
@@ -73,7 +56,7 @@ export async function extractCookiesForProvider(provider, force = false) {
       const map = new Map();
       for (const c of [...cookies, ...urlCookies, ...extraCookies]) map.set(c.name, c);
       matched = Array.from(map.values());
-    } catch {}
+    } catch { }
   }
 
   if (!matched.length) return null;
@@ -121,7 +104,7 @@ export async function extractCookiesForProvider(provider, force = false) {
             };
           }
         }
-      } catch {}
+      } catch { }
     }
   }
 

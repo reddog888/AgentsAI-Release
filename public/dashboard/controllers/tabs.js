@@ -23,8 +23,11 @@
     },
     brain: {
       viewId: 'view-brain',
-      title: 'Antigravity Brain Sync & Storage',
+      title: 'Antigravity Brain & IDE Cockpit',
       onEnter: () => {
+        if (typeof window.fetchBrainEnvironment === 'function') {
+          window.fetchBrainEnvironment();
+        }
         if (typeof window.fetchBrainData === 'function') {
           window.fetchBrainData();
         }

@@ -49,12 +49,10 @@
 
   .sidebar :is(.brand-info, .status-texts, .nav-label) {
     display: flex;
-    opacity: 1;
   }
 
   .sidebar .sidebar-footer {
     display: block;
-    opacity: 1;
   }
 
   .sidebar :is(.sidebar-brand, .bridge-status-badge, .nav-item) {
@@ -105,12 +103,12 @@
     padding: 0.55rem;
   }
 
-  .stats-grid,
   .accounts-grid {
     grid-template-columns: 1fr;
   }
 
   .stats-grid {
+    grid-template-columns: 1fr;
     gap: 0.8rem;
   }
 

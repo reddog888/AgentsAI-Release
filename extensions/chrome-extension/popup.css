@@ -241,3 +241,37 @@ input:checked + .slider::before {
   border-color: rgba(239, 68, 68, 0.25);
   background: rgba(239, 68, 68, 0.05);
 }
+
+/* Fallback Web Account Picker */
+.account-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+  background: #111622;
+  border: 1px solid #1c2436;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.account-picker-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.account-select {
+  width: 100%;
+  padding: 6px 8px;
+  background: #0d111a;
+  border: 1px solid #1c2436;
+  border-radius: 6px;
+  color: #e2e8f0;
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+
+.account-select:focus {
+  border-color: #0284c7;
+}

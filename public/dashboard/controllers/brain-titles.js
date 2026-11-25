@@ -25,13 +25,16 @@
   // Delegation survives the dashboard's keep-alive view mounting and list refresh.
   document.addEventListener('click', event => {
     const button = event.target.closest?.('[data-action="brain-rename"]');
-    if (!button || button.disabled || pending || dialog.open || window.brainPendingIds?.has(button.dataset.id)) return;
+    if (!button || button.disabled || pending || dialog.open || document.getElementById('brain-delete-dialog')?.open) return;
+    const id = String(button.dataset?.id || '');
+    const idLower = id.toLowerCase();
+    if (!idLower || window.brainPendingIds?.has(idLower)) return;
     if (!globalThis.crypto?.randomUUID) {
       window.alert('Trình duyệt chưa hỗ trợ mã yêu cầu an toàn. Hãy mở Web Local bằng localhost.');
       return;
     }
     trigger = button;
-    selected = { id: button.dataset.id, expectedTitle: button.dataset.nativeTitle, requestId: crypto.randomUUID() };
+    selected = { id, idLower, expectedTitle: button.dataset.nativeTitle, requestId: crypto.randomUUID() };
     blocked = false;
     input.value = selected.expectedTitle;
     showError(''); paint();
@@ -108,7 +111,7 @@
         // Keep this attempt immutable. Refresh/reopen rather than reuse an operation ID with new input.
         blocked = true;
         showError(result.message || 'Không xác nhận được đổi tên. Hãy đóng hộp thoại và làm mới danh sách trước khi thử tiếp.');
-      } else if (result.commit_state !== 'confirmed' || result.conversation_id !== attempt.id || result.title !== title) {
+      } else if (result.commit_state !== 'confirmed' || String(result.conversation_id || '').toLowerCase() !== attempt.idLower || result.title !== title) {
         blocked = true;
         showError('Kết quả xác nhận không khớp. Hãy làm mới danh sách; hệ thống không tự gửi lại.');
       } else confirmed = result;
@@ -122,7 +125,7 @@
     if (!confirmed) return;
     close();
     await window.fetchBrainData?.({ force: true });
-    const status = document.getElementById('brain-status');
+    const status = window.findInView?.('brain', '#brain-status') || document.getElementById('brain-status');
     if (status) status.textContent = confirmed.backup_journal_updated === false
       ? 'Đã xác nhận tên native đã lưu. Bản tên cũ còn trong backup, nhưng nhật ký xác nhận chưa cập nhật được.'
       : 'Đã xác nhận tên native đã lưu. Hãy đóng rồi mở lại Past conversations nếu danh sách đang mở.';

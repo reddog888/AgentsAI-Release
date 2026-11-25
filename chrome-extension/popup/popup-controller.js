@@ -30,9 +30,33 @@ async function credentialFingerprint(value, provider = '') {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+const SYNC_STORAGE_KEYS = {
+  openai: {
+    id: 'lastSyncedOpenAiAccountId',
+    email: 'lastSyncedOpenAiEmail',
+    fp: 'lastSyncedOpenAiCredentialFingerprint',
+    staleMsg: 'Phiên ChatGPT hiện tại chưa được đồng bộ hoặc đã đổi tài khoản. Hãy bấm Đồng Bộ ChatGPT trước.',
+    quotaFailMsg: 'Đồng bộ Quota GPT thất bại',
+  },
+  claude: {
+    id: 'lastSyncedClaudeAccountId',
+    email: 'lastSyncedClaudeEmail',
+    fp: 'lastSyncedClaudeCredentialFingerprint',
+    staleMsg: 'Phiên Claude hiện tại chưa được đồng bộ hoặc đã đổi tài khoản. Hãy bấm Đồng Bộ Claude trước.',
+    quotaFailMsg: 'Đồng bộ Claude thất bại',
+  },
+  gemini: {
+    id: 'lastSyncedGeminiAccountId',
+    email: 'lastSyncedGeminiEmail',
+    fp: 'lastSyncedGeminiCredentialFingerprint',
+    staleMsg: 'Phiên Gemini hiện tại chưa được đồng bộ hoặc đã đổi profile. Hãy bấm Đồng Bộ Gemini trước.',
+    quotaFailMsg: 'Đồng bộ Quota Gemini thất bại',
+  },
+};
+
 export async function initPopup() {
   const elements = getDOMElements();
-  const { toggle, mainBtn, btnLabel, noticeBox, serverSub, copyBtn, copyBtnLabel, bindSessionBtn, bindSessionLabel } = elements;
+  const { toggle, mainBtn, btnLabel, noticeBox, serverSub, copyBtn, copyBtnLabel, bindSessionBtn, bindSessionLabel, accountPickerWrap, targetAccountSelect } = elements;
 
   let lastExtractedCookies = '';
 
@@ -53,7 +77,7 @@ export async function initPopup() {
   // 3. Tự động kiểm tra nhanh và hiện nút sao chép nếu có cookie
   if (cfg && copyBtn) {
     try {
-      const authInfo = await extractAuthInfo(cfg);
+      const authInfo = await extractAuthInfo(cfg, tab?.id);
       if (authInfo && authInfo.cookies) {
         lastExtractedCookies = authInfo.cookies;
         copyBtn.style.display = 'block';
@@ -91,7 +115,7 @@ export async function initPopup() {
         }, 3000);
 
       try {
-        const authInfo = await extractAuthInfo(cfg);
+        const authInfo = await extractAuthInfo(cfg, tab?.id);
 
         // Điều kiện rào chắn: bắt buộc có cookie hoặc token phiên hợp lệ
         if (!authInfo || !authInfo.cookies) {
@@ -116,7 +140,9 @@ export async function initPopup() {
           user_prefix: detectedUserPrefix,
         };
 
-        if (cfg.id === 'claude' && previousIdentity.lastSyncedClaudeAccountId &&
+        if (accountPickerWrap && accountPickerWrap.style.display !== 'none' && targetAccountSelect?.value) {
+          payload.account_id = targetAccountSelect.value;
+        } else if (cfg.id === 'claude' && previousIdentity.lastSyncedClaudeAccountId &&
             previousIdentity.lastSyncedClaudeCredentialFingerprint === currentCredentialFingerprint) {
           payload.account_id = previousIdentity.lastSyncedClaudeAccountId;
         } else if (cfg.id === 'gemini' &&
@@ -138,52 +164,41 @@ export async function initPopup() {
 
         const data = await res.json();
         if (res.ok && data.success) {
+          if (accountPickerWrap) accountPickerWrap.style.display = 'none';
           const syncedCredentialFingerprint = currentCredentialFingerprint;
           btnLabel.textContent = '✓ Thành công';
           setNotice(noticeBox, '✓ Đồng bộ thành công!', 'success');
 
           // Lưu vết tài khoản vừa đồng bộ để bảo vệ danh tính 100% khi Bind Session
-          if (cfg.id === 'openai') {
+          const keys = SYNC_STORAGE_KEYS[cfg.id];
+          if (keys) {
             await chrome.storage.local.set({
-              lastSyncedOpenAiAccountId: data.account_id || '',
-              lastSyncedOpenAiEmail: authInfo?.email || '',
-              lastSyncedOpenAiCredentialFingerprint: syncedCredentialFingerprint,
-            });
-          } else if (cfg.id === 'claude') {
-            await chrome.storage.local.set({
-              lastSyncedClaudeAccountId: data.account_id || '',
-              lastSyncedClaudeEmail: authInfo?.email || '',
-              lastSyncedClaudeCredentialFingerprint: syncedCredentialFingerprint,
-            });
-          } else if (cfg.id === 'gemini') {
-            await chrome.storage.local.set({
-              lastSyncedGeminiAccountId: data.account_id || '',
-              lastSyncedGeminiEmail: authInfo?.email || '',
-              lastSyncedGeminiUserPrefix: detectedUserPrefix || '',
-              lastSyncedGeminiCredentialFingerprint: syncedCredentialFingerprint,
+              [keys.id]: data.account_id || '',
+              [keys.email]: authInfo?.email || '',
+              [keys.fp]: syncedCredentialFingerprint,
+              ...(cfg.id === 'gemini' ? { lastSyncedGeminiUserPrefix: detectedUserPrefix || '' } : {}),
             });
           }
 
           // Kích hoạt quét hạn mức Live Quota ngầm (không hiển thị % trên popup để tinh gọn)
-          if (cfg.id === 'gemini') {
-            chrome.runtime.sendMessage(
-              {
-                action: 'FORCE_SYNC_QUOTA',
-                provider: 'gemini',
-                userPrefix: detectedUserPrefix,
-                accountId: data.account_id || '',
-              },
-              (response) => {
-                if (response && response.success) {
-                  btnLabel.textContent = '✓ Thành công';
-                  setNotice(noticeBox, '✓ Đồng bộ thành công!', 'success');
-                } else {
-                  btnLabel.textContent = '✗ Thất bại';
-                  setNotice(noticeBox, `✗ ${response?.message || response?.error || response?.reason || 'Đồng bộ Quota Gemini thất bại'}`, 'error');
-                }
-              }
-            );
-          } else if (cfg.id === 'openai' && tab && tab.id) {
+          const onQuotaSyncResponse = (response, providerId) => {
+            if (response && response.success) {
+              btnLabel.textContent = '✓ Thành công';
+              const okMsg = providerId === 'claude'
+                ? (response.message || 'Đồng bộ session Claude thành công!')
+                : 'Đồng bộ thành công!';
+              setNotice(noticeBox, `✓ ${okMsg}`, 'success');
+            } else if (providerId === 'openai' && response && response.reason === 'MISMATCH_ACCOUNT') {
+              btnLabel.textContent = 'Lệch tài khoản';
+              setNotice(noticeBox, response.message || '✗ Lệch tài khoản Chrome và Dashboard', 'warning');
+            } else {
+              btnLabel.textContent = '✗ Thất bại';
+              const fallbackFail = SYNC_STORAGE_KEYS[providerId]?.quotaFailMsg || 'Đồng bộ thất bại';
+              setNotice(noticeBox, `✗ ${response?.message || response?.error || response?.reason || fallbackFail}`, 'error');
+            }
+          };
+
+          if (cfg.id === 'openai' && tab && tab.id) {
             // Ghi nhớ Tab ChatGPT hiện tại và đồng bộ Live Quota ngầm
             chrome.runtime.sendMessage({
               action: 'BIND_GPT_TAB',
@@ -191,36 +206,49 @@ export async function initPopup() {
               windowId: tab.windowId,
               url: tab.url,
             });
+          }
+          if (cfg.id === 'gemini' || (cfg.id === 'openai' && tab && tab.id) || cfg.id === 'claude') {
             chrome.runtime.sendMessage(
-              { action: 'FORCE_SYNC_QUOTA', provider: 'openai', accountId: data.account_id || '' },
-              (response) => {
-                if (response && response.success) {
-                  btnLabel.textContent = '✓ Thành công';
-                  setNotice(noticeBox, '✓ Đồng bộ thành công!', 'success');
-                } else if (response && response.reason === 'MISMATCH_ACCOUNT') {
-                  btnLabel.textContent = 'Lệch tài khoản';
-                  setNotice(noticeBox, response.message || '✗ Lệch tài khoản Chrome và Dashboard', 'warning');
-                } else {
-                  btnLabel.textContent = '✗ Thất bại';
-                  setNotice(noticeBox, `✗ ${response?.message || response?.error || response?.reason || 'Đồng bộ Quota GPT thất bại'}`, 'error');
-                }
-              }
-            );
-          } else if (cfg.id === 'claude') {
-            chrome.runtime.sendMessage(
-              { action: 'FORCE_SYNC_QUOTA', provider: 'claude', accountId: data.account_id || '' },
-              (response) => {
-                if (response && response.success) {
-                  btnLabel.textContent = '✓ Thành công';
-                  setNotice(noticeBox, `✓ ${response.message || 'Đồng bộ session Claude thành công!'}`, 'success');
-                } else {
-                  btnLabel.textContent = '✗ Thất bại';
-                  setNotice(noticeBox, `✗ ${response?.message || response?.error || response?.reason || 'Đồng bộ Claude thất bại'}`, 'error');
-                }
-              }
+              {
+                action: 'FORCE_SYNC_QUOTA',
+                provider: cfg.id,
+                accountId: data.account_id || '',
+                ...(cfg.id === 'gemini' ? { userPrefix: detectedUserPrefix } : {}),
+              },
+              (response) => onQuotaSyncResponse(response, cfg.id)
             );
           }
         } else {
+          if (data.reason === 'IDENTITY_REQUIRED' || data.reason === 'IDENTITY_AMBIGUOUS') {
+            let populated = false;
+            try {
+              const accRes = await fetch(`${serverUrl}/api/accounts`, { signal: AbortSignal.timeout(3000) });
+              if (accRes.ok) {
+                const json = await accRes.json().catch(() => null);
+                const list = Array.isArray(json) ? json : (Array.isArray(json?.accounts) ? json.accounts : []);
+                const webAccounts = list.filter(a => a && a.provider === cfg.id && a.auth_type !== 'api_key');
+                if (webAccounts.length && accountPickerWrap && targetAccountSelect) {
+                  targetAccountSelect.replaceChildren();
+                  for (const acc of webAccounts) {
+                    const opt = document.createElement('option');
+                    opt.value = acc.id;
+                    const parts = [acc.label || acc.id];
+                    if (acc.user_prefix) parts.push(`[${acc.user_prefix}]`);
+                    if (acc.email) parts.push(`(${acc.email})`);
+                    opt.textContent = parts.join(' ');
+                    targetAccountSelect.appendChild(opt);
+                  }
+                  accountPickerWrap.style.display = 'flex';
+                  populated = true;
+                }
+              }
+            } catch { }
+            if (populated) {
+              btnLabel.textContent = 'Chọn Tài Khoản';
+              setNotice(noticeBox, 'Vui lòng chọn đúng tài khoản đích ở danh sách trên rồi bấm Đồng Bộ lại.', 'warning');
+              return;
+            }
+          }
           const errMsg = data.error || data.message || 'Đồng bộ thất bại';
           setNotice(noticeBox, `✗ ${errMsg}`, 'error');
           btnLabel.textContent = data.reason === 'MISMATCH_ACCOUNT' ? 'Lệch tài khoản' : '✗ Thất bại';
@@ -246,7 +274,7 @@ export async function initPopup() {
 
       try {
         const [authInfo, store] = await Promise.all([
-          extractAuthInfo(cfg).catch(() => null),
+          extractAuthInfo(cfg, tab?.id).catch(() => null),
           chrome.storage.local.get([
             'lastSyncedOpenAiAccountId', 'lastSyncedOpenAiEmail', 'lastSyncedOpenAiCredentialFingerprint',
             'lastSyncedClaudeAccountId', 'lastSyncedClaudeEmail', 'lastSyncedClaudeCredentialFingerprint',
@@ -260,31 +288,16 @@ export async function initPopup() {
         let targetEmail = authInfo?.email || '';
         const currentCredentialFingerprint = await credentialFingerprint(authInfo?.cookies || '', providerId);
 
-        if (providerId === 'openai') {
-          if (!currentCredentialFingerprint ||
-              currentCredentialFingerprint !== store?.lastSyncedOpenAiCredentialFingerprint) {
-            throw new Error('Phiên ChatGPT hiện tại chưa được đồng bộ hoặc đã đổi tài khoản. Hãy bấm Đồng Bộ ChatGPT trước.');
-          }
-          targetAccountId = store?.lastSyncedOpenAiAccountId || '';
-          targetEmail ||= store?.lastSyncedOpenAiEmail || '';
-        } else if (providerId === 'claude') {
-          if (!currentCredentialFingerprint ||
-              currentCredentialFingerprint !== store?.lastSyncedClaudeCredentialFingerprint) {
-            throw new Error('Phiên Claude hiện tại chưa được đồng bộ hoặc đã đổi tài khoản. Hãy bấm Đồng Bộ Claude trước.');
-          }
-          targetAccountId = store?.lastSyncedClaudeAccountId || '';
-          targetEmail ||= store?.lastSyncedClaudeEmail || '';
-        } else if (providerId === 'gemini') {
-          const prefixMatches = detectedUserPrefix
+        const keys = SYNC_STORAGE_KEYS[providerId];
+        if (keys) {
+          const prefixOk = providerId !== 'gemini' || (detectedUserPrefix
             ? store?.lastSyncedGeminiUserPrefix === detectedUserPrefix
-            : store?.lastSyncedGeminiUserPrefix === '';
-          if (!currentCredentialFingerprint ||
-              currentCredentialFingerprint !== store?.lastSyncedGeminiCredentialFingerprint ||
-              !prefixMatches) {
-            throw new Error('Phiên Gemini hiện tại chưa được đồng bộ hoặc đã đổi profile. Hãy bấm Đồng Bộ Gemini trước.');
+            : store?.lastSyncedGeminiUserPrefix === '');
+          if (!currentCredentialFingerprint || currentCredentialFingerprint !== store?.[keys.fp] || !prefixOk) {
+            throw new Error(keys.staleMsg);
           }
-          targetAccountId = store?.lastSyncedGeminiAccountId || '';
-          targetEmail ||= store?.lastSyncedGeminiEmail || '';
+          targetAccountId = store?.[keys.id] || '';
+          targetEmail ||= store?.[keys.email] || '';
         }
 
         if (!targetAccountId && !targetEmail) {
@@ -353,7 +366,7 @@ export async function initPopup() {
 
       try {
         if (!lastExtractedCookies && cfg) {
-          const authInfo = await extractAuthInfo(cfg);
+          const authInfo = await extractAuthInfo(cfg, tab?.id);
           if (authInfo && authInfo.cookies) {
             lastExtractedCookies = authInfo.cookies;
           }

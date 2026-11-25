@@ -132,3 +132,14 @@ select.control-input option[disabled] {
   box-sizing: border-box !important;
 }
 
+/* Universal Text & Layout Micro-Utilities */
+.text-safe { color: var(--q-emerald-text); }
+.text-amber { color: var(--q-amber-text); }
+.text-cyan { color: var(--color-sky); }
+.text-accent { color: #c4b5fd; }
+.text-rose { color: var(--q-rose-text); }
+.text-muted { color: var(--text-muted); }
+.text-right { text-align: right; }
+.font-bold { font-weight: 700; }
+.mt-xs { margin-top: 0.25rem; }
+

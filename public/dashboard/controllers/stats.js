@@ -62,13 +62,16 @@
           ? 'Đang đọc phiên native. Khôi phục chỉ bật khi xác nhận ID bị thiếu trong Past Conversations. Nếu popup lịch sử đang mở, hãy đóng rồi mở lại sau thao tác.'
           : data.native_title_sync?.message || 'Chưa kết nối được phiên native. Các thao tác chưa xác minh tạm khóa.';
         if (status && status.textContent !== message) status.textContent = message;
+        window.renderBrainSummaryMeta?.(data.summary_meta);
         window.renderBrainList?.(data.conversations || []);
+        return true;
       } catch {
         if (generation !== brainGeneration) return;
         const status = find('brain-status');
         if (status) status.textContent = 'Không tải được danh sách. Hãy bấm Làm mới danh sách để thử lại.';
         const items = find('brain-items');
         if (items) items.innerHTML = '<div class="loading-box">Không thể đọc thư mục Brain Antigravity.</div>';
+        return false;
       } finally {
         clearTimeout(deadline);
         if (generation === brainGeneration) {

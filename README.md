@@ -31,13 +31,16 @@ npm run install:all
 # 2. Khởi chạy máy chủ Web Gateway & MCP Server
 npm start
 
-# 3. Đóng gói bản phát hành độc lập xuất ra Desktop (AgentsAI-Release)
-npm run build
+# 3. Kiểm tra & Đóng gói bản phát hành độc lập xuất ra Desktop (AgentsAI-Release)
+npm run build:check
 
 # 4. Kiểm tra sức khỏe toàn diện hệ thống (Diagnostic Doctor <1s)
 npm run doctor
 
-# 5. Chạy toàn bộ Test Suite (788/788 PASS)
+# 5. Vá nút Change Account cho Antigravity IDE v2.8+ (chạy 1 lần sau khi cập nhật IDE)
+npm run patch:ide
+
+# 6. Chạy toàn bộ Test Suite (5/5 script tích hợp + 857/857 node --test PASS)
 npm test
 ```
 
@@ -47,8 +50,8 @@ npm test
 
 - **Local Gateway (`agents-ai-local/`)**: Máy chủ Fastify (Port 8787) tích hợp SQLite WAL nội bộ (`node:sqlite`), quản lý tài khoản, đo hạn mức Quota và cung cấp MCP Stdio Server cho mọi AI Agent.
 - **In-Tab Chrome Bridge (`chrome-extension/`)**: Tiện ích mở rộng Manifest V3 tự động đồng bộ Quota và thực thi tác vụ In-Tab vào ChatGPT, Claude, Gemini.
-- **Web Cockpit Dashboard (`public/dashboard/`)**: Giao diện phẳng tối giản (Flat Minimalist Tri-Layer), 0ms giật lag, quản lý tài khoản ghim duy nhất (Global Single Sticky) và thanh trượt Reasoning Effort 1..6 ticks.
-- **Antigravity IDE Extension (`tools/antigravity-model-router-chat-button/`)**: Tiện ích bổ sung Nút chọn Mức Ngữ Cảnh 4 cấp (`Low`, `Medium`, `High`, `Max`) và Nút Tài Liệu AI trực tiếp trên thanh soạn thảo Composer.
+- **Web Cockpit Dashboard (`public/dashboard/`)**: Giao diện phẳng tối giản (Flat Minimalist Tri-Layer, `v0.7.20 • Enterprise Core`), 0ms giật lag, quản lý tài khoản ghim duy nhất (Global Single Sticky), API Gateway Info Modal ("Show List Req"), Prompt Cache 5m/1h và thanh trượt Reasoning Effort 1..6 ticks.
+- **Antigravity IDE Extension (`tools/antigravity-model-router-chat-button/`)**: Tiện ích bổ sung Nút chọn Mức Ngữ Cảnh 4 cấp (`Low`, `Medium`, `High`, `Max`), Nút Tài Liệu AI trên thanh Composer và Runtime CDP Injector cho **Change Account** trong Settings IDE.
 - **VSCode / Cursor Extension (`tools/vscode-model-router/`)**: Tiện ích tích hợp Model Router cho VSCode và Cursor.
 - **OpenAI Codex CLI Integration (`tools/codex-model-router/`)**: Bộ tích hợp tự động cho Codex Desktop / CLI.
 - **Bộ Luật JIT Knowledge (`ai-core/` & `.ai/`)**: Kiến trúc tri thức nạp theo yêu cầu (On-Demand), không làm tràn context của AI.
@@ -58,8 +61,9 @@ npm test
 ## 📋 Bất Biến Kỹ Thuật Hệ Thống
 
 1. **Global Single Sticky**: Toàn hệ thống chỉ duy trì DUY NHẤT một tài khoản mang trạng thái "Đang dùng" tại một thời điểm trên toàn bộ các provider, do người dùng toàn quyền quyết định. Tuyệt đối không auto-rotation hay fallback ngầm.
-2. **Zero Native Build Dependencies**: Sử dụng `node:sqlite` thuần tích hợp sẵn trong Node.js (v22+), không cần biên dịch C++ native addons (`node-gyp`).
-3. **Evidence-First & Speculation Lockout**: Tuân thủ nghiêm ngặt 11 Bất biến hệ thống quy định tại [**`AGENTS.md`**](file:///AGENTS.md).
+2. **Zero Native Build Dependencies**: Sử dụng `node:sqlite` thuần tích hợp sẵn trong Node.js (v24+ khuyến nghị, tối thiểu v22+), không cần biên dịch C++ native addons (`node-gyp`).
+3. **Automated Build & Active Instance Switching**: Đóng gói 1 chạm Node SEA + VSIX bảo toàn `.git`/`data/`/`.env`, tự động chuyển đổi DB Build <-> Dev cho MCP mà không cần cấu hình tay.
+4. **Evidence-First & Speculation Lockout**: Tuân thủ nghiêm ngặt 12 Bất biến hệ thống quy định tại [**`AGENTS.md`**](file:///AGENTS.md).
 
 ---
 

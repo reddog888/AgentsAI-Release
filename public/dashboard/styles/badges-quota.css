@@ -32,18 +32,12 @@
 }
 
 /* Hover Content Swapping (Shared) */
-.interactive-status-badge .hover-text,
-.interactive-mode-badge .hover-text {
+:is(.interactive-status-badge, .interactive-mode-badge) .hover-text,
+:is(.interactive-status-badge, .interactive-mode-badge):hover .default-text {
   display: none;
 }
 
-.interactive-status-badge:hover .default-text,
-.interactive-mode-badge:hover .default-text {
-  display: none;
-}
-
-.interactive-status-badge:hover .hover-text,
-.interactive-mode-badge:hover .hover-text {
+:is(.interactive-status-badge, .interactive-mode-badge):hover .hover-text {
   display: inline-block;
 }
 
@@ -56,7 +50,6 @@
 :is(.interactive-status-badge, .interactive-mode-badge):is(.loading, .cooling-down) {
   cursor: not-allowed !important;
   opacity: 0.65;
-  transition: none;
   pointer-events: none !important;
 }
 
@@ -239,6 +232,7 @@
   stroke: var(--q-emerald);
 }
 
+/* [LOCKED: Argon đã gộp vào cùng hạn mức Gemini Models, ẩn style vòng tròn bổ trợ thứ 3]
 .quota-ring-stroke.stroke-argon {
   stroke: #06b6d4;
 }
@@ -246,6 +240,7 @@
 .quota-ring-item.argon .quota-ring-sub {
   color: #22d3ee;
 }
+*/
 
 /* Tier Alert Overrides */
 .quota-ring-item.is-warning .quota-ring-stroke {

@@ -1,0 +1,20 @@
+<dialog id="api-info-dialog" class="api-info-dialog" aria-labelledby="api-info-title">
+  <header class="modal-header">
+    <h3 id="api-info-title">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+      <span>Thông tin API Gateway</span>
+    </h3>
+    <button type="button" class="btn-close" data-action="api-info-close" aria-label="Đóng">&times;</button>
+  </header>
+  <div id="api-info-body" class="api-info-body"></div>
+  <footer class="modal-footer api-info-footer">
+    <div id="api-info-status" class="api-info-status" role="status" aria-live="polite"></div>
+    <div class="api-info-actions">
+      <button type="button" class="btn btn-secondary btn-api-info-refresh" data-action="api-info-refresh">
+        <svg class="icon-refresh" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+        <span>Cập nhật ngay</span>
+      </button>
+      <button type="button" class="btn btn-secondary" data-action="api-info-close">Đóng</button>
+    </div>
+  </footer>
+</dialog>

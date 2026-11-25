@@ -74,14 +74,26 @@ export async function syncGeminiQuota(userPrefixOverride, targetAccountId) {
       if (existingTab && existingTab.id) {
         // Có sẵn tab -> Reload để lấy dữ liệu mới nhất
         chrome.tabs.reload(existingTab.id, {}, () => {
+          if (chrome.runtime.lastError) {
+            isScrapingQuota = false;
+            return resolve({
+              success: false,
+              reason: 'reload_failed',
+              message: chrome.runtime.lastError.message,
+            });
+          }
           scrapeTabAndSync(existingTab.id, false, prefix, targetAccountId, resolve);
         });
       } else {
         // Mở Ghost Tab chạy ngầm đúng session (/u/X)
         chrome.tabs.create({ url: targetUrl, active: false }, (tab) => {
-          if (!tab || !tab.id) {
+          if (chrome.runtime.lastError || !tab || !tab.id) {
             isScrapingQuota = false;
-            return resolve({ success: false, reason: 'cannot_create_tab' });
+            return resolve({
+              success: false,
+              reason: 'cannot_create_tab',
+              message: chrome.runtime.lastError?.message || 'Không thể mở tab Quota Gemini.',
+            });
           }
           scrapeTabAndSync(tab.id, true, prefix, targetAccountId, resolve);
         });
@@ -92,10 +104,27 @@ export async function syncGeminiQuota(userPrefixOverride, targetAccountId) {
 
 function scrapeTabAndSync(tabId, shouldCloseAfter, prefix, targetAccountId, resolve) {
   let cleanedUp = false;
+  let settled = false;
+  let pollStarted = false;
+  let onUpdatedListener = null;
+  let onRemovedListener = null;
+  let timeoutTimer = null;
 
   const cleanup = () => {
     if (cleanedUp) return;
     cleanedUp = true;
+    if (timeoutTimer) {
+      clearTimeout(timeoutTimer);
+      timeoutTimer = null;
+    }
+    if (onUpdatedListener) {
+      chrome.tabs.onUpdated.removeListener(onUpdatedListener);
+      onUpdatedListener = null;
+    }
+    if (onRemovedListener) {
+      chrome.tabs.onRemoved.removeListener(onRemovedListener);
+      onRemovedListener = null;
+    }
     isScrapingQuota = false;
     if (shouldCloseAfter) {
       try {
@@ -106,12 +135,39 @@ function scrapeTabAndSync(tabId, shouldCloseAfter, prefix, targetAccountId, reso
     }
   };
 
-  const timeoutTimer = setTimeout(() => {
+  const safeResolve = (value) => {
+    if (settled) return;
+    settled = true;
     cleanup();
-    resolve({ success: false, reason: 'timeout' });
+    resolve(value);
+  };
+
+  onRemovedListener = (removedId) => {
+    if (removedId !== tabId) return;
+    safeResolve({
+      success: false,
+      reason: 'tab_closed',
+      message: 'Tab Gemini đã bị đóng trước khi đồng bộ xong Quota.',
+    });
+  };
+  chrome.tabs.onRemoved.addListener(onRemovedListener);
+
+  timeoutTimer = setTimeout(() => {
+    safeResolve({
+      success: false,
+      reason: 'timeout',
+      message: 'Trang Quota Gemini phản hồi quá chậm (>12s). Hãy kiểm tra kết nối hoặc mở lại tab Gemini.',
+    });
   }, 12000);
 
   const pollDom = () => {
+    if (settled || pollStarted) return;
+    pollStarted = true;
+    if (onUpdatedListener) {
+      chrome.tabs.onUpdated.removeListener(onUpdatedListener);
+      onUpdatedListener = null;
+    }
+
     chrome.scripting.executeScript({
       target: { tabId },
       func: () => {
@@ -142,15 +198,21 @@ function scrapeTabAndSync(tabId, shouldCloseAfter, prefix, targetAccountId, reso
         });
       }
     }, async (results) => {
-      clearTimeout(timeoutTimer);
-      cleanup();
+      if (settled) return;
+      if (chrome.runtime.lastError) {
+        return safeResolve({
+          success: false,
+          reason: 'script_error',
+          message: chrome.runtime.lastError.message,
+        });
+      }
 
       const res = results?.[0]?.result;
       const text = res?.text || '';
       const realPrefix = res?.detectedPrefix || prefix;
 
       if (res?.detectedPrefix && res.detectedPrefix !== prefix) {
-        return resolve({
+        return safeResolve({
           success: false,
           reason: 'MISMATCH_ACCOUNT',
           message: `Trang Gemini đã chuyển từ profile "${prefix}" sang "${res.detectedPrefix}"; từ chối ghi Quota vào tài khoản mục tiêu.`
@@ -158,7 +220,11 @@ function scrapeTabAndSync(tabId, shouldCloseAfter, prefix, targetAccountId, reso
       }
 
       if (!text) {
-        return resolve({ success: false, reason: 'empty_dom' });
+        return safeResolve({
+          success: false,
+          reason: 'empty_dom',
+          message: 'Không đọc được nội dung trang Quota Gemini (trang chưa tải xong hoặc Google đang yêu cầu xác minh trên trình duyệt).'
+        });
       }
 
       const pctRegex = /(?:Đã sử dụng|Used)\s*(\d+)\s*%/gi;
@@ -206,7 +272,7 @@ function scrapeTabAndSync(tabId, shouldCloseAfter, prefix, targetAccountId, reso
 
           const syncDetail = await syncResponse.json().catch(() => ({}));
           if (!syncResponse.ok) {
-            return resolve({
+            return safeResolve({
               success: false,
               reason: syncDetail.reason || 'SYNC_QUOTA_REJECTED',
               message: syncDetail.error || syncDetail.message || `Local Server từ chối Quota Gemini (HTTP ${syncResponse.status}).`
@@ -214,28 +280,39 @@ function scrapeTabAndSync(tabId, shouldCloseAfter, prefix, targetAccountId, reso
           }
 
           console.log(`🎉 [Agents AI] Ghost Tab đã cào Quota thành công: [${currentPct}%]`, quotaPayload, 'Prefix:', realPrefix);
-          resolve({ success: true, quota: quotaPayload });
+          safeResolve({ success: true, quota: quotaPayload });
         } catch (err) {
-          resolve({ success: false, error: err.message });
+          safeResolve({ success: false, error: err.message });
         }
       } else {
         console.warn('⚠️ [Agents AI] Không tìm thấy mẫu hạn mức trong DOM Google');
-        resolve({ success: false, reason: 'no_match' });
+        safeResolve({
+          success: false,
+          reason: 'no_match',
+          message: 'Không tìm thấy số liệu % hạn mức trên trang Quota Gemini. Hãy kiểm tra lại tab Gemini trên Chrome.'
+        });
       }
     });
   };
 
   chrome.tabs.get(tabId, (tab) => {
+    if (settled) return;
+    if (chrome.runtime.lastError) {
+      return safeResolve({
+        success: false,
+        reason: 'tab_error',
+        message: chrome.runtime.lastError.message,
+      });
+    }
     if (tab && tab.status === 'complete') {
       pollDom();
     } else {
-      const listener = (id, info) => {
+      onUpdatedListener = (id, info) => {
         if (id === tabId && info.status === 'complete') {
-          chrome.tabs.onUpdated.removeListener(listener);
           pollDom();
         }
       };
-      chrome.tabs.onUpdated.addListener(listener);
+      chrome.tabs.onUpdated.addListener(onUpdatedListener);
     }
   });
 }

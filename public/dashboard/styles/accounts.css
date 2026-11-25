@@ -89,6 +89,14 @@
   background-color: var(--panel-bg-hover);
 }
 
+.acc-card.is-api-card {
+  cursor: pointer;
+}
+
+.acc-card.is-api-card:hover {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
 .acc-card.is-sticky-active {
   border-color: rgba(0, 240, 255, 0.3);
   background-color: rgba(14, 20, 32, 0.85);
@@ -163,7 +171,7 @@
   color: #c4b5fd;
 }
 
-/* Account Plan & Tier Badges - Phẳng, thanh mảnh, không glow */
+/* Account Plan & Tier Badges - Phẳng, thanh mảnh, không glow (Token-Driven) */
 .acc-plan-text {
   color: var(--text-secondary);
   font-weight: 500;
@@ -180,48 +188,46 @@
   display: inline-flex;
   align-items: center;
   box-shadow: none;
+  background: rgba(var(--tier-rgb, 255, 255, 255), 0.1);
+  color: var(--tier-fg, var(--text-muted));
+  border: 1px solid rgba(var(--tier-rgb, 255, 255, 255), 0.25);
 }
 
 .tier-badge-ultra {
-  background: rgba(192, 132, 252, 0.1);
-  color: #c084fc;
-  border: 1px solid rgba(192, 132, 252, 0.25);
+  --tier-rgb: 192, 132, 252;
+  --tier-fg: #c084fc;
 }
 
 .tier-badge-enterprise {
-  background: rgba(14, 165, 233, 0.1);
-  color: #38bdf8;
-  border: 1px solid rgba(14, 165, 233, 0.25);
+  --tier-rgb: 14, 165, 233;
+  --tier-fg: #38bdf8;
 }
 
 .tier-badge-pro {
-  background: rgba(96, 165, 250, 0.1);
-  color: #60a5fa;
-  border: 1px solid rgba(96, 165, 250, 0.25);
+  --tier-rgb: 96, 165, 250;
+  --tier-fg: #60a5fa;
 }
 
 .tier-badge-plus {
-  background: rgba(16, 185, 129, 0.1);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  --tier-rgb: 16, 185, 129;
+  --tier-fg: #34d399;
 }
 
-.tier-badge-k12 {
-  background: rgba(245, 158, 11, 0.1);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+.tier-badge-k12,
+.tier-badge-payg {
+  --tier-rgb: 245, 158, 11;
+  --tier-fg: #fbbf24;
 }
 
 .tier-badge-go {
-  background: rgba(6, 182, 212, 0.1);
-  color: #22d3ee;
-  border: 1px solid rgba(6, 182, 212, 0.25);
+  --tier-rgb: 6, 182, 212;
+  --tier-fg: #22d3ee;
 }
 
 .tier-badge-free {
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-muted);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 /* Row 2: Priority bên trái & Cụm nút Sửa/Xóa bên phải */
@@ -255,8 +261,7 @@
   flex-shrink: 0;
 }
 
-.btn-action,
-.btn-acc-action {
+:is(.btn-action, .btn-acc-action) {
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
@@ -272,54 +277,45 @@
   transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.btn-action svg,
-.btn-acc-action svg {
+:is(.btn-action, .btn-acc-action) svg {
   flex-shrink: 0;
 }
 
-.btn-action:disabled,
-.btn-acc-action:disabled {
+:is(.btn-action, .btn-acc-action):disabled {
   opacity: 0.55;
   cursor: not-allowed;
   pointer-events: none;
 }
 
-.btn-action:hover,
-.btn-acc-action:hover {
+:is(.btn-action, .btn-acc-action):hover {
   background-color: rgba(255, 255, 255, 0.06);
   color: var(--text-main);
   border-color: rgba(255, 255, 255, 0.15);
 }
 
-.btn-action.btn-reload.is-spinning svg,
-.btn-acc-action.btn-reload.is-spinning svg,
-.btn-acc-action.is-spinning svg {
+:is(.btn-action, .btn-acc-action):is(.is-spinning, .btn-reload.is-spinning) svg {
   animation: spin 0.8s linear infinite;
 }
 
-.btn-action.btn-reload:hover,
-.btn-acc-action.btn-reload:hover {
+:is(.btn-action, .btn-acc-action).btn-reload:hover {
   border-color: rgba(56, 189, 248, 0.4);
   color: #38bdf8;
   background-color: rgba(56, 189, 248, 0.08);
 }
 
-.btn-action.btn-reset-session:hover,
-.btn-acc-action.btn-reset-session:hover {
+:is(.btn-action, .btn-acc-action).btn-reset-session:hover {
   background-color: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.18);
   color: var(--text-main);
 }
 
-.btn-action.btn-edit:hover,
-.btn-acc-action.btn-edit:hover {
+:is(.btn-action, .btn-acc-action).btn-edit:hover {
   border-color: rgba(245, 158, 11, 0.4);
   color: #fbbf24;
   background-color: rgba(245, 158, 11, 0.08);
 }
 
-.btn-action.btn-delete:hover,
-.btn-acc-action.btn-delete:hover {
+:is(.btn-action, .btn-acc-action).btn-delete:hover {
   background-color: rgba(239, 68, 68, 0.08);
   border-color: rgba(239, 68, 68, 0.3);
   color: #f87171;

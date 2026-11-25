@@ -1,0 +1,498 @@
+/* ==========================================================================
+   API GATEWAY INFO MODAL & REQUEST LOG (Flat Minimalist 0ms Dialog)
+   ========================================================================== */
+
+/* Dialog & Base Backdrop */
+.api-info-dialog {
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(880px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  color: var(--text-main);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.api-info-dialog::backdrop {
+  background: rgba(3, 6, 12, 0.8);
+}
+
+:is(.api-info-dialog[open], .api-info-body, #api-info-summary, .api-info-section, .api-info-box, .api-info-daily) {
+  display: flex;
+  flex-direction: column;
+}
+
+.api-info-body {
+  padding: 1rem 1.15rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 0.85rem;
+}
+
+#api-info-summary {
+  gap: 0.85rem;
+}
+
+.api-info-section {
+  gap: 0.35rem;
+}
+
+:is(.api-info-sec-header, .api-info-actions, .api-info-pagination) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Header Meta & Endpoint */
+.api-info-meta {
+  padding-bottom: 0.15rem;
+}
+
+.api-info-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.api-info-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-main);
+  flex-shrink: 0;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.api-info-id {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.12rem 0.42rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.api-info-endpoint {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.api-info-endpoint .endpoint-text,
+.log-detail-box code {
+  color: #93c5fd;
+}
+
+/* Section Titles & Headers */
+.api-info-lbl {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.api-info-sec-title {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.api-info-sec-header {
+  justify-content: space-between;
+  margin-top: 0.15rem;
+}
+
+.api-info-actions {
+  gap: 0.5rem;
+}
+
+/* Stats Grid & Boxes */
+.api-info-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.5rem;
+}
+
+.api-info-box {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xs);
+  padding: 0.55rem 0.65rem;
+  gap: 0.15rem;
+}
+
+.api-info-val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.api-info-sub,
+.api-info-pct {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+
+.api-info-pct {
+  color: var(--text-muted);
+  display: block;
+  margin-top: 0.1rem;
+}
+
+/* Daily Stats Box */
+.api-info-daily {
+  font-size: 0.7rem;
+  line-height: 1.45;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xs);
+  padding: 0.45rem 0.65rem;
+  gap: 0.2rem;
+  color: var(--text-secondary);
+}
+
+/* Progress Track (.quota-fill-* reused from badges-quota.css) */
+.api-info-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+  width: 100%;
+  min-width: 60px;
+}
+
+.api-info-bar {
+  height: 100%;
+  border-radius: 2px;
+}
+
+/* Tables (Rate Limits & Request Logs) */
+:is(.api-info-tbl, .api-info-logs-tbl) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.7rem;
+}
+
+.api-info-tbl {
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xs);
+}
+
+:is(.api-info-tbl, .api-info-logs-tbl) th {
+  color: var(--text-muted);
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.api-info-tbl th {
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.35rem 0.5rem;
+}
+
+.api-info-tbl td {
+  padding: 0.38rem 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+/* Request Log Table Container & Rows */
+.api-info-logs-wrap {
+  max-height: 270px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xs);
+}
+
+.api-info-logs-tbl {
+  line-height: 1.35;
+}
+
+.api-info-logs-tbl th {
+  position: sticky;
+  top: 0;
+  background: var(--panel-bg);
+  padding: 0.4rem 0.55rem;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.api-info-logs-tbl td {
+  padding: 0.38rem 0.55rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.035);
+  white-space: nowrap;
+}
+
+.api-info-logs-tbl .log-row {
+  user-select: none;
+}
+
+.api-info-logs-tbl .log-row.has-detail {
+  cursor: pointer;
+}
+
+.api-info-logs-tbl .log-row.has-detail:focus-visible {
+  outline: 1px solid var(--color-sky);
+  outline-offset: -1px;
+}
+
+.api-info-logs-tbl .log-row:hover td,
+.api-info-logs-tbl .log-row.is-expanded td {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.api-info-logs-tbl .col-time {
+  color: var(--text-secondary);
+}
+
+.api-info-logs-tbl .col-model {
+  color: var(--text-main);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Log Accordion Detail */
+.log-detail-row {
+  display: none;
+}
+
+.log-detail-row.is-open {
+  display: table-row;
+}
+
+.log-detail-box {
+  padding: 0.45rem 0.65rem;
+  background: rgba(0, 0, 0, 0.25);
+  border-bottom: 1px solid var(--panel-border);
+  font-size: 0.68rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  color: var(--text-secondary);
+}
+
+.log-detail-box code {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.1rem 0.3rem;
+  border-radius: 2px;
+}
+
+.log-id-item,
+.log-group-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+}
+
+.select-all {
+  user-select: all;
+}
+
+/* Source Badges & Status Pills */
+:is(.api-info-source-badge, .status-pill) {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(var(--pill-rgb, 100, 116, 139), 0.35);
+  background: rgba(var(--pill-rgb, 100, 116, 139), 0.15);
+  color: var(--pill-fg, var(--text-secondary));
+  white-space: nowrap;
+}
+
+.api-info-source-badge.is-xpiki {
+  --pill-rgb: 139, 92, 246;
+  --pill-fg: #c4b5fd;
+}
+
+.api-info-source-badge.is-linksapi {
+  --pill-rgb: 6, 182, 212;
+  --pill-fg: #67e8f9;
+}
+
+.api-info-source-badge.is-boxying {
+  --pill-rgb: 236, 72, 153;
+  --pill-fg: #f472b6;
+}
+
+.api-info-source-badge.is-uuapi {
+  --pill-rgb: 99, 102, 241;
+  --pill-fg: #a5b4fc;
+}
+
+.api-info-source-badge.is-yetoken {
+  --pill-rgb: 16, 185, 129;
+  --pill-fg: #6ee7b7;
+}
+
+.api-info-source-badge.is-gemini,
+.api-info-source-badge.is-proxy {
+  --pill-rgb: 59, 130, 246;
+  --pill-fg: #60a5fa;
+}
+
+.api-info-source-badge.is-mwapi {
+  --pill-rgb: 14, 165, 233;
+  --pill-fg: var(--color-sky);
+}
+
+.api-info-source-badge.is-openai {
+  --pill-rgb: 16, 185, 129;
+  --pill-fg: var(--q-emerald-text);
+}
+
+.api-info-source-badge.is-local {
+  --pill-rgb: 100, 116, 139;
+}
+
+.status-pill {
+  font-size: 0.62rem;
+  padding: 0.08rem 0.35rem;
+  text-transform: capitalize;
+}
+
+.status-pill-success {
+  --pill-rgb: 16, 185, 129;
+  --pill-fg: var(--q-emerald-text);
+}
+
+.status-pill-error {
+  --pill-rgb: 239, 68, 68;
+  --pill-fg: var(--q-rose-text);
+}
+
+/* Empty & Loading States */
+:is(.api-info-logs-loading, .api-info-empty-logs) {
+  text-align: center;
+  padding: 1.1rem;
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px dashed var(--panel-border);
+  border-radius: var(--radius-xs);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* Mini Buttons & Pagination */
+:is(.btn-copy-mini, .api-info-pagination .btn-page) {
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xs);
+}
+
+.btn-copy-mini {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.62rem;
+  padding: 0.1rem 0.4rem;
+  line-height: 1.2;
+}
+
+.btn-copy-mini:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-main);
+}
+
+.btn-copy-mini.is-copied {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: var(--q-emerald-text);
+}
+
+.api-info-pagination {
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.35rem 0.2rem 0;
+}
+
+.api-info-pagination .btn-page {
+  font-size: 0.68rem;
+  padding: 0.2rem 0.55rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+}
+
+.api-info-pagination .btn-page:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.api-info-pagination .btn-page:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.api-info-pagination .page-indicator {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+/* Footer & Status Bar */
+.api-info-footer {
+  flex: 0 0 auto;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.7rem 1.15rem;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.api-info-status {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.api-info-status.is-error {
+  color: var(--color-rose);
+}
+
+.btn-api-info-refresh.is-spinning {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.api-info-stat-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.35rem 0.6rem;
+  margin-bottom: 0.45rem;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xs);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}

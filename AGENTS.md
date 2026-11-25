@@ -41,8 +41,10 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 | `agents-ai-local/src/providers/` | Client giao tiếp đa AI: OpenAI Web/API, Claude Web/API, Gemini Web |
 | `agents-ai-local/src/providers/gemini/cursor-sanitizer.js` | Chuẩn hóa định danh 16-hex, cắt hậu tố DOM Angular và ép cặp con trỏ nguyên tử (Atomic Pair) |
 | `chrome-extension/bg/worker/bridge-poller.js` | Service Worker poller liên tục nhận task từ Fastify server |
+| `chrome-extension/bg/worker/gemini-tab-executor.js` | In-Tab Scripting Executor tự chứa cho Google Gemini Web (`inTabGeminiExecutor`) |
 | `chrome-extension/bg/bridge-task-runner.js` | Bộ điều phối thực thi nhiệm vụ In-Tab vào trang chat web |
 | `chrome-extension/bg/quota/quota-parser.js` | Bộ bóc tách hạn mức Quota từ DOM và response mạng của AI Provider |
+| `tools/antigravity-model-router-chat-button/extension/host/settings-injector.cjs` | Runtime CDP Injector tiêm tùy chọn Change Account vào Settings iframe và bắt sự kiện |
 | `agents-ai-local/public/dashboard/index.html` & `app.js` | Giao diện Web Dashboard điều khiển Quota và cấu hình tài khoản |
 | `agents-ai-local/public/dashboard/styles/` | 10 module CSS chuyên biệt (Variables, Base, Sidebar, Header, Stats, Accounts, Badges, Modal...) |
 | `agents-ai-local/public/dashboard/containers/` | Render component UI (`account-card.js`, `accounts.js`, `ide-quota.js`, `stats-grid.js`) |
@@ -99,6 +101,7 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
     - **Cơ chế Kích hoạt Build**: Chỉ kích hoạt quy trình build khi người dùng chạy `npm run build` (hoặc `npm run build:check`) hoặc đưa ra chỉ thị rõ ràng ("build", "đóng gói", "tạo bản release").
     - **Quy trình Build 1 Chạm Tự Động**: Khi nhận yêu cầu build, Agent/Script tự động giải phóng tiến trình cũ (`taskkill /F /IM AgentsAI-Server.exe`), chạy chẩn đoán `diagnose.mjs`, bundle và đóng gói qua Node SEA (`AgentsAI-Server.exe` với `useCodeCache: true`), đóng gói VSIX cho Anti IDE & VSCode, và xuất bản trọn vẹn ra `Desktop/AgentsAI-Release`.
     - **Bảo tồn Git Release & Dữ liệu Thực tế**: Không tạo file `.zip`. Tự động giữ nguyên thư mục `.git`, thư mục dữ liệu `data/` (database SQLite lưu tài khoản & quota) và file `.env` an toàn trong thư mục release, tuyệt đối không xóa làm mất dữ liệu của người dùng khi build lại. Tự động đồng bộ database ban đầu từ Dev sang Release nếu Release chưa có dữ liệu.
+    - **Tự động Phân giải Máy chủ Hoạt động Độc tôn (Active Instance Auto-Switching)**: Khi Fastify Server chạy (Build hoặc Dev), tự động đăng ký trạng thái và đường dẫn DB vào registry `~/.gemini/config/agents-ai-active-instance.json`. MCP Server trong IDE tự động phát hiện và kết nối đúng DB của máy chủ đang hoạt động thực tế. Bộ giám sát nhàn rỗi (`Idle Watcher`) tự khởi động lại MCP khi máy chủ chuyển đổi mà không cần người dùng thao tác thủ công.
 
 ---
 
@@ -138,10 +141,17 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 | Đóng gói Bản Release | `npm run build` (`node agents-ai-local/scripts/build.mjs`) | Tự động chẩn đoán, bundle Node SEA, đóng gói VSIX và xuất ra `Desktop/AgentsAI-Release` |
 | Kiểm tra & Build kết hợp | `npm run build:check` | Chạy `doctor` trước khi thực thi `build` |
 | Chẩn đoán Sức Khỏe Hệ Thống | `npm run doctor` (`node scripts/diagnose.mjs`) | Kiểm tra WAL, Account ghim, Probe, Lease, Linter (<500ms) |
-| Chạy Test Suite Tổng thể | `node scripts/run-tests.mjs` | Thư mục: `agents-ai-local/` (785/785 tests PASS, kiểm chứng 2026-11-09) |
+| Chạy Test Suite Tổng thể | `npm run test:all` (`node scripts/run-tests.mjs`) | Thư mục: `agents-ai-local/` hoặc root (5/5 script tích hợp + 857/857 `node --test` PASS, kiểm chứng 2026-11-25) |
+| Test Tách Miền (Nhanh & Cô Lập) | `npm run test:brain` / `test:router` / `test:xpiki` / `test:model` / `test:harness` / `test:gemini` / `test:codex` | Dùng `run-tests.mjs --group=...` (hỗ trợ gộp `--group=a,b`) cô lập DB test tạm, không chạm `bridge.db` thật |
+| Test Chuyển đổi DB Active Instance | `node src/test/active-instance-switching.test.mjs` | Thư mục: `agents-ai-local/` (4/4 tests PASS) |
 | Test Model Catalog & Revision | `node src/test/user-model-catalog.test.mjs` | Thư mục: `agents-ai-local/` (13/13 tests PASS) |
 | Test Hardening 6 Điểm Model | `node src/test/model-hardening-6points.test.mjs` | Thư mục: `agents-ai-local/` (15/15 tests PASS) |
 | Kiểm tra Extension Chat Button | `node tools/antigravity-model-router-chat-button/checks/context-slider.cjs` | Thư mục root (5/5 checks PASS trong thư mục checks/) |
+| Vá Change Account IDE (v2.8+) | `npm run patch:ide` (`node scripts/patch-agy-change-account.mjs`) | Tự động phân giải identifier, vá `package.json` và `extension.js` khi IDE cập nhật |
+| Test Đổi Tài Khoản Consensus | `node src/test/change-account-consensus.test.mjs` | Bộ test xác thực an toàn path traversal, stale LS promotion guard 15s và CDP disposeEpoch |
+| Test Gateway Billing & Parity | `node src/test/gateway-billing.test.mjs` | Thư mục: `agents-ai-local/` (33/33 tests PASS) |
+| Test API Gateway Info Modal | `node src/test/api-info-modal.test.mjs` | Thư mục: `agents-ai-local/` (40/40 tests PASS) |
+| Test Claude Prompt Cache & Non-Cache | `node src/test/claude-prompt-cache.test.mjs` | Thư mục: `agents-ai-local/` (23/23 tests PASS) |
 | Test Quota & Sync | `node src/test/quota-calculation.test.js` | Thư mục: `agents-ai-local/` |
 | Test Điểm cuối Server | `node src/test/server-endpoints.test.js` | Thư mục: `agents-ai-local/` |
 | Test Con Trỏ & CAS Gemini | `node src/test/gemini-cursor-quarantine.test.mjs` | Bộ 6 bài test xác thực sanitizer, CAS và zero regression |
@@ -167,6 +177,8 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 - [Kế hoạch Thu Thập Ngữ Cảnh Bằng Máy Cho Mwapi](plans/plan-mwapi-context-discovery.md)
 - [Hợp đồng bảo trì Xpiki Claude API Agentic](agents-ai-local/docs/xpiki-session-maintenance.md) — đọc trước khi sửa session, cache, tool/coverage hoặc timeout/lease của Xpiki.
 - [Hợp đồng bảo trì Gemini IDE Live Quota](agents-ai-local/docs/gemini-ide-quota-maintenance.md) — đọc trước khi sửa quota IDE, OAuth quota, formatter hoặc nhãn Live; không phục hồi Snapshot thành Live.
+- [Nhật ký Nâng cấp v0.7.20 (14/11/2026 – 25/11/2026)](changelog/CHANGELOG_v0.7.20.md)
+- [Nhật ký Nâng cấp v0.7.19 (11/11/2026)](changelog/CHANGELOG_v0.7.19.md)
 - [Nhật ký Nâng cấp v0.7.18 (09/11/2026)](changelog/CHANGELOG_v0.7.18.md)
 - [Nhật ký Nâng cấp v0.7.17](changelog/CHANGELOG_v0.7.17.md)
 - [Nhật ký Nâng cấp v0.7.16](changelog/CHANGELOG_v0.7.16.md)

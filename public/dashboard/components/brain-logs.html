@@ -1,16 +1,44 @@
 <section class="view-section" id="view-brain">
+  <!-- ANTI APP & IDE ENVIRONMENT COCKPIT -->
+  <div class="glass-card brain-env-card" id="brain-env-panel">
+    <div class="brain-env-header">
+      <div class="brain-title-row">
+        <h3 class="section-heading">Môi Trường Anti & IDE</h3>
+        <span class="badge badge-info" id="brain-env-badge">Đang kiểm tra</span>
+      </div>
+      <div class="brain-env-actions">
+        <button class="btn btn-secondary" id="brain-env-refresh" data-action="brain-env-refresh" type="button">Làm mới IDE & Quota</button>
+      </div>
+    </div>
+    <div id="brain-env-grid" class="brain-env-grid">
+      <div class="loading-box"><span class="spinner-small" aria-hidden="true"></span> Đang đọc trạng thái Anti App & Antigravity IDE...</div>
+    </div>
+  </div>
+
   <!-- CONVERSATIONS LIST -->
   <div class="glass-card">
-    <div class="card-inner-header" style="margin-bottom: 0.85rem;">
-      <h3 class="section-heading">Nhật Ký Phiên Đàm Thoại Brain</h3>
-      <p class="section-desc mono" style="font-size: 0.72rem; color: var(--text-muted);">Lịch sử chat và artifact đã
-        đồng bộ từ IDE. Đổi tên hoặc khôi phục Past Conversations giữ nguyên ID và nội dung. Khôi phục chỉ bật khi xác nhận phiên bị thiếu.</p>
+    <div class="brain-env-header brain-list-header">
+      <div class="brain-title-row">
+        <h3 class="section-heading">Phiên Đàm Thoại Brain</h3>
+        <span class="badge badge-purple" id="brain-source-badge">Unified Storage</span>
+      </div>
+      <div class="brain-counters mono" id="brain-summary-counters"></div>
     </div>
-    <button class="btn btn-secondary" id="brain-refresh" data-action="brain-refresh" type="button">Làm mới danh sách</button>
+
+    <div class="brain-toolbar">
+      <button class="btn btn-secondary" id="brain-refresh" data-action="brain-refresh" type="button">Làm mới danh sách</button>
+      <input id="brain-filter-search" class="control-input brain-search-input" type="search" placeholder="Tìm tên phiên, workspace, agent hoặc ID..." aria-label="Lọc danh sách phiên Brain">
+      <div class="brain-filter-group" role="group" aria-label="Bộ lọc loại phiên">
+        <button type="button" class="brain-filter-pill active" data-brain-filter="all">Tất cả</button>
+        <button type="button" class="brain-filter-pill" data-brain-filter="primary">Phiên chính</button>
+        <button type="button" class="brain-filter-pill" data-brain-filter="running">Đang chạy</button>
+        <button type="button" class="brain-filter-pill" data-brain-filter="subagent">Subagents</button>
+      </div>
+    </div>
+
     <p id="brain-status" class="section-desc" role="status" aria-live="polite"></p>
     <div id="brain-items" class="brain-list">
-      <div class="loading-box"><span class="spinner-small" aria-hidden="true"></span> Đang quét thư mục Brain
-        conversations...</div>
+      <div class="loading-box"><span class="spinner-small" aria-hidden="true"></span> Đang đồng bộ danh sách phiên Antigravity...</div>
     </div>
   </div>
 </section>

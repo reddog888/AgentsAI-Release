@@ -14,6 +14,8 @@ export function getDOMElements() {
     bindSessionLabel: $('bindSessionLabel'),
     copyBtn: $('copyCookiesBtn'),
     copyBtnLabel: $('copyBtnLabel'),
+    accountPickerWrap: $('accountPickerWrap'),
+    targetAccountSelect: $('targetAccountSelect'),
     tabName: $('tabName'),
     tabDomain: $('tabDomain'),
     tabBadge: $('tabBadge'),
@@ -28,7 +30,7 @@ export function setNotice(noticeBox, text, type = '') {
 }
 
 export function renderTabInfo(elements, host, cfg, detectedUserPrefix, detectedConversationId) {
-  const { tabName, tabDomain, tabBadge, tabBadgeText, mainBtn, btnLabel, copyBtn, bindSessionBtn, bindSessionLabel, noticeBox } = elements;
+  const { tabName, tabDomain, tabBadge, tabBadgeText, mainBtn, btnLabel, copyBtn, bindSessionBtn, bindSessionLabel, accountPickerWrap, noticeBox } = elements;
 
   if (cfg) {
     const accLabel = detectedUserPrefix ? ` [${detectedUserPrefix}]` : '';
@@ -58,6 +60,7 @@ export function renderTabInfo(elements, host, cfg, detectedUserPrefix, detectedC
     btnLabel.textContent = 'Web Này Không Hỗ Trợ';
     if (copyBtn) copyBtn.style.display = 'none';
     if (bindSessionBtn) bindSessionBtn.style.display = 'none';
+    if (accountPickerWrap) accountPickerWrap.style.display = 'none';
     setNotice(noticeBox, 'Trang này không phải Gemini, ChatGPT hoặc Claude. Không thể đồng bộ.', 'warning');
   }
 }
