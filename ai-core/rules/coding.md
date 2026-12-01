@@ -37,7 +37,11 @@ Tài liệu này định nghĩa các tiêu chuẩn kỹ thuật khi viết, ch�
 2. **Tuyệt đối không silent catch**:
    - Cấm sử dụng các khối `catch (e) {}` rỗng hoặc bỏ qua lỗi ngoài ý muốn. Nếu bắt lỗi để fallback, bắt buộc phải log rõ ràng lý do hoặc kiểm tra đúng loại lỗi dự kiến.
 3. **Bảo tồn chuỗi nguyên nhân (Error Cause Preservation)**:
-   - Khi đóng gói hoặc bọc lỗi (wrap error), luôn giữ lại thông tin lỗi gốc thông qua thuộc tính `cause` hoặc `details` để phục vụ truy vết nguồn gốc sự cố.
+   - Khi đóng gói hoặc bọc lỗi (wrap error), luôn giữ lại thông tin lỗi gốc thông qua thuộc tính `cause` hoặc `details` để phục vụ truy vết nguồn gốc sự cố nội bộ.
+4. **Bảo mật phản hồi lỗi Server (`500` / khối `catch` vs `try`)**:
+   - **Lỗi lường trước xử lý trong `try`:** Mọi lỗi có thể kiểm tra trước (thiếu dữ liệu, sai quyền, trùng lặp, quy tắc nghiệp vụ — dù trả `201 warning` hay `400/422`) **và** các gián đoạn hạ tầng lường trước (như `!req.session` khi Redis mất kết nối tạm thời → trả `503` an toàn qua helper tập trung như `serviceUnavailable` hoặc nhánh `if` trong `try`) đều phải xử lý ngay trong `try` (hoặc bọc exception thư viện/DB trong helper/service trả về `null` / `{ warning }`). Không gò bó Harness để chặn nhầm nhánh `503` hợp lệ trong `try` (miễn không nằm trong `catch` và không rò rỉ `error.message`/`stack`).
+   - **Sự cố không xác định rõ nguyên nhân xử lý trong `catch`:** Khối `catch` của HTTP Controller/Route/Middleware **chỉ** xử lý sự cố hệ thống/runtime ngoài ý muốn (HTTP `500`), **chỉ được phép** phản hồi duy nhất qua error handler tập trung (`defaultError({ res, error, service })` hoặc `next(error)`), tuyệt đối không tự gọi `res.status(400|422|201|500|503)` trực tiếp trong `catch`.
+   - **Chống rò rỉ chi tiết kỹ thuật:** Thông tin kỹ thuật của lỗi server (`error.message`, `stack`, lỗi DB/query) chỉ được ghi log nội bộ phía server (`console.error` / `console.warn` kèm timestamp và tên chức năng), **tuyệt đối không** trả ra HTTP `500`/`503` JSON cho client bên ngoài.
 
 ---
 
@@ -47,13 +51,18 @@ Tài liệu này định nghĩa các tiêu chuẩn kỹ thuật khi viết, ch�
    - Cấm đưa token, API key, mật khẩu, private key hoặc cookie vào mã nguồn hoặc file cấu hình được commit lên Git.
 2. **Kiểm tra đầu vào phòng thủ (Defensive Validation)**:
    - Mọi dữ liệu nhận từ người dùng, mạng hoặc file hệ thống phải được kiểm tra kiểu dữ liệu, giới hạn độ dài và định dạng an toàn trước khi xử lý.
+   - Mọi mảng ID đầu vào (như `ObjectId`/`UUID`) phải được lọc/xác thực định dạng hợp lệ trước khi đưa vào truy vấn hàng loạt (`$in`/`updateMany`) để tránh lỗi ép kiểu `500` hoặc truy vấn lọc rỗng ngoài ý muốn.
 
 ---
 
-## 5. Quản lý Tài nguyên & Tính Toàn Vẹn
+## 5. Quản lý Tài nguyên, Múi giờ & Tính Toàn Vẹn
 
 1. **Giải phóng tài nguyên**:
    - Các kết nối stream, socket, database client hoặc file descriptor phải được giải phóng đúng hạn (`stream.destroy()`, `res.resume()`).
    - Hạn chế các bộ hẹn giờ nền chạy ngầm vô hạn (`setInterval`); ưu tiên cơ chế dọn dẹp theo nhu cầu truy cập (On-Access) hoặc có điều kiện dừng sớm.
-2. **Cập nhật trạng thái nguyên tử (Atomic Mutations)**:
-   - Các thao tác ghi đĩa hoặc cập nhật trạng thái quan trọng phải thực hiện nguyên tử (ví dụ cơ chế Atomic Write qua file tạm hoặc Database Transaction) để chống hỏng dữ liệu khi có sự cố bất ngờ.
+2. **An toàn múi giờ trên Server / Container (UTC-Safe)**:
+   - Mọi thao tác định dạng ngày/giờ trên Backend hoặc SSR (`toLocaleDateString`, `toLocaleTimeString`, `Intl.DateTimeFormat`) bắt buộc truyền tường minh `{ timeZone }` thay vì phụ thuộc múi giờ hệ điều hành (container Linux/Docker mặc định là `UTC`).
+   - Trên giao diện client, khi dự án đã có helper định dạng ngày/giờ dùng chung (SSOT), luôn dùng helper đó thay cho `toLocaleDateString`/`toLocaleTimeString` rời rạc.
+3. **Cập nhật trạng thái nguyên tử & Contract số lượng thay đổi (Atomic Mutations)**:
+   - Các thao tác ghi đĩa hoặc cập nhật trạng thái quan trọng phải thực hiện nguyên tử (ví dụ Atomic Write qua file tạm, Database Transaction hoặc cập nhật có điều kiện trạng thái như `findOneAndUpdate({ _id, status })` thay cho vòng lặp đọc-rồi-lưu gây race condition).
+   - Các endpoint thao tác hàng loạt phải trả về số bản ghi thực sự thay đổi để phía giao diện phân biệt `0` bản ghi (`warning`) với thao tác thành công (`success`).

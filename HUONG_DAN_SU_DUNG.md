@@ -95,7 +95,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
     }
     ```
   - Khởi động lại hoàn toàn Antigravity IDE. Thanh Composer sẽ có **Nút Ngữ Cảnh (`Low`, `Medium`, `High`, `Max`)** và **Nút Tài Liệu AI**.
-  - Để bật nút **Change Account** trong trang *Settings -> Account* của Antigravity IDE v2.8+ (đổi tài khoản Native tức thì từ Token Vault trên Web Local mà không ghi đè ghim `global_sticky`), chạy 1 lần sau khi cài/cập nhật IDE:
+  - Để bật nút **Change Account** trong trang *Settings -> Account* và Status Bar của Antigravity IDE `v2.8+` / `v2.9.0+` (đổi tài khoản Native tức thì từ Token Vault trên Web Local mà không ghi đè ghim `global_sticky`), chạy 1 lần sau khi cài/cập nhật IDE rồi chạy `Developer: Reload Window`:
     ```bash
     node scripts/patch-agy-change-account.mjs
     ```
@@ -161,7 +161,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 ---
 
-## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.20)
+## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.21)
 
 - Địa chỉ truy cập: `http://127.0.0.1:8787/dashboard`
 - **Ghim Tài Khoản Duy Nhất (Global Single Sticky)**: Bấm vào thẻ tài khoản bất kỳ để đưa vào trạng thái "Đang dùng". Hệ thống duy nhất 1 tài khoản hoạt động toàn cục, loại trừ hoàn toàn rủi ro auto-rotation ngầm làm rò rỉ token.
@@ -180,5 +180,6 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 - **Lỗi cổng 8787 bị chiếm (EADDRINUSE)**: Bấm đúp `Stop.vbs` (trên Windows) hoặc chạy `./stop.sh` (trên Mac/Linux) để giải phóng cổng.
 - **Không thấy Nút Ngữ Cảnh trên Composer Anti IDE**: Đảm bảo bạn đã thêm `"remote-debugging-port": "9337"` vào file `~/.antigravity-ide/argv.json` và khởi động lại toàn bộ cửa sổ Anti IDE.
 - **Quota chưa nhảy số trên Dashboard**: Mở tab ChatGPT/Claude/Gemini trên trình duyệt, bấm icon Extension và nhấn nút **"Đồng bộ Quota"**.
+- **Mất nút Change Account sau khi Antigravity IDE tự cập nhật (`v2.9.0+`)**: Chạy lại `npm run patch:ide` (hoặc `node scripts/patch-agy-change-account.mjs`) tại thư mục gốc rồi bấm `Ctrl+Shift+P` $\rightarrow$ **`Developer: Reload Window`**.
 - **Chạy kiểm tra sức khỏe hệ thống**: Mở terminal chạy `npm run doctor` để kiểm tra toàn diện database WAL, account ghim, MCP probe và hash bản lõi trong 1 giây.
 

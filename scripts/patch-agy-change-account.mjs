@@ -2,7 +2,7 @@
  * @file scripts/patch-agy-change-account.mjs
  * @description Idempotent patcher for Antigravity IDE to enable Native 'Change Account'
  * from Settings -> Account and Status Bar.
- * Target: Antigravity IDE v2.8.0+
+ * Target: Antigravity IDE v2.8.0+ / v2.9.0+
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,30 +67,32 @@ export function patchAgyIde(customDir = null) {
   const authApplyMatch = extCode.match(/applyAuthStatus:\s*(\w+)/);
   const authApplyFn = authApplyMatch ? authApplyMatch[1] : 'jq';
 
-  // Target 1: Status menu quickpick item
-  const target1CRLF = 'a.authStatus!==void 0&&(c.push({label:"Account",kind:n.QuickPickItemKind.Separator}),\r\na.authStatus.signedIn';
-  const target1LF = 'a.authStatus!==void 0&&(c.push({label:"Account",kind:n.QuickPickItemKind.Separator}),\na.authStatus.signedIn';
+  // Detect command registration & minified VSCode API / Context identifiers (n in v2.8, l in v2.9+)
+  const regMatch = extCode.match(/(\w+)\.subscriptions\.push\((\w+)\.commands\.registerCommand\("antigravity\.signOut"/);
+  if (!regMatch) {
+    throw new Error('Target for signOut command registration not found in extension.js');
+  }
+  const ctxVar = regMatch[1];
+  const vscodeVar = regMatch[2];
+  const target2 = regMatch[0];
+
+  // Target 1: Status menu quickpick item (tolerates newline shifts and minified QuickPickItemKind owner)
+  const target1Re = /(\w+\.authStatus!==void 0&&\(c\.push\(\{label:"Account",\s*kind:\w+\.QuickPickItemKind\.Separator\}\),)(\s*\w+\.authStatus\.signedIn)/;
   const changeAccountMenuItem = 'c.push({label:"$(arrow-swap) Change Account",command:"antigravity.changeAccount"}),';
 
   if (!extCode.includes(changeAccountMenuItem)) {
-    if (extCode.includes(target1CRLF)) {
-      extCode = extCode.replace(target1CRLF, `a.authStatus!==void 0&&(c.push({label:"Account",kind:n.QuickPickItemKind.Separator}),${changeAccountMenuItem}\r\na.authStatus.signedIn`);
-    } else if (extCode.includes(target1LF)) {
-      extCode = extCode.replace(target1LF, `a.authStatus!==void 0&&(c.push({label:"Account",kind:n.QuickPickItemKind.Separator}),${changeAccountMenuItem}\na.authStatus.signedIn`);
+    if (!target1Re.test(extCode)) {
+      throw new Error('Target for Account separator in status menu not found in extension.js');
     }
+    extCode = extCode.replace(target1Re, `$1${changeAccountMenuItem}$2`);
   }
 
   // Target 2: Command registration (idempotent in-place replacement via markers)
-  const target2 = 'a.subscriptions.push(n.commands.registerCommand("antigravity.signOut"';
-  if (!extCode.includes(target2)) {
-    throw new Error('Target for signOut command registration not found in extension.js');
-  }
-
   const CA_START = '/* [AGY_CA_START] */';
   const CA_END = '/* [AGY_CA_END] */';
-  const markedSnippet = `${CA_START}a.subscriptions.push(n.commands.registerCommand("antigravity.changeAccount", async () => {
+  const markedSnippet = `${CA_START}${ctxVar}.subscriptions.push(${vscodeVar}.commands.registerCommand("antigravity.changeAccount", async () => {
       if (${statusContainerFn}._switchBusy) {
-        n.window.setStatusBarMessage("Antigravity Native switch already in progress...", 2500);
+        ${vscodeVar}.window.setStatusBarMessage("Antigravity Native switch already in progress...", 2500);
         return;
       }
       if (${statusContainerFn}._pickBusy) return;
@@ -474,7 +476,7 @@ export function patchAgyIde(customDir = null) {
               action: "settings"
             });
           } else {
-            out.push({ kind: n.QuickPickItemKind ? n.QuickPickItemKind.Separator : -1, label: "" });
+            out.push({ kind: ${vscodeVar}.QuickPickItemKind ? ${vscodeVar}.QuickPickItemKind.Separator : -1, label: "" });
             out.push({
               label: "$(gear) Open Account Settings",
               description: "View active Antigravity account details",
@@ -492,7 +494,7 @@ export function patchAgyIde(customDir = null) {
             try { qp.hide(); qp.dispose(); } catch { }
             resolve(val);
           };
-          const qp = n.window.createQuickPick();
+          const qp = ${vscodeVar}.window.createQuickPick();
           qp.title = "Antigravity — Change Account";
           qp.placeholder = "Loading Google IDE accounts from Web Local Vault...";
           qp.busy = true;
@@ -523,15 +525,15 @@ export function patchAgyIde(customDir = null) {
         }
         if (chosen.action === "switch_vault") {
           if (chosen.isNative) {
-            n.window.setStatusBarMessage("Antigravity Native is already using " + chosen.email, 3000);
+            ${vscodeVar}.window.setStatusBarMessage("Antigravity Native is already using " + chosen.email, 3000);
             return;
           }
           ${statusContainerFn}._switchBusy = true;
           const _srvMgr = (typeof ${smVar} !== "undefined" && ${smVar}.AntigravityServerManager) ? ${smVar}.AntigravityServerManager.getInstance() : null;
           let restartedServer = false;
           try {
-            await n.window.withProgress({
-              location: n.ProgressLocation ? n.ProgressLocation.Notification : 15,
+            await ${vscodeVar}.window.withProgress({
+              location: ${vscodeVar}.ProgressLocation ? ${vscodeVar}.ProgressLocation.Notification : 15,
               title: "Switching Antigravity Native to " + chosen.email,
               cancellable: false
             }, async (progress) => {
@@ -543,7 +545,7 @@ export function patchAgyIde(customDir = null) {
               }
 
               const _pushUssState = async () => {
-                const uss = n.antigravityUnifiedStateSync;
+                const uss = ${vscodeVar}.antigravityUnifiedStateSync;
                 if (uss && uss.OAuthPreferences && uss.UserStatus) {
                   await uss.OAuthPreferences.setOAuthTokenInfo(tokenRes.oauth);
                   const curUsB64 = await uss.UserStatus.getUserStatus();
@@ -655,7 +657,7 @@ export function patchAgyIde(customDir = null) {
               } else {
                 progress.report({ message: "Updating credentials & IDE state..." });
                 await _applyAccountState();
-                try { await _raceTimeout(n.commands.executeCommand("antigravity.reconnect"), 3000); } catch { }
+                try { await _raceTimeout(${vscodeVar}.commands.executeCommand("antigravity.reconnect"), 3000); } catch { }
               }
             });
           } finally {
@@ -669,14 +671,14 @@ export function patchAgyIde(customDir = null) {
             try { fetch("http://127.0.0.1:8787/api/ide/vault-accounts?force=1", { signal: AbortSignal.timeout(2500) }).catch(() => { }); } catch { }
           }, 1000);
           if (_srvMgr && _srvMgr.lastStartOptions && !restartedServer) {
-            n.window.showWarningMessage("Antigravity backend restart timed out for " + chosen.email + ". Run 'Developer: Reload Window' if language services are unresponsive.");
+            ${vscodeVar}.window.showWarningMessage("Antigravity backend restart timed out for " + chosen.email + ". Run 'Developer: Reload Window' if language services are unresponsive.");
           } else {
-            n.window.setStatusBarMessage("$(check) Antigravity Native switched to " + chosen.email, 5000);
-            n.window.showInformationMessage("Switched Antigravity Native account to " + chosen.email);
+            ${vscodeVar}.window.setStatusBarMessage("$(check) Antigravity Native switched to " + chosen.email, 5000);
+            ${vscodeVar}.window.showInformationMessage("Switched Antigravity Native account to " + chosen.email);
           }
         }
       } catch (err) {
-        n.window.showErrorMessage("Change Account error: " + (err && err.message ? err.message : String(err)));
+        ${vscodeVar}.window.showErrorMessage("Change Account error: " + (err && err.message ? err.message : String(err)));
       } finally {
         ${statusContainerFn}._pickBusy = false;
         q();
@@ -688,8 +690,8 @@ export function patchAgyIde(customDir = null) {
   if (caStartIdx !== -1 && caEndIdx > caStartIdx) {
     extCode = extCode.slice(0, caStartIdx) + markedSnippet + extCode.slice(caEndIdx + CA_END.length);
   } else {
-    const existingCaNeedle = 'a.subscriptions.push(n.commands.registerCommand("antigravity.changeAccount"';
-    const existingCaIdx = extCode.indexOf(existingCaNeedle);
+    const existingCaMatch = extCode.match(/\w+\.subscriptions\.push\(\w+\.commands\.registerCommand\("antigravity\.changeAccount"/);
+    const existingCaIdx = existingCaMatch ? existingCaMatch.index : -1;
     const target2Idx = extCode.indexOf(target2);
     if (existingCaIdx !== -1 && existingCaIdx < target2Idx) {
       extCode = extCode.slice(0, existingCaIdx) + `${markedSnippet}\n  ` + extCode.slice(target2Idx);
@@ -704,7 +706,7 @@ export function patchAgyIde(customDir = null) {
 
   // 4. Verify syntax
   execFileSync(process.execPath, ['--check', extPath], { stdio: 'pipe' });
-  return { ok: true, agyDir, smVar, statusContainerFn, openSetFn };
+  return { ok: true, agyDir, smVar, statusContainerFn, openSetFn, vscodeVar };
 }
 
 // CLI auto-run when invoked directly
@@ -715,6 +717,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     console.log(`  - Server Manager: ${res.smVar}.AntigravityServerManager`);
     console.log(`  - Status Container: ${res.statusContainerFn}`);
     console.log(`  - Settings Opener: ${res.openSetFn}`);
+    console.log(`  - VSCode API Var: ${res.vscodeVar}`);
   } catch (err) {
     console.error(`[FAIL] Patch error: ${err.message}`);
     process.exit(1);

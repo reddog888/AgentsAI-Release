@@ -45,12 +45,17 @@ Tài liệu này định nghĩa các nguyên tắc cốt lõi về tư duy, tác
    - Trước khi viết mới một hàm, lớp hoặc tiện ích, luôn kiểm tra xem dự án đã có sẵn tiện ích tương đương chưa để tái sử dụng, tránh phân mảnh mã nguồn.
 4. **Kiểm chứng bằng chính công cụ của dự án**:
    - Mọi thay đổi mã nguồn phải được kiểm chứng bằng chính bộ test suite và lệnh kiểm tra cú pháp của dự án trước khi kết thúc tác vụ. Nếu dự án chưa có test suite cho phần đó, phải nêu rõ ràng trong báo cáo.
+   - Khi dự án kích hoạt thêm bộ kiểm tra chuyên sâu (ngoài `syntax`/`lint`), kết quả PASS của `syntax` đơn thuần không đủ thay thế; nghiệm thu chỉ hoàn tất khi giải pháp pass đủ checker bắt buộc và đạt ngưỡng chất lượng thực tế **>= 99% (`9.9/10`)**.
+5. **Kích hoạt trọn bộ tiêu chuẩn ngay từ đầu & Kiểm tra chéo cụm liên quan:**
+   - Khi người dùng yêu cầu chuẩn `.ai` hoặc thực hiện tác vụ hoàn thiện mã/UI, tự động áp dụng đồng bộ các nguyên lý cốt lõi (`general`, `ai-standards`, `peak-verification`, `coding`, `design` và bài học thực chiến `experience` phù hợp ngữ cảnh) ngay từ lượt đầu tiên; chỉ bỏ qua phần SEO công khai trên các tuyến nội bộ/quản trị (nhưng vẫn giữ W3C Accessibility).
+   - Khi sửa hoặc rà soát một màn hình/luồng dữ liệu, chủ động kiểm tra nhanh các tệp gọi chéo hoặc modal/component anh em dùng chung luồng đó (bao gồm đưa vào Harness nếu phát hiện lệch chuẩn) trong đúng ranh giới phạm vi, không refactor lan man ngoài luồng.
 
 ---
 
 ## 4. Ranh giới An toàn & Bảo mật (Security & Boundaries)
 
-1. **Bảo vệ tuyệt đối thông tin nhạy cảm**:
-   - Cấm đọc, hiển thị hoặc đưa các tệp bí mật (`.env`, private keys, certificates, credentials, database passwords) vào mã nguồn hoặc tài liệu công khai.
-2. **Bảo vệ ranh giới dự án**:
+1. **Bảo vệ tuyệt đối thông tin nhạy cảm (AI Native & Model Router):**
+   - **NGHIÊM CẤM** cả **AI Native lẫn Model Router (`delegate_ai` / subagent)** tự ý truy cập, mở đọc trực tiếp (`read_file`, `Get-Content`, `cat`...) hoặc đính kèm tệp nhạy cảm (`.env`, `.env.*`, `docker/.env`, private keys, certificates, credentials, database passwords) vào ngữ cảnh, payload Router, mã nguồn hay tài liệu.
+   - **Chỉ được xem & đọc hiểu `Key` — mọi `Value` phải là `xxx`:** Khi tác vụ cần đối chiếu biến cấu hình (ví dụ thư mục `Docker/` / `.env`), chỉ sử dụng tệp mẫu `.env.example`, bản `KEY=xxx` do Người dùng cung cấp, hoặc (khi được Người dùng cho phép) lệnh lọc chỉ trích xuất `KEY=xxx` sao cho **giá trị (`Value`) thật không bao giờ đi vào ngữ cảnh AI Native hay payload `model-router`**.
+2. **Bảo vệ ranh giới dự án:**
    - Chỉ đọc và thao tác trên các tệp tin trong phạm vi dự án được phân quyền. Không tự ý truy cập hoặc can thiệp ra ngoài phạm vi thư mục dự án.

@@ -261,6 +261,11 @@ console.log('PASS: 50 warm tooltip hover/leave cycles allocate 0 new DOM element
 
 trigger().events.click(event);
 assert.notEqual(menu(), cachedMain);
+windowListeners.get('blur')();
+assert.equal(menu(), undefined);
+assert.equal(windowListeners.size, 0);
+assert.equal(listeners.size, 0);
+trigger().events.click(event);
 context.__agentsfullaiComposerButton.dispose();
 assert.equal(trigger(), undefined);
 assert.equal(tooltipWrap(), undefined);

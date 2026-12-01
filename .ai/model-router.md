@@ -87,7 +87,7 @@ Trình tự 3 bước chuẩn xác khi thực thi:
      - **Nếu có sửa đổi file trong workspace (Code Mutating)**:
        1. Trước khi sửa file, gọi `claim_edit` với `{ workspace_id, task_id, fencing_token, files }` (tăng `edit_seq` và khóa phạm vi an toàn).
        2. Sửa mã và chạy test nội bộ của workspace dự án đến khi PASS (`/goal`).
-       3. Gọi tool `run_project_checks` với `{ workspace_id, task_id, fencing_token, files }` để chạy bộ kiểm tra tĩnh/cú pháp (`node --check`, security AST linter, style checker) và ghi nhận trạng thái `PASS` vào `task_checkpoint`.
+       3. Gọi tool `run_project_checks` với `{ workspace_id, task_id, fencing_token, files }` để tự động chạy nền kiểm tra phổ quát (`syntax`, `security` và `eslint` nếu có) kết hợp đọc `checks`, `required_checks`, `disabled_rules` trong `.agentsfullai/project.json` và ghi nhận trạng thái `PASS` vào `task_checkpoint`.
        4. Gọi `complete_hybrid_task` với `{ task_id, workspace_id, fencing_token, phase: "COMPLETED" }` để chốt commit terminal và giải phóng lease. Nếu thiếu `run_project_checks` hoặc file bị thay đổi sau lần check, gate sẽ phanh `GATE_NO_CHECK` / `GATE_STALE_CHECK` / `GATE_WORKSPACE_DRIFT`.
      - **Nếu tác vụ chỉ đọc / suy luận thuần túy (Read-Only / Reasoning Only, không sửa file)**:
        - Gọi `complete_hybrid_task` với `{ task_id, workspace_id, fencing_token, phase: "COMPLETED", is_read_only: true }` để được miễn trừ kiểm tra mã nguồn và giải phóng lease ngay lập tức.
@@ -114,9 +114,9 @@ Phiên bản **v0.7.16** ban hành và áp dụng đặc tả chuẩn [ADR-012](
 #### Khép kín mạch giao nhận đồng bộ cho External Reasoner (`selected_documents`):
 - Khi người dùng click chọn tài liệu trên thanh công cụ Composer hoặc gõ mention `@doc`, Antigravity IDE đính kèm tài liệu vào khung chat.
 - Khi caller (Codex hoặc Anti IDE) ủy quyền cho model ngoài qua `delegate_ai`, caller **bắt buộc truyền danh sách ID** vào trường `selected_documents` (ví dụ: `["coding", "design"]`).
-- Backend `agents-ai-local` (`core-resolver.js` & `on-demand-documents.js`) tự động phân giải tài liệu theo nguyên tắc **Cự Ly Ưu Tiên: Dự án con trước $\to$ Lõi sau (`Project-First -> Core-Fallback`)**:
-  1. `<workspace>/.ai/rules/<doc>.md` (hoặc `AGENTS.md`) $\to$ Nếu tồn tại: nạp bản Dự án con (ƯU TIÊN 100%, ghi đè Lõi).
-  2. Nếu không có $\to$ Fallback về `~/.gemini/config/.ai/rules/<doc>.md` (hoặc `rules/AGENTS.md`).
+- Backend `agents-ai-local` (`core-resolver.js` & `on-demand-documents.js`) tự động phân giải tài liệu theo cơ chế **Mặc định Luôn Kèm Lõi + Cự Ly Ưu Tiên (`Auto Core-Extend`)**:
+  1. Nếu `<workspace>/.ai/rules/<doc>.md` tồn tại: mặc định **nạp cả 2 theo thứ tự `[Dự án ưu tiên trước] -> [Lõi sau]`** (`extends: auto:core`), giúp dự án con chỉ cần viết phần thêm mới hoặc ghi đè điều khoản khác biệt. Chỉ khi file dự án ghi tường minh `extends: none` hoặc `core: false` thì mới bỏ qua Lõi (riêng `model-router` và `AGENTS` luôn giữ 1 bản).
+  2. Nếu dự án chưa có file đó $\to$ Nạp nguyên bản Lõi từ `~/.gemini/config/.ai/rules/<doc>.md`.
 - Nhãn menu tài liệu trên Anti IDE Composer đã được tinh gọn phẳng hoàn toàn trong v0.7.16 (loại bỏ hậu tố `.md` như `AGENTS`, `SKILL`, `coding`, `design`, `experience`...). ID truyền trong payload giữ nguyên chuẩn định danh (`SAFE_DOCUMENT_ID = /^[a-z0-9][a-z0-9-]{0,63}$/`).
 
 ---
@@ -283,6 +283,7 @@ những gate phải giữ nguyên khi sửa mã. Session `READY` chưa thay th�
 - `context_coverage` chỉ chứng minh các file được nêu rõ/được công cụ yêu cầu đã được cấp nội dung, không chứng minh đã tìm đủ mọi dependency hay model chắc chắn suy luận đúng. Nội dung trùng khớp được tham chiếu tới bằng chứng đã gửi thay vì lặp lại. Muốn lấy kết quả lịch sử hãy dùng `get_delegate_job`; không gọi lại `delegate_ai` khi file trên đĩa đã đổi, vì payload mới sẽ bị chặn `TURN_PAYLOAD_CONFLICT`.
 - Native tuyệt đối không tự kết luận nguyên nhân lỗi hoặc đổ lỗi cho mạng/proxy/cookie/bên thứ ba khi chưa có bằng chứng trực tiếp từ log hoặc SQLite; xem chi tiết tại mục 5 "Phân Quyền Bộ Não — Chân Tay".
 - **Bất biến Git tuyệt đối**: Không có bất kỳ lệnh slash (`/goal`, `/boost`, `/teamwork`...) hay lời gọi router nào được phép chạy lệnh thay đổi Git (`git add`, `git commit`, `git push`, `git checkout`, `git reset`...). Quyền thực thi Git hoàn toàn thuộc về Người dùng.
+- **Bất biến Bảo mật Tệp Nhạy Cảm (`.env*` / Secrets)**: Cả Native Caller lẫn Model Router (`delegate_ai`, `files`, `read_files`, `prompt`) đều **NGHIÊM CẤM** truy cập, mở đọc trực tiếp hoặc đính kèm tệp nhạy cảm (`.env`, `.env.*`, `Docker/**/.env`, credentials, private keys). Khi tác vụ cần đối chiếu cấu hình, chỉ được truyền và đọc hiểu tên **`Key`** với toàn bộ **`Value` che thành `xxx`** (`KEY=xxx`), tuyệt đối không để giá trị thật đi qua ngữ cảnh AI hay payload Router.
 
 ### Thu Thập Ngữ Cảnh Bằng Máy & Nút Chọn Ngữ Cảnh 4 Cấp Cho Mwapi (v0.7.15+ / ADR-011)
 

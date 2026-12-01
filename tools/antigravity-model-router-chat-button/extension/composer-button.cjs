@@ -54,18 +54,33 @@ function installComposerButton(options, createComposerView) {
     return `Ngữ cảnh cho @model-router: ${name} (Mức 1-4)`;
   }
 
+  const view = createComposerView(options.cssText);
+  const title = 'Đính kèm tài liệu AI vào bản nháp (model-router, rules...)';
+
+  function updateButtonTooltip(btn, text) {
+    if (typeof view.setTooltip === 'function') view.setTooltip(btn, text);
+    else {
+      btn.title = text;
+      btn.setAttribute('data-tooltip', text);
+    }
+  }
+
+  function paintContextButtons(status = 'saved', enableButtons = false) {
+    const text = formatContextLabel(currentLevel);
+    const tooltip = formatContextTooltip(currentLevel, status);
+    for (const btn of contextButtons) {
+      if (enableButtons && btn.disabled !== false) btn.disabled = false;
+      const lbl = contextLabels.get(btn);
+      if (lbl && lbl.textContent !== text) lbl.textContent = text;
+      if (btn.getAttribute('data-status') !== status) btn.setAttribute('data-status', status);
+      updateButtonTooltip(btn, tooltip);
+    }
+  }
+
   function onContextLevelChange(level) {
     pendingLevel = level;
     currentLevel = level;
-    const text = formatContextLabel(level);
-    const tooltip = formatContextTooltip(level, 'saving');
-    for (const btn of contextButtons) {
-      const lbl = contextLabels.get(btn);
-      if (lbl && lbl.textContent !== text) lbl.textContent = text;
-      btn.title = tooltip;
-      btn.setAttribute('data-tooltip', tooltip);
-      btn.setAttribute('data-status', 'saving');
-    }
+    paintContextButtons('saving');
     clearTimeout(sliderTimer);
     const reqSeq = ++sliderSeq;
     sliderTimer = setTimeout(() => {
@@ -86,17 +101,7 @@ function installComposerButton(options, createComposerView) {
       if (!sent) {
         pendingLevel = confirmedLevel;
         currentLevel = confirmedLevel;
-        const text = formatContextLabel(currentLevel);
-        const tooltip = formatContextTooltip(currentLevel, 'error');
-        for (const btn of contextButtons) {
-          const lbl = contextLabels.get(btn);
-          if (lbl && lbl.textContent !== text) lbl.textContent = text;
-          if (btn.getAttribute('data-status') !== 'error') btn.setAttribute('data-status', 'error');
-          if (btn.title !== tooltip) {
-            btn.title = tooltip;
-            btn.setAttribute('data-tooltip', tooltip);
-          }
-        }
+        paintContextButtons('error');
         if (contextMenu && contextMenuCache) syncMenu(contextMenuCache, String(currentLevel));
       }
     }, 300);
@@ -104,8 +109,23 @@ function installComposerButton(options, createComposerView) {
   let selectedId = documentById.has(options.selectedId) && documentById.get(options.selectedId).selectable !== false
     ? options.selectedId : 'model-router';
   let expiresAt = Date.now() + 16000;
-  const view = createComposerView(options.cssText);
-  const title = 'Đính kèm tài liệu AI vào bản nháp (model-router, rules...)';
+  let listenersBound = false;
+  function syncGlobalListeners() {
+    const active = Boolean(menu || contextMenu);
+    if (active === listenersBound) return;
+    listenersBound = active;
+    if (active) {
+      document.addEventListener('pointerdown', outside, true);
+      document.addEventListener('scroll', onScroll, true);
+      globalThis.addEventListener('resize', closeOpenMenus);
+      globalThis.addEventListener('blur', closeOpenMenus);
+    } else {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('scroll', onScroll, true);
+      globalThis.removeEventListener('resize', closeOpenMenus);
+      globalThis.removeEventListener('blur', closeOpenMenus);
+    }
+  }
   function paint() {
     const text = documentById.get(selectedId)?.label || 'model-router';
     const busy = Boolean(pending);
@@ -136,6 +156,9 @@ function installComposerButton(options, createComposerView) {
     });
     rendered.selectedId = targetId;
   }
+  function focusInitialItem(rendered) {
+    (rendered.items.find(item => item.getAttribute('aria-checked') === 'true') || rendered.items[0])?.focus?.();
+  }
   function closeMenu() {
     view.hideTooltip?.();
     if (!menu && !opener && !submenu) return;
@@ -143,9 +166,7 @@ function installComposerButton(options, createComposerView) {
     menu?.remove();
     menu = undefined;
     opener = undefined;
-    document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('scroll', onScroll, true);
-    globalThis.removeEventListener('resize', closeMenu);
+    syncGlobalListeners();
     paint();
   }
   function closeContextMenu() {
@@ -154,10 +175,12 @@ function installComposerButton(options, createComposerView) {
     contextMenu?.remove();
     contextMenu = undefined;
     contextOpener = undefined;
-    document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('scroll', onScroll, true);
-    globalThis.removeEventListener('resize', closeContextMenu);
+    syncGlobalListeners();
     paint();
+  }
+  function closeOpenMenus() {
+    closeMenu();
+    closeContextMenu();
   }
   function chooseContext(levelId, event) {
     event.preventDefault();
@@ -178,8 +201,7 @@ function installComposerButton(options, createComposerView) {
     event.stopPropagation();
     if (!event.isTrusted || disposed || button.disabled) return;
     const wasOpen = contextOpener === button;
-    closeMenu();
-    closeContextMenu();
+    closeOpenMenus();
     if (wasOpen) return;
     contextOpener = button;
     if (contextMenuCache?.button !== button) {
@@ -194,12 +216,10 @@ function installComposerButton(options, createComposerView) {
     syncMenu(rendered, String(currentLevel));
     contextMenu = rendered.menu;
     document.body.appendChild(contextMenu);
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('scroll', onScroll, true);
-    globalThis.addEventListener('resize', closeContextMenu);
+    syncGlobalListeners();
     view.position(contextMenu, button);
     paint();
-    (rendered.items.find(item => item.getAttribute('aria-checked') === 'true') || rendered.items[0])?.focus?.();
+    focusInitialItem(rendered);
     if (!button.isConnected && contextMenu) closeContextMenu();
   }
   /** Submenus are portaled so the scrollable main menu cannot clip them. */
@@ -241,7 +261,7 @@ function installComposerButton(options, createComposerView) {
       view.positionSubmenu(submenu, item);
       item.setAttribute('aria-expanded', 'true');
     }
-    if (focus) submenu.querySelector('button')?.focus();
+    if (focus) (submenu.querySelector('button[aria-checked="true"]') || submenu.querySelector('button'))?.focus?.();
   }
   /**
    * Shared pointer/keyboard behavior for both menu levels.
@@ -309,10 +329,7 @@ function installComposerButton(options, createComposerView) {
       globalThis[options.binding](JSON.stringify({ owner: options.owner, requestId: pending, documentId }));
     } catch {
       pending = undefined;
-      for (const button of buttons) {
-        button.title = 'Mất kết nối với IDE — Hãy chờ kết nối lại';
-        button.setAttribute('data-tooltip', button.title);
-      }
+      for (const button of buttons) updateButtonTooltip(button, 'Mất kết nối với IDE — Hãy chờ kết nối lại');
       paint();
     }
   }
@@ -322,8 +339,7 @@ function installComposerButton(options, createComposerView) {
     event.stopPropagation();
     if (!event.isTrusted || pending || disposed) return;
     const wasOpen = opener === button;
-    closeMenu();
-    closeContextMenu();
+    closeOpenMenus();
     if (wasOpen) return;
     opener = button;
     if (mainCache?.button !== button) {
@@ -334,15 +350,12 @@ function installComposerButton(options, createComposerView) {
     const rendered = mainCache;
     syncMenu(rendered);
     menu = rendered.menu;
-    const { items } = rendered;
     const activeMenu = menu;
     document.body.appendChild(menu);
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('scroll', onScroll, true);
-    globalThis.addEventListener('resize', closeMenu);
+    syncGlobalListeners();
     view.position(menu, button);
     paint();
-    (items.find(item => item.getAttribute('aria-checked') === 'true') || items[0])?.focus?.();
+    focusInitialItem(rendered);
     // If React removed the initiating composer during mounting, do not leave a floating menu.
     if (!button.isConnected && menu === activeMenu) closeMenu();
   }
@@ -382,19 +395,7 @@ function installComposerButton(options, createComposerView) {
       toolbar.appendChild(button);
 
       const contextTitle = formatContextTooltip(currentLevel, options.contextAvailable === false ? 'error' : 'saved');
-      const { button: ctxButton, label: ctxLabel } = view.contextTrigger
-        ? view.contextTrigger(native, contextTitle)
-        : view.trigger(native, contextTitle);
-      if (typeof ctxButton.classList?.remove === 'function') {
-        ctxButton.classList.remove('agentsfullai-model-router-button');
-      } else if (ctxButton.className) {
-        ctxButton.className = ctxButton.className.split(' ').filter(c => c !== 'agentsfullai-model-router-button').join(' ');
-      }
-      if (typeof ctxButton.classList?.add === 'function') {
-        ctxButton.classList.add('agentsfullai-context-button');
-      } else if (!ctxButton.className?.includes('agentsfullai-context-button')) {
-        ctxButton.className = (ctxButton.className ? ctxButton.className + ' ' : '') + 'agentsfullai-context-button';
-      }
+      const { button: ctxButton, label: ctxLabel } = view.contextTrigger(native, contextTitle);
       contextLabels.set(ctxButton, ctxLabel);
       ctxButton.addEventListener('click', event => openContextMenu(ctxButton, event));
       ctxButton.addEventListener('keydown', event => {
@@ -403,8 +404,7 @@ function installComposerButton(options, createComposerView) {
       if (options.contextAvailable === false) {
         ctxButton.disabled = true;
         ctxButton.setAttribute('data-status', 'error');
-        ctxButton.title = formatContextTooltip(currentLevel, 'error');
-        ctxButton.setAttribute('data-tooltip', ctxButton.title);
+        updateButtonTooltip(ctxButton, formatContextTooltip(currentLevel, 'error'));
       }
       contextButtons.add(ctxButton);
       toolbar.appendChild(ctxButton);
@@ -448,12 +448,8 @@ function installComposerButton(options, createComposerView) {
     if (scanTimer !== undefined) cancelAnimationFrame(scanTimer);
     clearTimeout(leaseTimer);
     clearTimeout(sliderTimer);
-    closeMenu();
-    closeContextMenu();
-    document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('scroll', onScroll, true);
-    globalThis.removeEventListener('resize', closeMenu);
-    globalThis.removeEventListener('resize', closeContextMenu);
+    closeOpenMenus();
+    syncGlobalListeners();
     for (const button of buttons) button.remove();
     for (const ctxBtn of contextButtons) ctxBtn.remove();
     buttons.clear();
@@ -479,10 +475,9 @@ function installComposerButton(options, createComposerView) {
       const attached = receipt?.status === 'attached' && documentById.has(receipt.id) && documentById.get(receipt.id).selectable !== false;
       if (attached) selectedId = receipt.id;
       for (const button of buttons) {
-        button.title = attached
+        updateButtonTooltip(button, attached
           ? 'Đã đính kèm ' + receipt.label + ' — Bấm để chọn tài liệu khác'
-          : title;
-        button.setAttribute('data-tooltip', button.title);
+          : title);
       }
       paint();
     },
@@ -497,17 +492,7 @@ function installComposerButton(options, createComposerView) {
           pendingLevel = confirmedLevel;
           currentLevel = confirmedLevel;
           currentRevision = confirmedRevision;
-          const text = formatContextLabel(currentLevel);
-          const tooltip = formatContextTooltip(currentLevel, 'error');
-          for (const btn of contextButtons) {
-            const lbl = contextLabels.get(btn);
-            if (lbl && lbl.textContent !== text) lbl.textContent = text;
-            if (btn.getAttribute('data-status') !== 'error') btn.setAttribute('data-status', 'error');
-            if (btn.title !== tooltip) {
-              btn.title = tooltip;
-              btn.setAttribute('data-tooltip', tooltip);
-            }
-          }
+          paintContextButtons('error');
           if (contextMenu && contextMenuCache) syncMenu(contextMenuCache, String(currentLevel));
         }
         return;
@@ -522,25 +507,12 @@ function installComposerButton(options, createComposerView) {
         options.contextAvailable = true;
       }
 
-      if (isStale) {
-        return;
-      }
+      if (isStale) return;
 
       currentLevel = confirmedLevel;
       pendingLevel = confirmedLevel;
 
-      const text = formatContextLabel(currentLevel);
-      const tooltip = formatContextTooltip(currentLevel, status);
-      for (const btn of contextButtons) {
-        if (btn.disabled !== false) btn.disabled = false;
-        const lbl = contextLabels.get(btn);
-        if (lbl && lbl.textContent !== text) lbl.textContent = text;
-        if (btn.getAttribute('data-status') !== status) btn.setAttribute('data-status', status);
-        if (btn.title !== tooltip) {
-          btn.title = tooltip;
-          btn.setAttribute('data-tooltip', tooltip);
-        }
-      }
+      paintContextButtons(status, true);
       if (contextMenu && contextMenuCache) syncMenu(contextMenuCache, String(currentLevel));
     },
     dispose

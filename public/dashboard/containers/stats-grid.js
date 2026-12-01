@@ -43,16 +43,29 @@
 
     const valTotalTokens = getEl('val-total-tokens') || getEl('val-total-requests');
     const valTokensSummary = getEl('val-tokens-summary');
+    const valCacheSummary = getEl('val-cache-summary');
     const statReqsBadge = getEl('stat-reqs-badge');
 
-    const totalReqs = data.totalRequests ?? data.total_requests ?? 0;
-    const tokensIn = data.totalInputTokens ?? data.total_tokens_in ?? 0;
-    const tokensOut = data.totalOutputTokens ?? data.total_tokens_out ?? 0;
-    const totalTokens = data.total_tokens ?? (tokensIn + tokensOut);
+    const totalReqs = Number(data.totalRequests ?? data.total_requests ?? 0) || 0;
+    const tokensIn = Number(data.totalInputTokens ?? data.total_tokens_in ?? 0) || 0;
+    const tokensOut = Number(data.totalOutputTokens ?? data.total_tokens_out ?? 0) || 0;
+    const cacheRead = Number(data.totalCacheReadTokens ?? data.total_cache_read_tokens ?? 0) || 0;
+    const cacheWrite = Number(data.totalCacheWriteTokens ?? data.total_cache_write_tokens ?? 0) || 0;
+    const totalCache = Number(data.totalCacheTokens ?? data.total_cache_tokens ?? (cacheRead + cacheWrite)) || 0;
+    const totalTokens = Number(data.total_tokens ?? (tokensIn + tokensOut + totalCache)) || 0;
 
-    if (valTotalTokens) valTotalTokens.innerText = totalTokens.toLocaleString();
+    if (valTotalTokens) {
+      valTotalTokens.innerText = totalTokens.toLocaleString();
+      valTotalTokens.title = `Tổng thực xử lý: ${totalTokens.toLocaleString()} (In: ${tokensIn.toLocaleString()} • Out: ${tokensOut.toLocaleString()} • Cache: ${totalCache.toLocaleString()})`;
+    }
     if (statReqsBadge) statReqsBadge.innerText = `${totalReqs.toLocaleString()} reqs`;
-    if (valTokensSummary) valTokensSummary.innerText = `${tokensIn.toLocaleString()} in / ${tokensOut.toLocaleString()} out`;
+    if (valTokensSummary) {
+      valTokensSummary.innerText = `${tokensIn.toLocaleString()} in / ${tokensOut.toLocaleString()} out`;
+    }
+    if (valCacheSummary) {
+      valCacheSummary.innerText = `Cache: ${cacheRead.toLocaleString()} đọc / ${cacheWrite.toLocaleString()} ghi`;
+      valCacheSummary.title = `Tổng Cache: ${totalCache.toLocaleString()} tokens (Đọc: ${cacheRead.toLocaleString()} • Ghi: ${cacheWrite.toLocaleString()})`;
+    }
   }
 
   function renderBrainList(conversations) {

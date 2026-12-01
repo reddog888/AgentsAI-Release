@@ -3,10 +3,8 @@ const { randomUUID } = require('node:crypto');
 const { listTargets, connect } = require('../cdp-client.cjs');
 const { DOCUMENTS, createInstructionController } = require('../instruction-controller.cjs');
 const { isIdeTarget, chatWorkspace, belongsTo, matchesWorkspace } = require('./ide-target.cjs');
-const { installComposerButton } = require('../composer-button.cjs');
-const { createComposerView } = require('../ui/composer-view.cjs');
 const { createDraftSpacing } = require('../draft-spacing.cjs');
-const { cssText } = require('./renderer-payload.cjs');
+const { createRendererExpression } = require('./renderer-payload.cjs');
 const { syncSettingsAccount, disposeSettingsInjector } = require('./settings-injector.cjs');
 
 const KEY = '__agentsfullaiComposerButton';
@@ -120,6 +118,12 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     return null;
   }
 
+  async function evalIfLive(current, expression) {
+    if (stopped || entry !== current || current.client.closed) return;
+    try { return await evaluate(current.client, expression); }
+    catch { /* Ignore transient disconnect while renderer closes or reloads. */ }
+  }
+
   /** Inject button and CSS into the matching chat iframe. */
   async function inject(current) {
     if (stopped || !vscode.workspace.isTrusted || !matchesWorkspace(vscode, current.workspace)) {
@@ -127,17 +131,16 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     }
     const setting = await readContextSetting(current);
     current.contextConfirmed = Boolean(setting);
-    const contextLevel = setting?.level;
-    const contextRevision = setting?.revision;
-
-    const options = { owner: current.owner, binding: BINDING, documents, selectedId, cssText, contextLevel, contextRevision, contextAvailable: Boolean(setting) };
-    const expression = `(() => {
-      if (globalThis.__APP_CONFIG__?.productName !== 'antigravity' ||
-          (${chatWorkspace.toString()})({type:'iframe',url:location.href}) !== ${JSON.stringify(current.workspace)}) return {installed:false,reason:'project-mismatch'};
-      const rendererWindowId = globalThis.vscodeWindowId;
-      if (!Number.isSafeInteger(rendererWindowId) || rendererWindowId <= 0) return {installed:false,reason:'missing-renderer-id'};
-      return (${installComposerButton.toString()})({...${JSON.stringify(options)},windowId:rendererWindowId},(${createComposerView.toString()}));
-    })()`;
+    const expression = createRendererExpression({
+      owner: current.owner,
+      binding: BINDING,
+      documents,
+      selectedId,
+      workspace: current.workspace,
+      contextLevel: setting?.level,
+      contextRevision: setting?.revision,
+      contextAvailable: Boolean(setting)
+    });
     const result = await evaluate(current.client, expression);
     if (!result?.installed) throw new Error('Composer button not installed in Anti IDE chat iframe.');
     current.ready = true;
@@ -203,17 +206,17 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
         });
         if (res.status === 200) {
           output.info(`Updated context discovery level: ${level} (rev ${res.data.revision}) for ${wsPath}`);
-          await evaluate(current.client, `globalThis.${KEY}?.updateSlider(${level}, ${res.data.revision}, 'saved', ${seq})`);
+          await evalIfLive(current, `globalThis.${KEY}?.updateSlider(${level}, ${res.data.revision}, 'saved', ${seq})`);
         } else if (res.status === 409) {
           output.warn(`Conflict updating context discovery level: current is ${res.data.current_level} (rev ${res.data.current_revision})`);
-          await evaluate(current.client, `globalThis.${KEY}?.updateSlider(${res.data.current_level}, ${res.data.current_revision}, 'conflict', ${seq})`);
+          await evalIfLive(current, `globalThis.${KEY}?.updateSlider(${res.data.current_level}, ${res.data.current_revision}, 'conflict', ${seq})`);
         } else {
           output.warn(`HTTP error updating context discovery settings: ${res.status}`);
-          await evaluate(current.client, `globalThis.${KEY}?.updateSlider(null, null, 'error', ${seq})`);
+          await evalIfLive(current, `globalThis.${KEY}?.updateSlider(null, null, 'error', ${seq})`);
         }
       } catch (err) {
         output.warn(`Failed to update context discovery settings: ${err.message}`);
-        await evaluate(current.client, `globalThis.${KEY}?.updateSlider(null, null, 'error', ${seq})`);
+        await evalIfLive(current, `globalThis.${KEY}?.updateSlider(null, null, 'error', ${seq})`);
       }
       return;
     }
@@ -271,6 +274,7 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
       }
     }
     if (!rootId) throw new Error(`Chưa tìm thấy cửa sổ Anti IDE ${windowId} trên cổng local ${port}.`);
+    if (stopped) throw new Error('IDE session stopped.');
 
     const parents = new Map(), candidates = [];
     function collect(tree) {
@@ -406,6 +410,8 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     normalizeSpacing,
     async reconnect() {
       clearTimeout(timer);
+      await refreshTask?.catch(() => {});
+      if (stopped) return state || 'IDE session stopped.';
       const previous = entry; entry = undefined;
       await release(previous);
       schedule();

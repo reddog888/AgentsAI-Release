@@ -79,12 +79,12 @@
   /compact
   ```
 
-### ⚙️ Combo 6: Chuyển đổi Quy tắc Markdown sang Harness CPU Checker (Theo ADR-012)
-- **Kết hợp**: `/goal` + `/boost` + `@[plans/adr-012-harness-subagent-rule-division.md]` + `@[File_quy_tắc_cần_chuyển]`
-- **Tác dụng**: Tự hành xuyên suốt (`/goal`) và tư duy sâu (`/boost`) để thi hành **Quy trình 6 bước chuẩn hóa của ADR-012**: Trích xuất từ điển cơ học $\rightarrow$ Cài đặt Checker Local (Babel AST) $\rightarrow$ Viết bộ Unit Test fixture độc lập $\rightarrow$ Đăng ký `isCheckerAvailable` $\rightarrow$ Đưa vào chốt chặn Gate của Task Checkpoint $\rightarrow$ Rút gọn tệp Markdown xuống 1–2 dòng tóm tắt. Giúp tiết kiệm hàng nghìn Token và bảo đảm kiểm tra tất định 100% không bỏ sót.
-- **Prompt mẫu**:
+### ⚙️ Combo 6: Chuẩn Hóa Tài Liệu AI & Harness (Theo Luật 3 Đích Đến + ADR-012)
+- **Kết hợp**: `/goal` + `/boost` + `@[~/.gemini/config/.ai/ai-and-harness-setup-guide.md]` + `@[File_quy_tắc_cần_chuyển]`
+- **Tác dụng**: Tự hành (`/goal`) + tư duy sâu (`/boost`) thực hiện đúng **Bước 0: Phân định 3 Đích Đến** (Lõi phổ quát `ai-core`/Harness Core $\leftrightarrow$ Kho gốc `main-setup` dùng chung cho cả dòng stack $\leftrightarrow$ Dự án con thêm/bớt riêng, giữ **Mặc định luôn kèm Lõi**), áp dụng nhất quán ở **mọi workspace ngoài** chứ không chỉ `AgentsFullAI`.
+- **Prompt mẫu (Copy dùng ở mọi dự án)**:
   ```text
-  /goal /boost Dựa theo [adr-012-harness-subagent-rule-division.md](file;file:///d%3A/Quan_ly_server_android/AgentsFullAI/plans/adr-012-harness-subagent-rule-division.md) , hãy bắt đầu triển khai quy tắc thứ tự 5 nhóm className trong .ai/rules/design.md của dự án ToolAutoUpContent sang Checker CPU Local.
+  /goal /boost Hãy đọc C:\Users\<user>\.gemini\config\.ai\ai-and-harness-setup-guide.md và thực hiện đúng Luật 3 Đích Đến (Lõi / main-setup dùng chung dòng stack / dự án con) trước khi tạo hoặc chuyển đổi quy tắc .ai/rules/ thành Harness check; giữ mặc định luôn kết hợp Lõi và không sửa chéo repo không liên quan.
   ```
 
 ---

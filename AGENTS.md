@@ -36,6 +36,8 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 | `agents-ai-local/src/server.js` | Entry point máy chủ Fastify (Port 8787), đăng ký routes, plugins và lifecycle |
 | `agents-ai-local/src/mcp/server.js` | MCP Server `agents-ai-local` cung cấp công cụ điều phối AI (`delegate_ai`, `preflight_check`...) |
 | `agents-ai-local/src/db/client.js` | Quản lý kết nối SQLite `DatabaseSync`, WAL mode và schema migrations |
+| `agents-ai-local/src/config/gateway-registry.js` | Single Source of Truth cho 5 API Gateway, `headersMs` và ma trận Prompt Cache `5m`/`1h` |
+| `agents-ai-local/src/quota/ide-host-discovery.js` | Triple-Guard phát hiện host IDE & CSRF token v2.8+ (CLI, C# PEB `AgyEnv`, Daemon Hub) |
 | `agents-ai-local/src/pool/account-manager.js` | Quản lý vòng đời tài khoản, cooldown, token rolling window và logic Sticky ghim |
 | `agents-ai-local/src/guard/preflight.js` | Kiểm tra tiền trạm siêu tốc (<5ms) trạng thái server, tài khoản ghim và quota an toàn |
 | `agents-ai-local/src/providers/` | Client giao tiếp đa AI: OpenAI Web/API, Claude Web/API, Gemini Web |
@@ -141,13 +143,13 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 | Đóng gói Bản Release | `npm run build` (`node agents-ai-local/scripts/build.mjs`) | Tự động chẩn đoán, bundle Node SEA, đóng gói VSIX và xuất ra `Desktop/AgentsAI-Release` |
 | Kiểm tra & Build kết hợp | `npm run build:check` | Chạy `doctor` trước khi thực thi `build` |
 | Chẩn đoán Sức Khỏe Hệ Thống | `npm run doctor` (`node scripts/diagnose.mjs`) | Kiểm tra WAL, Account ghim, Probe, Lease, Linter (<500ms) |
-| Chạy Test Suite Tổng thể | `npm run test:all` (`node scripts/run-tests.mjs`) | Thư mục: `agents-ai-local/` hoặc root (5/5 script tích hợp + 857/857 `node --test` PASS, kiểm chứng 2026-11-25) |
+| Chạy Test Suite Tổng thể | `npm run test:all` (`node scripts/run-tests.mjs`) | Thư mục: `agents-ai-local/` hoặc root (các script tích hợp + 890/890 `node --test` PASS, kiểm chứng 2026-12-01) |
 | Test Tách Miền (Nhanh & Cô Lập) | `npm run test:brain` / `test:router` / `test:xpiki` / `test:model` / `test:harness` / `test:gemini` / `test:codex` | Dùng `run-tests.mjs --group=...` (hỗ trợ gộp `--group=a,b`) cô lập DB test tạm, không chạm `bridge.db` thật |
 | Test Chuyển đổi DB Active Instance | `node src/test/active-instance-switching.test.mjs` | Thư mục: `agents-ai-local/` (4/4 tests PASS) |
 | Test Model Catalog & Revision | `node src/test/user-model-catalog.test.mjs` | Thư mục: `agents-ai-local/` (13/13 tests PASS) |
 | Test Hardening 6 Điểm Model | `node src/test/model-hardening-6points.test.mjs` | Thư mục: `agents-ai-local/` (15/15 tests PASS) |
 | Kiểm tra Extension Chat Button | `node tools/antigravity-model-router-chat-button/checks/context-slider.cjs` | Thư mục root (5/5 checks PASS trong thư mục checks/) |
-| Vá Change Account IDE (v2.8+) | `npm run patch:ide` (`node scripts/patch-agy-change-account.mjs`) | Tự động phân giải identifier, vá `package.json` và `extension.js` khi IDE cập nhật |
+| Vá Change Account IDE (v2.8+ / v2.9.0+) | `npm run patch:ide` (`node scripts/patch-agy-change-account.mjs`) | Tự động phân giải động `vscodeVar`/identifier, chịu lệch xuống dòng và vá `package.json` + `extension.js` khi IDE cập nhật |
 | Test Đổi Tài Khoản Consensus | `node src/test/change-account-consensus.test.mjs` | Bộ test xác thực an toàn path traversal, stale LS promotion guard 15s và CDP disposeEpoch |
 | Test Gateway Billing & Parity | `node src/test/gateway-billing.test.mjs` | Thư mục: `agents-ai-local/` (33/33 tests PASS) |
 | Test API Gateway Info Modal | `node src/test/api-info-modal.test.mjs` | Thư mục: `agents-ai-local/` (40/40 tests PASS) |
@@ -171,12 +173,14 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 
 ## Tài liệu chuyên sâu
 
+- [Hướng dẫn Chuẩn Tạo Tài liệu AI & Harness cho Mọi Dự án](docs/ai-and-harness-setup-guide.md) — Luật 3 Đích Đến (Lõi / `main-setup` / Dự án con) và cơ chế Mặc định Luôn Có Lõi (Thêm/Bớt).
 - [ADR-012: Phân Định Ranh Giới 3 Trụ Cột Harness — SubAgent — Tài Liệu AI & Chuyển Đổi Quy Tắc Voxen](plans/adr-012-harness-subagent-rule-division.md)
 - [Cẩm Nang Lệnh Slash (/goal, /boost, /teamwork...)](docs/slash-commands-guide.md) — tra cứu nhanh 3 nhóm lệnh slash và các combo thực chiến trong Antigravity IDE.
 - [ADR-011: Thu Thập Ngữ Cảnh Bằng Máy & Thanh Mức Quét 4 Cấp Cho Mwapi](plans/adr-011-mwapi-context-discovery.md)
 - [Kế hoạch Thu Thập Ngữ Cảnh Bằng Máy Cho Mwapi](plans/plan-mwapi-context-discovery.md)
 - [Hợp đồng bảo trì Xpiki Claude API Agentic](agents-ai-local/docs/xpiki-session-maintenance.md) — đọc trước khi sửa session, cache, tool/coverage hoặc timeout/lease của Xpiki.
 - [Hợp đồng bảo trì Gemini IDE Live Quota](agents-ai-local/docs/gemini-ide-quota-maintenance.md) — đọc trước khi sửa quota IDE, OAuth quota, formatter hoặc nhãn Live; không phục hồi Snapshot thành Live.
+- [Nhật ký Nâng cấp v0.7.21 (25/11/2026 – 01/12/2026 – Đang phát triển)](changelog/CHANGELOG_v0.7.21.md)
 - [Nhật ký Nâng cấp v0.7.20 (14/11/2026 – 25/11/2026)](changelog/CHANGELOG_v0.7.20.md)
 - [Nhật ký Nâng cấp v0.7.19 (11/11/2026)](changelog/CHANGELOG_v0.7.19.md)
 - [Nhật ký Nâng cấp v0.7.18 (09/11/2026)](changelog/CHANGELOG_v0.7.18.md)

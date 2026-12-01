@@ -10,15 +10,17 @@
   const envSignatures = new WeakMap();
   const metaSignatures = new WeakMap();
 
-  function fmtQuotaCell(win) {
-    if (!win || win.is_snapshot === true) {
-      return '<span class="text-muted">N/A</span>';
-    }
+  function hasQuotaMetric(win) {
+    if (!win || win.is_snapshot === true) return false;
     const rawPct = win.remaining_percentage ?? win.percentage;
-    if (rawPct === null || rawPct === undefined || rawPct === '' || !Number.isFinite(Number(rawPct))) {
+    return rawPct !== null && rawPct !== undefined && rawPct !== '' && Number.isFinite(Number(rawPct));
+  }
+
+  function fmtQuotaCell(win) {
+    if (!hasQuotaMetric(win)) {
       return '<span class="text-muted">N/A</span>';
     }
-    const pct = Math.min(100, Math.max(0, Number(rawPct)));
+    const pct = Math.min(100, Math.max(0, Number(win.remaining_percentage ?? win.percentage)));
     const cls = pct <= 10 ? 'quota-low' : pct <= 40 ? 'quota-mid' : 'quota-ok';
     const reset = win.reset_text && win.reset_text !== 'N/A' ? ` • ${escapeHtml(win.reset_text)}` : '';
     return `<span class="mono ${cls}">${pct}%${reset}</span>`;
@@ -92,8 +94,8 @@
       quota.source, quota.freshness, quota.refresh_error, quota.email, quota.name, quota.plan_name, quota.tier,
       quota.rolling_5h?.remaining_percentage ?? quota.rolling_5h?.percentage, quota.rolling_5h?.reset_text, quota.rolling_5h?.is_snapshot,
       quota.rolling_week?.remaining_percentage ?? quota.rolling_week?.percentage, quota.rolling_week?.reset_text, quota.rolling_week?.is_snapshot,
-      quota.claude_gpt?.five_hour?.remaining_percentage ?? quota.claude_gpt?.five_hour?.percentage, quota.claude_gpt?.five_hour?.reset_text,
-      quota.claude_gpt?.weekly?.remaining_percentage ?? quota.claude_gpt?.weekly?.percentage, quota.claude_gpt?.weekly?.reset_text,
+      quota.claude_gpt?.five_hour?.remaining_percentage ?? quota.claude_gpt?.five_hour?.percentage, quota.claude_gpt?.five_hour?.reset_text, quota.claude_gpt?.five_hour?.is_snapshot,
+      quota.claude_gpt?.weekly?.remaining_percentage ?? quota.claude_gpt?.weekly?.percentage, quota.claude_gpt?.weekly?.reset_text, quota.claude_gpt?.weekly?.is_snapshot,
       /* [LOCKED: Argon đã gộp vào hạn mức chính]
       quota.gemini_argon?.five_hour?.remaining_percentage ?? quota.gemini_argon?.five_hour?.percentage, quota.gemini_argon?.five_hour?.is_snapshot,
       quota.gemini_argon?.weekly?.remaining_percentage ?? quota.gemini_argon?.weekly?.percentage, quota.gemini_argon?.weekly?.reset_text,
@@ -186,10 +188,10 @@
             <span class="brain-k">Gemini (5h / Tuần)</span>
             <span class="brain-v">${fmtQuotaCell(quota.rolling_5h)} / ${fmtQuotaCell(quota.rolling_week)}</span>
           </div>
-          <div class="brain-kv">
+          ${(hasQuotaMetric(quota.claude_gpt?.five_hour) || hasQuotaMetric(quota.claude_gpt?.weekly)) ? `<div class="brain-kv">
             <span class="brain-k">Claude/GPT (5h / Tuần)</span>
             <span class="brain-v">${fmtQuotaCell(quota.claude_gpt?.five_hour)} / ${fmtQuotaCell(quota.claude_gpt?.weekly)}</span>
-          </div>
+          </div>` : ''}
           <!-- [LOCKED: Argon đã gộp vào hạn mức Gemini Models trong Anti IDE v2.8.0]
           <div class="brain-kv">
             <span class="brain-k">Gemini 4 Argon</span>

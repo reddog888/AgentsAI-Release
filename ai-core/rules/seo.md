@@ -13,8 +13,7 @@ nội bộ phải public hoặc việc `noindex` tự tạo ra một cơ chế b
 - Metadata, canonical, Open Graph, structured data, alt text và URL phải lấy
   từ dữ liệu thật của project. Không chép placeholder, URL, ngày tháng hay
   schema ví dụ vào production.
-- Chọn SSR/static/metadata theo stack project đã xác minh. Không áp API của
-  Next.js phiên bản khác chỉ vì tài liệu ở project khác nói vậy.
+- Chọn cơ chế render (SSR/static/client) và API metadata đúng theo stack/phiên bản đang dùng của project; không sao chép cấu hình từ framework hoặc phiên bản khác.
 - Bảo vệ CLS qua kích thước/ratio media rõ ràng khi phù hợp. Kiểm chứng asset
   tồn tại trước khi đưa vào metadata hoặc JSON-LD.
 - Xác nhận route public/protected/error bằng code hiện có; không dùng SEO để
@@ -24,9 +23,13 @@ nội bộ phải public hoặc việc `noindex` tự tạo ra một cơ chế b
 
 - Public: xác minh canonical tuyệt đối, locale/hreflang nếu thực dùng, OG và
   structured data đúng loại nội dung; BlogPosting không thay VideoObject.
-- Protected: auth là hàng rào truy cập; noindex chỉ là chỉ thị crawler.
+- Protected / Internal (admin, dashboard, trang quản trị/thống kê nội bộ, `/auth/*`):
+  auth là hàng rào truy cập; `noindex` chỉ là chỉ thị crawler. **Không nhồi nhét**
+  SEO boilerplate công khai (JSON-LD Schema, `<h1>` ẩn nhồi từ khóa, FAQ/OG
+  marketing thừa) vào các màn hình quản trị/nội bộ; chỉ giữ HTML gọn gàng,
+  UX rõ ràng và semantic cơ bản hợp lệ.
 - Error/404: giữ đúng HTTP status và chính sách index, không che lỗi bằng 200
-  chỉ để vượt một bài kiểm tra hoặc tận dụng ISR.
+  chỉ để vượt kiểm tra hoặc tận dụng cơ chế cache.
 - Kiểm tra nested interactive, điều hướng không href, tên control rỗng,
   phần tử khối trong p, con trực tiếp của list và DOM id trùng. Checker hiện
   chưa bao phủ trọn bộ; cần render/accessibility test cho DOM thực tế.

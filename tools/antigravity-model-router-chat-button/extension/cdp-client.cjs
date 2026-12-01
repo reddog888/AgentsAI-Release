@@ -64,7 +64,7 @@ function connect(url, port, WebSocketClass = globalThis.WebSocket) {
     let counter = 0;
     let opened = false;
     let closed = false;
-    const openTimer = setTimeout(() => { reject(new Error('CDP connection timed out.')); socket.close(); }, 2000);
+    const openTimer = setTimeout(() => { fail(new Error('CDP connection timed out.')); socket.close(); }, 2000);
     openTimer.unref?.();
     const fail = error => {
       clearTimeout(openTimer);

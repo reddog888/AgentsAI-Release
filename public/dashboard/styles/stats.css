@@ -39,6 +39,12 @@
   color: var(--text-muted);
 }
 
+.stat-sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
 /* Badges */
 .badge {
   font-size: 0.62rem;

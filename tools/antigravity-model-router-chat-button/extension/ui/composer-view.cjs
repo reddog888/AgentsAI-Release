@@ -66,6 +66,8 @@ function createComposerView(cssText) {
     if (!wrap) return;
 
     tooltipSpan.textContent = text;
+    wrap.style.left = '0px';
+    wrap.style.top = '0px';
     wrap.style.display = 'block';
 
     const bRect = target.getBoundingClientRect();
@@ -75,6 +77,19 @@ function createComposerView(cssText) {
     const top = Math.round(fitsAbove ? bRect.top - tRect.height - 6 : bRect.bottom + 6);
     wrap.style.left = left + 'px';
     wrap.style.top = top + 'px';
+  }
+
+  function setTooltip(target, text) {
+    if (!target) return;
+    target.setAttribute('data-tooltip', text);
+    if (target.getAttribute('data-tooltip-open') === '1') {
+      if (tooltipWrap?.style.display === 'block' && tooltipSpan) {
+        if (text) tooltipSpan.textContent = text;
+        else hideTooltip();
+      }
+      return;
+    }
+    if (target.title !== text) target.title = text;
   }
 
   /**
@@ -100,6 +115,7 @@ function createComposerView(cssText) {
       if (button.getAttribute('aria-expanded') === 'true') return;
       const text = button.getAttribute('data-tooltip') || button.title;
       if (text) {
+        button.setAttribute('data-tooltip-open', '1');
         if (typeof button.removeAttribute === 'function') button.removeAttribute('title');
         else button.title = '';
         showTooltip(button, text);
@@ -107,6 +123,7 @@ function createComposerView(cssText) {
     }
 
     function onLeave() {
+      button.removeAttribute?.('data-tooltip-open');
       hideTooltip();
       const text = button.getAttribute('data-tooltip');
       if (text) button.title = text;
@@ -116,11 +133,7 @@ function createComposerView(cssText) {
     button.addEventListener('mouseleave', onLeave);
     button.addEventListener('focus', onEnter);
     button.addEventListener('blur', onLeave);
-    button.addEventListener('click', () => {
-      hideTooltip();
-      const text = button.getAttribute('data-tooltip');
-      if (text) button.title = text;
-    });
+    button.addEventListener('click', onLeave);
 
     const label = doc.createElement('span');
     label.className = 'min-w-0 select-none overflow-hidden text-ellipsis whitespace-nowrap text-xs text-secondary-foreground' + (fontMono ? ' font-mono' : '');
@@ -142,28 +155,53 @@ function createComposerView(cssText) {
   function contextTrigger(native, title) {
     return createTrigger(native, title, 'agentsfullai-context-button', 'Select Context (@model-router)', true);
   }
-  function createCheckIcon() {
+  function createSvgIcon(width, height, viewBox, d, className, attrs = {}) {
     const doc = globalThis.document;
+    const ns = 'http://www.w3.org/2000/svg';
     const svg = typeof doc.createElementNS === 'function'
-      ? doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      ? doc.createElementNS(ns, 'svg')
       : doc.createElement('svg');
-    svg.setAttribute('width', '14');
-    svg.setAttribute('height', '14');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    svg.setAttribute('viewBox', viewBox);
+    svg.setAttribute('fill', attrs.fill || 'currentColor');
     svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('class', 'agentsfullai-menu-check');
-    svg.className = 'agentsfullai-menu-check';
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key !== 'fill') svg.setAttribute(key, value);
+    }
+    if (className) {
+      svg.setAttribute('class', className);
+      svg.className = className;
+    }
     const path = typeof doc.createElementNS === 'function'
-      ? doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+      ? doc.createElementNS(ns, 'path')
       : doc.createElement('path');
-    path.setAttribute('d', 'M20 6 9 17l-5-5');
+    path.setAttribute('d', d);
     svg.appendChild(path);
     return svg;
+  }
+
+  function createCheckIcon() {
+    return createSvgIcon(14, 14, '0 0 24 24', 'M20 6 9 17l-5-5', 'agentsfullai-menu-check', {
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '2',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    });
+  }
+
+  function createSubmenuArrow() {
+    const arrow = globalThis.document.createElement('span');
+    arrow.className = 'agentsfullai-submenu-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.appendChild(createSvgIcon(
+      14,
+      14,
+      '0 -960 960 960',
+      'M517.85-480l-184-184L376-706.15L602.15-480L376-253.85L333.85-296l184-184Z'
+    ));
+    return arrow;
   }
 
   /**
@@ -193,11 +231,11 @@ function createComposerView(cssText) {
       const item = doc.createElement('button');
       item.type = 'button';
       // Selection is styled by aria-checked in CSS, including cached menu reuse.
-      item.className = 'w-full px-2 py-1 text-left text-[13px] outline-none select-none flex items-center gap-1.5 rounded-md cursor-pointer text-secondary-foreground hover:text-foreground focus:text-foreground';
+      item.className = 'w-full px-2 py-1 text-left text-[13px] outline-none select-none flex items-center justify-between gap-1.5 rounded-md cursor-pointer text-secondary-foreground hover:text-foreground focus:text-foreground';
       item.setAttribute('role', entry.selectable === false ? 'menuitem' : 'menuitemradio');
       if (entry.title) item.title = entry.title;
       const label = doc.createElement('span');
-      label.className = 'truncate text-xs text-left';
+      label.className = 'min-w-0 flex-1 truncate text-xs text-left';
       label.textContent = entry.label;
       item.append(label);
       if (entry.selectable !== false) {
@@ -205,11 +243,7 @@ function createComposerView(cssText) {
         item.append(createCheckIcon());
       }
       if (entry.children?.length) {
-        const arrow = doc.createElement('span');
-        arrow.className = 'agentsfullai-submenu-arrow';
-        arrow.textContent = '›';
-        arrow.setAttribute('aria-hidden', 'true');
-        item.append(arrow);
+        item.append(createSubmenuArrow());
         item.setAttribute('aria-haspopup', 'menu');
         item.setAttribute('aria-expanded', 'false');
         branches.set(item, entry.children);
@@ -270,6 +304,6 @@ function createComposerView(cssText) {
     menu.setAttribute('data-placement', placeRight ? 'right' : 'left');
   }
 
-  return { style, trigger, contextTrigger, menu: createMenu, position, positionSubmenu, hideTooltip };
+  return { style, trigger, contextTrigger, menu: createMenu, position, positionSubmenu, hideTooltip, setTooltip };
 }
 module.exports = { createComposerView };

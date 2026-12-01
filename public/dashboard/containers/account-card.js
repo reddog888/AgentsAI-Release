@@ -474,10 +474,10 @@
 
     if (isIdeMode && acc.ide_quota?.claude_gpt) {
       const cGpt = acc.ide_quota.claude_gpt;
-        const c5hPct = Number.isFinite(cGpt.five_hour?.percentage) ? Math.min(100, Math.max(0, cGpt.five_hour.percentage)) : null;
-        const cWeekPct = Number.isFinite(cGpt.weekly?.percentage) ? Math.min(100, Math.max(0, cGpt.weekly.percentage)) : null;
+        const c5hPct = cGpt.five_hour?.is_snapshot !== true && Number.isFinite(cGpt.five_hour?.percentage) ? Math.min(100, Math.max(0, cGpt.five_hour.percentage)) : null;
+        const cWeekPct = cGpt.weekly?.is_snapshot !== true && Number.isFinite(cGpt.weekly?.percentage) ? Math.min(100, Math.max(0, cGpt.weekly.percentage)) : null;
         const showC5h = c5hPct !== null;
-        const showCWeek = cWeekPct !== null || !showC5h;
+        const showCWeek = cWeekPct !== null;
 
         if (showC5h) {
           const c5hDisplay = `${c5hPct}%`;
@@ -504,10 +504,10 @@
         }
 
         if (showCWeek) {
-          const cWeekDisplay = cWeekPct === null ? 'N/A' : `${cWeekPct}%`;
+          const cWeekDisplay = `${cWeekPct}%`;
           const cWeekReset = quotaResetTitle(cGpt.weekly);
           const tierCWeek = window.getTierClass ? window.getTierClass({ pct: cWeekPct, isIdeMode: true, status: 'active', tier: 'pro' }) : { tier: 'is-safe' };
-          const offsetWeek = (CIRCUMFERENCE * (1 - (cWeekPct ?? 0) / 100)).toFixed(2);
+          const offsetWeek = (CIRCUMFERENCE * (1 - cWeekPct / 100)).toFixed(2);
           const ringWeekReset = escapeHtml(cWeekReset);
           const ringWeekTitle = `Claude & GPT (Tuần): ${cWeekDisplay} (${ringWeekReset})`;
 

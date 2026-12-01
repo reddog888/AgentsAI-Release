@@ -1,7 +1,7 @@
 {
     "version": "1.0.0",
     "name": "ai-core",
-    "description": "Kho tài liệu lõi dùng chung On-Demand cho các dự án",
+    "description": "Kho tài liệu lõi phổ quát (stack-agnostic) dùng chung On-Demand cho mọi dự án",
     "documents": [
         {
             "id": "general",
@@ -14,6 +14,30 @@
                 "**/*"
             ],
             "description": "Nguyên tắc vận hành, bằng chứng thực nghiệm, cự ly ưu tiên và triệt tiêu mâu thuẫn (Conflict Shadowing)."
+        },
+        {
+            "id": "ai-standards",
+            "project": ".ai/rules/ai-standards.md",
+            "name": "Chuẩn mực tư duy AI & Chống Overengineering — On-Demand Core",
+            "category": "core",
+            "source": "rules/ai-standards.md",
+            "core": ".ai/rules/ai-standards.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Kỷ luật tư duy kỹ thuật SLS/PHN, tái sử dụng mã có sẵn, KISS/YAGNI và chống overengineering (stack-agnostic)."
+        },
+        {
+            "id": "peak-verification",
+            "project": ".ai/rules/peak-verification.md",
+            "name": "Thẩm định khép kín & Ngưỡng 99% — On-Demand Core",
+            "category": "core",
+            "source": "rules/peak-verification.md",
+            "core": ".ai/rules/peak-verification.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Vòng lặp tự hiệu chỉnh khép kín, ngưỡng hoàn thiện >= 99% (9.9/10) và đối chiếu công cụ kiểm chứng của dự án."
         },
         {
             "id": "coding",
@@ -44,10 +68,16 @@
             "project": ".ai/rules/experience.md",
             "name": "Kinh nghiệm tích lũy — On-Demand Core",
             "category": "experience",
-            "dependencies": ["general", "coding", "design"],
+            "dependencies": [
+                "general",
+                "coding",
+                "design"
+            ],
             "source": "rules/experience.md",
             "core": ".ai/rules/experience.md",
-            "scope": ["**/*"],
+            "scope": [
+                "**/*"
+            ],
             "description": "Lớp bài học thực tế bổ sung cho general/coding/design; không tự nạp khi chưa được gọi."
         },
         {
@@ -57,7 +87,11 @@
             "category": "web",
             "source": "rules/seo.md",
             "core": ".ai/rules/seo.md",
-            "scope": ["web/**", "app/**", "pages/**"],
+            "scope": [
+                "web/**",
+                "app/**",
+                "pages/**"
+            ],
             "description": "Checklist SEO, semantics và metadata cho trang công khai; không áp lên màn hình nội bộ nếu không được chọn."
         },
         {
@@ -67,7 +101,11 @@
             "category": "operations",
             "source": "rules/docker.md",
             "core": ".ai/rules/docker.md",
-            "scope": ["Dockerfile", "docker-compose*.yml", "compose*.yml"],
+            "scope": [
+                "Dockerfile",
+                "docker-compose*.yml",
+                "compose*.yml"
+            ],
             "description": "Ranh giới build/runtime và vận hành container; thao tác restart hay deploy luôn cần xác nhận riêng."
         },
         {
@@ -77,7 +115,9 @@
             "category": "recovery",
             "source": "skills/recover-chat-history.md",
             "core": ".ai/skills/recover-chat-history.md",
-            "scope": ["**/*"],
+            "scope": [
+                "**/*"
+            ],
             "description": "Quy trình điều tra và khôi phục lịch sử theo ID, bảo toàn dữ liệu và không tạo prompt mới."
         }
     ]

@@ -53,6 +53,10 @@ button.agentsfullai-context-button[data-status="error"] { color: var(--destructi
   animation: none;
 }
 .agentsfullai-instruction-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
   box-sizing: border-box;
   min-height: 28px;
   padding: 4px 8px;
@@ -67,22 +71,35 @@ button.agentsfullai-context-button[data-status="error"] { color: var(--destructi
   transition: none;
   animation: none;
 }
-.agentsfullai-instruction-menu button > span:first-child { font-size: inherit; line-height: inherit; }
+.agentsfullai-instruction-menu button > span:first-child {
+  flex: 1 1 0%;
+  min-width: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
 .agentsfullai-instruction-menu button[aria-checked="true"] {
   color: var(--foreground, var(--color-foreground, #bfbfbf));
-  background: var(--secondary, var(--color-secondary, #2d2e2f));
-}
-.agentsfullai-instruction-menu button:focus {
-  color: var(--foreground, var(--color-foreground, #bfbfbf));
-  background: var(--secondary, var(--color-secondary, #2d2e2f));
 }
 .agentsfullai-instruction-menu button:hover {
   color: var(--foreground, var(--color-foreground, #bfbfbf));
   background: var(--secondary, var(--color-secondary, #2d2e2f));
 }
-.agentsfullai-submenu-arrow { margin-left: auto; padding-left: 8px; flex-shrink: 0; }
+.agentsfullai-instruction-menu button:is(:focus-visible, [aria-expanded="true"]) {
+  color: var(--foreground, var(--color-foreground, #bfbfbf));
+  background: var(--secondary, var(--color-secondary, #2d2e2f));
+}
+.agentsfullai-submenu-arrow {
+  margin-left: auto;
+  padding-left: 4px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  opacity: .5;
+}
 .agentsfullai-menu-check {
   margin-left: auto;
+  padding-left: 4px;
+  box-sizing: content-box;
   flex-shrink: 0;
   width: 14px;
   height: 14px;
@@ -90,5 +107,14 @@ button.agentsfullai-context-button[data-status="error"] { color: var(--destructi
   display: none;
 }
 .agentsfullai-instruction-menu button[aria-checked="true"] .agentsfullai-menu-check {
+  display: inline-flex;
+}
+.agentsfullai-instruction-menu button[aria-checked="true"][aria-haspopup="menu"] .agentsfullai-submenu-arrow {
+  display: none;
+}
+.agentsfullai-instruction-menu button[aria-checked="true"][aria-haspopup="menu"]:is(:hover, :focus-visible, [aria-expanded="true"]) .agentsfullai-menu-check {
+  display: none;
+}
+.agentsfullai-instruction-menu button[aria-checked="true"][aria-haspopup="menu"]:is(:hover, :focus-visible, [aria-expanded="true"]) .agentsfullai-submenu-arrow {
   display: inline-flex;
 }

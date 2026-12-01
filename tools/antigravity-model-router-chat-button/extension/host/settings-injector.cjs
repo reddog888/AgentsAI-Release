@@ -53,15 +53,18 @@ const SETTINGS_INJECT_SNIPPET = `(() => {
 
   if (!window.__agyAccountObserver) {
     let timer = 0;
-    window.__agyAccountObserver = new MutationObserver(() => {
-      if (document.getElementById('agy-change-account-row')) return;
-      if (timer) return;
-      timer = setTimeout(() => {
-        timer = 0;
-        ensureChangeAccountRow();
-      }, 150);
-    });
-    window.__agyAccountObserver.observe(document.body, { childList: true, subtree: true });
+    const target = document.body || document.documentElement;
+    if (target) {
+      window.__agyAccountObserver = new MutationObserver(() => {
+        if (document.getElementById('agy-change-account-row')) return;
+        if (timer) return;
+        timer = setTimeout(() => {
+          timer = 0;
+          ensureChangeAccountRow();
+        }, 150);
+      });
+      window.__agyAccountObserver.observe(target, { childList: true, subtree: true });
+    }
   }
   return true;
 })()`;
@@ -154,8 +157,13 @@ async function syncSettingsAccount(port = 9337, vscodeApi = null) {
             if (entry.disposed) return;
             if (event.method === 'Runtime.bindingCalled' && event.params?.name === '__agyChangeAccountClick') {
               lastScanTime = 0;
-              if (vscodeApi && vscodeApi.commands) {
-                vscodeApi.commands.executeCommand('antigravity.changeAccount').catch(() => { });
+              // With multiple IDE windows connected to settings-standalone, only the focused host opens the picker.
+              if (vscodeApi?.commands && vscodeApi?.window?.state?.focused !== false) {
+                vscodeApi.commands.executeCommand('antigravity.changeAccount').catch((err) => {
+                  vscodeApi.window?.showWarningMessage?.(
+                    `Không mở được Change Account (${err?.message || 'IDE vừa cập nhật'}). Hãy chạy "npm run patch:ide" rồi Reload Window.`
+                  );
+                });
               }
             } else if (event.method === 'Runtime.executionContextCreated') {
               // Re-inject immediately after hub restart navigates/reloads settings-standalone iframe
