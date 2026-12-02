@@ -43,8 +43,9 @@ Tài liệu này định nghĩa các nguyên tắc cốt lõi về tư duy, tác
    - Giữ nguyên các comment, docstrings và chú thích hiện có trong mã nguồn nếu chúng không thuộc phạm vi thay đổi trực tiếp.
 3. **Tái sử dụng mã nguồn có sẵn**:
    - Trước khi viết mới một hàm, lớp hoặc tiện ích, luôn kiểm tra xem dự án đã có sẵn tiện ích tương đương chưa để tái sử dụng, tránh phân mảnh mã nguồn.
-4. **Kiểm chứng bằng chính công cụ của dự án**:
-   - Mọi thay đổi mã nguồn phải được kiểm chứng bằng chính bộ test suite và lệnh kiểm tra cú pháp của dự án trước khi kết thúc tác vụ. Nếu dự án chưa có test suite cho phần đó, phải nêu rõ ràng trong báo cáo.
+4. **Kiểm chứng bằng chính công cụ của dự án (Không tự chạy Production Build nặng)**:
+   - Mọi thay đổi mã nguồn phải được kiểm chứng bằng chính Harness (`run_project_checks`), bộ check script (`npm run lint`, `check:*`, `harness:*`), syntax/typecheck và test suite phù hợp của dự án trước khi kết thúc tác vụ. Nếu dự án chưa có test suite cho phần đó, phải nêu rõ ràng trong báo cáo.
+   - **TUYỆT ĐỐI KHÔNG tự chạy các lệnh full production build nặng** (như `npm run build`, `next build`, Docker build) trong nghiệm thu thông thường để tránh mất nhiều thời gian hoặc làm gián đoạn dev server, trừ khi người dùng yêu cầu tường minh; dùng Harness + checker/test của dự án là đủ.
    - Khi dự án kích hoạt thêm bộ kiểm tra chuyên sâu (ngoài `syntax`/`lint`), kết quả PASS của `syntax` đơn thuần không đủ thay thế; nghiệm thu chỉ hoàn tất khi giải pháp pass đủ checker bắt buộc và đạt ngưỡng chất lượng thực tế **>= 99% (`9.9/10`)**.
 5. **Kích hoạt trọn bộ tiêu chuẩn ngay từ đầu & Kiểm tra chéo cụm liên quan:**
    - Khi người dùng yêu cầu chuẩn `.ai` hoặc thực hiện tác vụ hoàn thiện mã/UI, tự động áp dụng đồng bộ các nguyên lý cốt lõi (`general`, `ai-standards`, `peak-verification`, `coding`, `design` và bài học thực chiến `experience` phù hợp ngữ cảnh) ngay từ lượt đầu tiên; chỉ bỏ qua phần SEO công khai trên các tuyến nội bộ/quản trị (nhưng vẫn giữ W3C Accessibility).

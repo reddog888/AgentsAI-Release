@@ -1,7 +1,8 @@
-# 🚀 Nhật Ký Nâng Cấp v0.7.21 (25/11/2026 – 01/12/2026 – Đang phát triển)
+# 🚀 Nhật Ký Nâng Cấp v0.7.21 (25/11/2026 – 01/12/2026 – Đã Chốt)
 
-> **Trạng thái**: 🚧 Đang phát triển (Active Development — Khởi tạo từ nền tảng `v0.7.20` commit `40c0478`)  
-> **Thời gian bắt đầu**: 25/11/2026 (cập nhật 01/12/2026)  
+> **Trạng thái**: ✅ Đã Chốt (Finalized — Khởi tạo từ nền tảng `v0.7.20` commit `40c0478`)  
+> **Thời gian thực hiện**: 25/11/2026 – 01/12/2026  
+> **Phiên bản tiếp theo**: [v0.7.22](./CHANGELOG_v0.7.22.md)  
 > **Phiên bản trước (Đã chốt & Push Git)**: [v0.7.20](./CHANGELOG_v0.7.20.md) (`40c0478`)  
 
 ---
@@ -15,7 +16,12 @@
    - Cập nhật `scripts/patch-agy-change-account.mjs` (`npm run patch:ide`) tương thích **Antigravity IDE `v2.9.0+`** (nhận diện động biến VS Code API `vscodeVar` và chịu lệch xuống dòng ở Status Menu), đồng thời bổ sung cảnh báo rõ ràng trong `settings-injector.cjs` khi IDE vừa nâng cấp làm mất patch.
 3. **Chuẩn Hóa Tài Liệu AI & Harness Mặc Định Kèm Lõi (`Auto Core-Extend` & Luật 3 Đích Đến)**:
    - Chuyển `core-resolver.js` sang mặc định luôn ghép `[Dự án trước] -> [Lõi sau]` (Opt-Out qua `extends: none`/`core: false`), đồng bộ `runProjectChecks` + `HarnessRouter.completeTask` đọc `checks`/`required_checks`/`disabled_rules` trong `.agentsfullai/project.json`, và ban hành [Cẩm nang Chuẩn hóa Tài liệu AI & Harness](../docs/ai-and-harness-setup-guide.md) kèm đồng bộ tự động `syncAiCore()`.
-4. **Chuẩn Hóa Nhãn Phát Hành & Đồng Bộ Tài Liệu AI Sang `v0.7.21`**:
+4. **Tối Ưu Quota Gemini IDE, Khôi Phục Anti Thường (`v2.35.2+`) & Thống Kê Tokens/Cache**:
+   - Ẩn hoàn toàn phần GPT/Claude ở chế độ Gemini IDE trên Web Local khi tài khoản không có số đo hợp lệ hoặc là snapshot (`account-card.js`, `brain-env.js`).
+   - Khôi phục đọc Quota Live từ **Antigravity App ("Anti thường" `v2.35.2+`)** dùng cổng động (`--https_server_port 0`) qua PEB `EnvCsrfToken` và `daemon/hub_<httpPort>.json`, vẫn giữ nghiêm thứ tự ưu tiên **Anti IDE $\rightarrow$ GG Anti VS Code $\rightarrow$ Anti thường**.
+   - Bổ sung hiển thị **Cache (`đọc / ghi`)** trên thẻ `Tokens Xử Lý` (`stats-grid.html`, `stats-grid.js`) và tính chính xác tổng Tokens không cộng trùng OpenAI `cached_tokens` (`UsageLogger.getSummary()`).
+   - Tinh gọn hệ thống nút khởi chạy trong repo: loại bỏ 6 file trùng/hardcode ở `agents-ai-local/`, chỉ giữ bộ script động chuẩn tại gốc repo (`Start.vbs`, `Stop.vbs`, `start.sh`, `stop.sh`).
+5. **Chuẩn Hóa Nhãn Phát Hành & Đồng Bộ Tài Liệu AI Sang `v0.7.21`**:
    - Cập nhật nhãn nhận diện trên Web Local Dashboard: `v0.7.21 • Enterprise Core` và query cache-busting `index.css?v=0.7.21` ([index.html](../agents-ai-local/public/dashboard/index.html)).
    - Giữ nguyên toàn vẹn hồ sơ phát hành đã push lên Git của [v0.7.20](./CHANGELOG_v0.7.20.md) (`40c0478`).
    - Đồng bộ [HUONG_DAN_SU_DUNG.md](../HUONG_DAN_SU_DUNG.md), [README.md](../README.md), [AGENTS.md](../AGENTS.md) và [changelog/README.md](./README.md) cho chu kỳ `v0.7.21`.
@@ -75,6 +81,16 @@
 - **`agents-ai-local/src/test/change-account-consensus.test.mjs`**:
   - Bổ sung bài test fixture cô lập kiểm chứng `patchAgyIde()` hoạt động idempotent trên cả hai cấu trúc minify `v2.8` (`n`) và `v2.9+` (`l`).
 
+### F. Quota Gemini IDE (`Anti Thường` & Ẩn 3P Rỗng), Thống Kê Tokens/Cache & Tinh Gọn Script Khởi Chạy
+- **`agents-ai-local/public/dashboard/containers/account-card.js` & `containers/brain-env.js`**:
+  - Bỏ fallback ép vòng `N/A Tuần` (`showCWeek = cWeekPct !== null`) và lọc `is_snapshot !== true` để ẩn hoàn toàn nhóm GPT/Claude khi tài khoản Gemini IDE không có dữ liệu đo hợp lệ; đồng bộ logic `hasQuotaMetric()` cho ô `IDE Live Quota` trong Brain cockpit.
+- **`agents-ai-local/src/quota/ide-host-discovery.js` & `docs/ide-quota-hosts.md`**:
+  - Mở rộng đọc PEB `EnvCsrfToken` cho `language_server.exe` và bổ sung `createDaemonHubLookup()` quét `~/.gemini/antigravity/daemon/hub_<httpPort>.json` khớp `pid` cho **Antigravity App (`app` v2.35.2+)** dùng cổng động `--https_server_port 0`, giữ nguyên ưu tiên `antigravity_ide` $\rightarrow$ `vscode_extension` $\rightarrow$ `app` và giữ `httpPort` đồng nhất với `protocol: 'https:'`.
+- **`agents-ai-local/src/pool/usage-logger.js`, `public/dashboard/components/stats-grid.html`, `containers/stats-grid.js`, `styles/stats.css`**:
+  - Mở rộng `UsageLogger.getSummary()` cộng `cache_read_tokens` + `cache_write_tokens` (tách riêng `cached_tokens` đã nằm trong `prompt_tokens` của OpenAI bằng `MAX(0, input_tokens - cache_read_tokens)` để không cộng trùng) và hiển thị `Cache: X đọc / Y ghi` ngay dưới `in / out` trên thẻ **Tokens Xử Lý**.
+- **Tinh gọn Launcher Repo**:
+  - Gỡ 6 file trùng lặp/cứng đường dẫn trong `agents-ai-local/` (`start.vbs`, `stop.vbs`, `restart.vbs`, 3 shortcut `.lnk`), giữ bộ script động chuẩn duy nhất ở gốc repo (`Start.vbs`, `Stop.vbs`, `start.sh`, `stop.sh`).
+
 ---
 
 ## 3. Bằng Chứng Kiểm Thử (Verified 25/11/2026 – 01/12/2026)
@@ -87,9 +103,9 @@
   - `npm run patch:ide` chạy 2 lần liên tiếp (idempotent) trên `Antigravity IDE v2.9.0` — **PASS** (`Server Manager: Gd.AntigravityServerManager`, `Status Container: Zq`, `Settings Opener: Yq`, `VSCode API Var: l`).
   - Đối soát toàn bộ API nội bộ trong `v2.9.0` (`AntigravityServerManager`, `antigravityUnifiedStateSync`, `uss-userStatus`/`uss-oauth`, `AUTH_SYNC_SECRET_KEY`, `app_storage.json`, Credential `'gemini:antigravity'`) — **100% tương thích**.
   - Live `npm --prefix agents-ai-local run check:quota` và `GET /api/dashboard/ide-quota`: đọc thành công `source: 'live_language_server'` (`ide_host: 'antigravity_ide'`, `Google AI Pro`); `GET /api/ide/vault-accounts?stored_only=1` trả đủ `6` tài khoản; CDP Chat iframe xác nhận `__agentsfullaiComposerButton` (`installed: true`).
-- **Toàn bộ Test Suite (`npm run test:all`) — 01/12/2026**: **Các script tích hợp PASS + `890/890` `node --test` PASS** (`0 fail`, `0 skipped`, bao gồm bài test mới cho `patchAgyIde` `v2.8` & `v2.9+`).
-- **Build & Chẩn đoán (`npm run build:check`) — 26/11/2026**:
-  - **EXIT 0** (`diagnose.mjs`: **5 PASS, 2 WARN, 0 FAIL**; đóng gói `AgentsAI-Server.exe`, `agentsfullai-model-router-anti-ide-0.3.1.vsix` `326.6 KB`, `agentsfullai-model-router-vscode-0.1.0.vsix` `330.2 KB`, tự động đồng bộ extension cục bộ Anti IDE & VSCode khớp SHA-256 và xuất bản ra `C:\Users\vminh\OneDrive\Desktop\AgentsAI-Release`).
+- **Toàn bộ Test Suite (`npm run test:all`) — 01/12/2026**: **Các script tích hợp PASS + `895/895` `node --test` PASS** (`0 fail`, `0 skipped`, bao gồm ca test mới cho `patchAgyIde` `v2.8`/`v2.9+`, ẩn GPT/Claude khi thiếu trên Gemini IDE, Anti App `v2.35.2+` qua TLS loopback và `UsageLogger.getSummary()` không cộng trùng OpenAI cache).
+- **Build & Chẩn đoán (`npm run build` / `npm run build:check`) — 01/12/2026**:
+  - **EXIT 0** (`diagnose.mjs`: **6 PASS, 2 WARN (chưa kiểm chứng), 0 FAIL**; đóng gói `AgentsAI-Server.exe`, `agentsfullai-model-router-anti-ide-0.3.1.vsix`, `agentsfullai-model-router-vscode-0.1.0.vsix`, đồng bộ extension cục bộ và xuất bản ra `C:\Users\vminh\OneDrive\Desktop\AgentsAI-Release`).
 - **Kiểm chứng Live trên `C:\Users\vminh\OneDrive\Desktop\AgentsAI-Release\AgentsAI-Server.exe` — 25/11/2026**:
   - HTTP `200 OK` toàn bộ tuyến chính (`/health` `mode: "build"`, `/dashboard`, `/pricing`, `/reddog`, `/api/accounts`, `/api/models`, `/api/dashboard/stats`, `/api/dashboard/ide-quota` `live_language_server`, `/api/dashboard/brain/environment`, `/api/ide/vault-accounts`, `/api/context-discovery/settings`, `/api/accounts/api-yetoken/request-logs`).
   - MCP `--mcp` (`AgentsAI-Server.exe` & `server.cjs`) trả đủ **15 tools** JSON-RPC sạch; MCP của IDE tự động chuyển DB sang `AgentsAI-Release/data/bridge.db` qua `agents-ai-active-instance.json`.

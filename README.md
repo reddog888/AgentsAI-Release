@@ -40,7 +40,10 @@ npm run doctor
 # 5. Vá nút Change Account cho Antigravity IDE v2.8+ / v2.9.0+ (chạy 1 lần sau khi cập nhật IDE)
 npm run patch:ide
 
-# 6. Chạy toàn bộ Test Suite (tất cả script tích hợp + 890/890 node --test PASS)
+# 6. Cài Hook Phanh Khẩn Cấp & Plugin có Logo AgentsFullAI Local cho Anti IDE
+node agents-ai-local/scripts/install-native-emergency-halt.mjs
+
+# 7. Chạy toàn bộ Test Suite (tất cả script tích hợp + 903/903 node --test PASS)
 npm test
 ```
 
@@ -50,8 +53,8 @@ npm test
 
 - **Local Gateway (`agents-ai-local/`)**: Máy chủ Fastify (Port 8787) tích hợp SQLite WAL nội bộ (`node:sqlite`), quản lý tài khoản, đo hạn mức Quota và cung cấp MCP Stdio Server cho mọi AI Agent.
 - **In-Tab Chrome Bridge (`chrome-extension/`)**: Tiện ích mở rộng Manifest V3 tự động đồng bộ Quota và thực thi tác vụ In-Tab vào ChatGPT, Claude, Gemini.
-- **Web Cockpit Dashboard (`public/dashboard/`)**: Giao diện phẳng tối giản (Flat Minimalist Tri-Layer, `v0.7.21 • Enterprise Core`), 0ms giật lag, quản lý tài khoản ghim duy nhất (Global Single Sticky), API Gateway Info Modal ("Show List Req"), Prompt Cache 5m/1h và thanh trượt Reasoning Effort 1..6 ticks.
-- **Antigravity IDE Extension (`tools/antigravity-model-router-chat-button/`)**: Tiện ích bổ sung Nút chọn Mức Ngữ Cảnh 4 cấp (`Low`, `Medium`, `High`, `Max`), Nút Tài Liệu AI trên thanh Composer và Runtime CDP Injector cho **Change Account** trong Settings IDE.
+- **Web Cockpit Dashboard (`public/dashboard/`)**: Giao diện phẳng tối giản (Flat Minimalist Tri-Layer, `v0.7.22 • Enterprise Core`), 0ms giật lag, thống kê **Tokens Xử Lý + Cache (`đọc / ghi`)**, quản lý tài khoản ghim duy nhất (Global Single Sticky), API Gateway Info Modal ("Show List Req"), Prompt Cache 5m/1h và thanh trượt Reasoning Effort 1..6 ticks.
+- **Antigravity IDE Extension (`tools/antigravity-model-router-chat-button/`) & Plugin (`plugins/agentsfullai-local/`)**: Tiện ích bổ sung Nút chọn Mức Ngữ Cảnh 4 cấp (`Low`, `Medium`, `High`, `Max`), Nút Tài Liệu AI trên thanh Composer, Runtime CDP Injector cho **Change Account** trong Settings IDE, Hook Phanh Khẩn Cấp báo lý do tức thì và Plugin có Logo chính thức trong Customizations.
 - **VSCode / Cursor Extension (`tools/vscode-model-router/`)**: Tiện ích tích hợp Model Router cho VSCode và Cursor.
 - **OpenAI Codex CLI Integration (`tools/codex-model-router/`)**: Bộ tích hợp tự động cho Codex Desktop / CLI.
 - **Bộ Luật JIT Knowledge (`ai-core/` & `.ai/`)**: Kiến trúc tri thức nạp theo yêu cầu (On-Demand), không làm tràn context của AI.

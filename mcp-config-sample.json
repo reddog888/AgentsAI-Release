@@ -23,6 +23,7 @@
     "claudeDesktopWindows": "%APPDATA%\\Claude\\claude_desktop_config.json",
     "claudeDesktopMacOs": "~/Library/Application Support/Claude/claude_desktop_config.json",
     "cursor": "Settings > Features > MCP Servers",
-    "codex": "Chạy: node tools/codex-model-router/install.mjs để tự động cấu hình ~/.codex/config.toml"
+    "codex": "Chạy: node tools/codex-model-router/install.mjs để tự động cấu hình ~/.codex/config.toml",
+    "safetyHookAndPlugin": "Chạy: node scripts/install-native-emergency-halt.mjs để cài Hook Phanh Khẩn Cấp + Plugin/Logo AgentsFullAI Local cho Anti IDE"
   }
 }

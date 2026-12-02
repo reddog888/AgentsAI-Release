@@ -74,8 +74,8 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
 
 1. **Tự động kích hoạt theo cấu hình dự án**:
    - Khi gọi `run_project_checks({ workspace_id, task_id, fencing_token, files })` mà bỏ trống `checks`, Harness Lõi tự động:
-     1. Giữ nền an toàn phổ quát `['syntax', 'security']` (tự động bật thêm `'backend'` trên dự án Node.js BE Express/Fastify/Koa/Hono/Mongoose và `'eslint'` nếu dự án có cài ESLint).
-     2. Đọc `.agentsfullai/project.json` (tìm theo thứ tự `.agentsfullai/project.json` $\rightarrow$ `.ai/project.json` $\rightarrow$ `project.json`) để tự động gộp thêm các nhóm trong `checks` và `required_checks` (`semantics`, `style`, `seo`, `conventions`, `backend`...), khớp 100% với chốt chặn `complete_hybrid_task`.
+     1. Giữ nền an toàn phổ quát `['syntax', 'security']` (tự động bật thêm `'backend'` trên dự án Node.js BE Express/Fastify/Koa/Hono/Mongoose, `'docker'` khi tệp mục tiêu là `Dockerfile*`/`.dockerignore`/`docker-compose*.yml`, và `'eslint'` nếu dự án có cài ESLint).
+     2. Đọc `.agentsfullai/project.json` (tìm theo thứ tự `.agentsfullai/project.json` $\rightarrow$ `.ai/project.json` $\rightarrow$ `project.json`) để tự động gộp thêm các nhóm trong `checks` và `required_checks` (`semantics`, `style`, `seo`, `conventions`, `backend`, `docker`...), khớp 100% với chốt chặn `complete_hybrid_task`.
 2. **Bớt vài rule ở Lõi bằng `disabled_rules`**:
    - Nếu dự án muốn dùng một nhóm Lõi (ví dụ `style` hoặc `semantics`) nhưng muốn bỏ qua vài rule cụ thể không hợp với kiến trúc của mình, khai báo `"disabled_rules"` trong `.agentsfullai/project.json` (hỗ trợ cả wildcard như `"bootstrap/*"`).
    - **Bất biến an toàn**: Tuyệt đối không cho phép tắt các rule thuộc `syntax/*`, `security/*`, `io/*`, `checks/*` và `backend/catch-only-error-handler`.
@@ -120,4 +120,4 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
    - **`browser` / `/teamwork`:** Dùng cho kiểm thử giao diện trực tiếp trên Chrome hoặc kiểm toán đa vòng đối kháng cho hạng mục lớn.
 2. **Kỷ luật Bắt buộc với Mọi Subagent & Executor**:
    - **Không đọc `.env*`, không tự chạy `git`**: Khi kiểm tra Docker/môi trường chỉ đọc tệp mẫu hoặc bộ lọc `KEY=xxx`, giữ nguyên comment nghiệp vụ, code khóa (`// 🔥 Đã đạt đỉnh...`), và cặp log `// console.log('check: ...')` / `// console.log('check re render')`.
-   - **Chốt chặn Harness trước khi kết thúc**: Sau mọi lượt sửa mã (dù do AI chính hay Subagent thực hiện), **bắt buộc** chạy `run_project_checks` (bỏ trống `checks` để tự ghép từ `.agentsfullai/project.json`) **và** các script kiểm tra riêng của dự án (`npm run harness:*` / `check:*`) cho tới khi 0 lỗi thật.
+   - **Chốt chặn Harness trước khi kết thúc**: Sau mọi lượt sửa mã (dù do AI chính hay Subagent thực hiện), **bắt buộc** chạy `run_project_checks` (bỏ trống `checks` để tự ghép từ `.agentsfullai/project.json`) **và** các script kiểm tra riêng của dự án (`npm run lint` / `harness:*` / `check:*`) cho tới khi 0 lỗi thật; **không** tự kích hoạt full production build nặng (`npm run build`, `next build`) trừ khi người dùng yêu cầu rõ.

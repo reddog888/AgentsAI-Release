@@ -1,0 +1,11 @@
+{
+  "name": "agentsfullai-local",
+  "displayName": "AgentsFullAI Local",
+  "description": "Model Router orchestration, shared safety rules, and local bridge skill for OpenAI, Claude, and Gemini.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "@model-router analyze this issue and propose a root-cause fix",
+    "@model-router plan a step-by-step refactor before editing",
+    "@model-router review the current diff for regressions"
+  ]
+}

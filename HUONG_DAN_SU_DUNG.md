@@ -28,6 +28,7 @@ Khi tiếp nhận yêu cầu từ người dùng, AI hỗ trợ vui lòng làm t
    - Nạp thư mục `chrome-extension/` vào Chrome/Brave/Edge qua `chrome://extensions/` (Developer Mode -> Load Unpacked).
    - Cài đặt extension `.vsix` tương ứng trong thư mục `extensions/` hoặc `tools/` vào IDE của người dùng (trên Windows Antigravity IDE v2.8+, chạy thêm `npm run patch:ide` để bật nút **Change Account** trong Settings).
    - Thêm cấu hình MCP từ file `mcp-config-sample.json` vào file cấu hình của IDE (MCP tự động nối đúng DB của Build hoặc Dev nhờ Active Instance Auto-Switching).
+   - Chạy `node scripts/install-native-emergency-halt.mjs` (khi ở `AgentsAI-Release`) hoặc `node agents-ai-local/scripts/install-native-emergency-halt.mjs` (khi ở repo nguồn) để cài **Hook Phanh Khẩn Cấp** (tự động báo rõ lý do khi dừng, chống AI bịa đặt) và **Plugin + Logo `agentsfullai-local`** vào `~/.gemini/config/`. Khi khởi động Server (`Start.vbs` / `npm start`), hệ thống cũng tự đồng bộ `.ai/`, `ai-core/` (bộ tài liệu để máy mới tự tạo quy tắc AI/Harness riêng) và Plugin/Logo về `~/.gemini/config/`.
 5. **Bảo toàn bất biến**: Tuyệt đối không can thiệp auto-rotate tài khoản, bảo toàn nguyên tắc **Global Single Sticky** và 12 Bất biến hệ thống trong `AGENTS.md`.
 
 ---
@@ -100,6 +101,11 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
     node scripts/patch-agy-change-account.mjs
     ```
     *(Hoặc `npm run patch:ide` khi ở thư mục gốc mã nguồn).*
+  - Để cài **Hook Phanh Khẩn Cấp** (báo đúng lý do ngay khi Router dừng) kèm **Plugin có Logo `agentsfullai-local`** cho Antigravity IDE trên máy mới:
+    ```bash
+    node scripts/install-native-emergency-halt.mjs
+    ```
+    *(Hoặc `node agents-ai-local/scripts/install-native-emergency-halt.mjs` khi ở repo mã nguồn).*
 
 ### 2. VSCode / Cursor IDE Extension:
 - Mở VSCode / Cursor -> Extensions (`Ctrl + Shift + X` / `Cmd + Shift + X`).
@@ -161,7 +167,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 ---
 
-## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.21)
+## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.22)
 
 - Địa chỉ truy cập: `http://127.0.0.1:8787/dashboard`
 - **Ghim Tài Khoản Duy Nhất (Global Single Sticky)**: Bấm vào thẻ tài khoản bất kỳ để đưa vào trạng thái "Đang dùng". Hệ thống duy nhất 1 tài khoản hoạt động toàn cục, loại trừ hoàn toàn rủi ro auto-rotation ngầm làm rò rỉ token.
@@ -170,7 +176,8 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
   - `Chat mới`: Đặt lại phiên làm việc sạch sẽ, bắt đầu ngữ cảnh mới mà không bị dính lịch sử cũ.
   - `Show List Req` (API Gateway Modal): Xem thống kê chi phí, token nạp/còn lại và nhật ký request trực tiếp cho YeToken, LinksAPI, Mwapi, Xpiki, Boxying, UU API; hỗ trợ hiển thị chuẩn xác **Prompt Cache 5m** (`📝 X`) và **1h** (`📝 Y 1h`).
   - `Sửa` / `Xóa`: Chỉnh sửa tên, model, token limit, API Key hoặc gỡ tài khoản khỏi hệ thống.
-- **Đổi Tài Khoản IDE Native & Token Vault**: Theo dõi Quota Google AI Pro/Ultra (5h/tuần) và chuyển đổi tài khoản Native kèm cửa sổ bảo vệ 15s chống lây nhiễm Quota.
+- **Thống Kê Tokens Xử Lý & Cache**: Hiển thị tổng lượng token xử lý (`in + out + cache đọc + cache ghi`, tách riêng `cached_tokens` của OpenAI không cộng trùng) cùng dòng `Cache: X đọc / Y ghi`.
+- **Đổi Tài Khoản IDE Native & Token Vault**: Theo dõi Quota Google (ưu tiên **Anti IDE $\rightarrow$ GG Anti VS Code $\rightarrow$ Anti thường**, tự đọc song song mọi cửa sổ Anti IDE cùng email để lấy mốc mới nhất, tự ẩn GPT/Claude khi tài khoản không có dữ liệu) và chuyển đổi tài khoản Native kèm cửa sổ bảo vệ 15s chống lây nhiễm Quota.
 - **Thanh trượt Mức Suy Luận (Reasoning Effort 1..6)**: Chọn độ sâu phân tích thuật toán từ 1 đến 6 mốc ticks phẳng tối giản.
 
 ---

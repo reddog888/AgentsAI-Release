@@ -37,7 +37,7 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 | `agents-ai-local/src/mcp/server.js` | MCP Server `agents-ai-local` cung cấp công cụ điều phối AI (`delegate_ai`, `preflight_check`...) |
 | `agents-ai-local/src/db/client.js` | Quản lý kết nối SQLite `DatabaseSync`, WAL mode và schema migrations |
 | `agents-ai-local/src/config/gateway-registry.js` | Single Source of Truth cho 5 API Gateway, `headersMs` và ma trận Prompt Cache `5m`/`1h` |
-| `agents-ai-local/src/quota/ide-host-discovery.js` | Triple-Guard phát hiện host IDE & CSRF token v2.8+ (CLI, C# PEB `AgyEnv`, Daemon Hub) |
+| `agents-ai-local/src/quota/ide-host-discovery.js` | Triple-Guard phát hiện host IDE/App & CSRF token v2.8+/v2.35.2+ (CLI, C# PEB `AgyEnv`, Daemon Hub theo PID) |
 | `agents-ai-local/src/pool/account-manager.js` | Quản lý vòng đời tài khoản, cooldown, token rolling window và logic Sticky ghim |
 | `agents-ai-local/src/guard/preflight.js` | Kiểm tra tiền trạm siêu tốc (<5ms) trạng thái server, tài khoản ghim và quota an toàn |
 | `agents-ai-local/src/providers/` | Client giao tiếp đa AI: OpenAI Web/API, Claude Web/API, Gemini Web |
@@ -143,7 +143,7 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 | Đóng gói Bản Release | `npm run build` (`node agents-ai-local/scripts/build.mjs`) | Tự động chẩn đoán, bundle Node SEA, đóng gói VSIX và xuất ra `Desktop/AgentsAI-Release` |
 | Kiểm tra & Build kết hợp | `npm run build:check` | Chạy `doctor` trước khi thực thi `build` |
 | Chẩn đoán Sức Khỏe Hệ Thống | `npm run doctor` (`node scripts/diagnose.mjs`) | Kiểm tra WAL, Account ghim, Probe, Lease, Linter (<500ms) |
-| Chạy Test Suite Tổng thể | `npm run test:all` (`node scripts/run-tests.mjs`) | Thư mục: `agents-ai-local/` hoặc root (các script tích hợp + 890/890 `node --test` PASS, kiểm chứng 2026-12-01) |
+| Chạy Test Suite Tổng thể | `npm run test:all` (`node scripts/run-tests.mjs`) | Thư mục: `agents-ai-local/` hoặc root (các script tích hợp + 903/903 `node --test` PASS, kiểm chứng 2026-12-02) |
 | Test Tách Miền (Nhanh & Cô Lập) | `npm run test:brain` / `test:router` / `test:xpiki` / `test:model` / `test:harness` / `test:gemini` / `test:codex` | Dùng `run-tests.mjs --group=...` (hỗ trợ gộp `--group=a,b`) cô lập DB test tạm, không chạm `bridge.db` thật |
 | Test Chuyển đổi DB Active Instance | `node src/test/active-instance-switching.test.mjs` | Thư mục: `agents-ai-local/` (4/4 tests PASS) |
 | Test Model Catalog & Revision | `node src/test/user-model-catalog.test.mjs` | Thư mục: `agents-ai-local/` (13/13 tests PASS) |
@@ -180,7 +180,8 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 - [Kế hoạch Thu Thập Ngữ Cảnh Bằng Máy Cho Mwapi](plans/plan-mwapi-context-discovery.md)
 - [Hợp đồng bảo trì Xpiki Claude API Agentic](agents-ai-local/docs/xpiki-session-maintenance.md) — đọc trước khi sửa session, cache, tool/coverage hoặc timeout/lease của Xpiki.
 - [Hợp đồng bảo trì Gemini IDE Live Quota](agents-ai-local/docs/gemini-ide-quota-maintenance.md) — đọc trước khi sửa quota IDE, OAuth quota, formatter hoặc nhãn Live; không phục hồi Snapshot thành Live.
-- [Nhật ký Nâng cấp v0.7.21 (25/11/2026 – 01/12/2026 – Đang phát triển)](changelog/CHANGELOG_v0.7.21.md)
+- [Nhật ký Nâng cấp v0.7.22 (01/12/2026 – Đang phát triển)](changelog/CHANGELOG_v0.7.22.md)
+- [Nhật ký Nâng cấp v0.7.21 (25/11/2026 – 01/12/2026)](changelog/CHANGELOG_v0.7.21.md)
 - [Nhật ký Nâng cấp v0.7.20 (14/11/2026 – 25/11/2026)](changelog/CHANGELOG_v0.7.20.md)
 - [Nhật ký Nâng cấp v0.7.19 (11/11/2026)](changelog/CHANGELOG_v0.7.19.md)
 - [Nhật ký Nâng cấp v0.7.18 (09/11/2026)](changelog/CHANGELOG_v0.7.18.md)

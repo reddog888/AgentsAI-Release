@@ -36,8 +36,8 @@ không thay thế `general`, `coding` hay `design`, và chỉ lấy các nguyên
 
 ## Kiểm chứng
 
-- Tách fact đã quan sát khỏi phán đoán. Lint không chứng minh build/E2E.
-- Chạy kiểm tra nhỏ nhất phù hợp thay đổi; báo rõ phần chưa chạy.
+- Tách fact đã quan sát khỏi phán đoán. Lint/Harness không chứng minh runtime E2E trên trình duyệt hoặc production build.
+- Chạy kiểm tra nhỏ nhất phù hợp thay đổi (Harness, lint, check:*, unit test — không tự chạy full build nặng như `npm run build` / `next build` khi không được yêu cầu); báo rõ phần chưa chạy.
 - Giữ comment/log có mục đích và các contract công khai trừ khi yêu cầu thay
   đổi chúng được nêu rõ.
 
