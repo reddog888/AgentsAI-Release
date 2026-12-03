@@ -180,7 +180,8 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 - [Kế hoạch Thu Thập Ngữ Cảnh Bằng Máy Cho Mwapi](plans/plan-mwapi-context-discovery.md)
 - [Hợp đồng bảo trì Xpiki Claude API Agentic](agents-ai-local/docs/xpiki-session-maintenance.md) — đọc trước khi sửa session, cache, tool/coverage hoặc timeout/lease của Xpiki.
 - [Hợp đồng bảo trì Gemini IDE Live Quota](agents-ai-local/docs/gemini-ide-quota-maintenance.md) — đọc trước khi sửa quota IDE, OAuth quota, formatter hoặc nhãn Live; không phục hồi Snapshot thành Live.
-- [Nhật ký Nâng cấp v0.7.22 (01/12/2026 – Đang phát triển)](changelog/CHANGELOG_v0.7.22.md)
+- [Nhật ký Nâng cấp v0.7.23 (02/12/2026 – Đang phát triển)](changelog/CHANGELOG_v0.7.23.md)
+- [Nhật ký Nâng cấp v0.7.22 (01/12/2026 – 02/12/2026)](changelog/CHANGELOG_v0.7.22.md)
 - [Nhật ký Nâng cấp v0.7.21 (25/11/2026 – 01/12/2026)](changelog/CHANGELOG_v0.7.21.md)
 - [Nhật ký Nâng cấp v0.7.20 (14/11/2026 – 25/11/2026)](changelog/CHANGELOG_v0.7.20.md)
 - [Nhật ký Nâng cấp v0.7.19 (11/11/2026)](changelog/CHANGELOG_v0.7.19.md)

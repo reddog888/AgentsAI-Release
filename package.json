@@ -5,6 +5,8 @@
   "main": "server.cjs",
   "type": "commonjs",
   "scripts": {
-    "start": "node server.cjs"
+    "start": "node server.cjs",
+    "patch:ide": "node scripts/patch-agy-change-account.mjs",
+    "install:halt": "node scripts/install-native-emergency-halt.mjs"
   }
 }

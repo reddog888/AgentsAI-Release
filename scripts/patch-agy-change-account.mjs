@@ -8,10 +8,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 export function patchAgyIde(customDir = null) {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-  const defaultAgyDir = path.join(localAppData, 'Programs', 'Antigravity IDE', 'resources', 'app', 'extensions', 'agy');
+  const candidateAgyDirs = [
+    path.join(localAppData, 'Programs', 'Antigravity IDE', 'resources', 'app', 'extensions', 'agy'),
+    process.env.ProgramFiles ? path.join(process.env.ProgramFiles, 'Antigravity IDE', 'resources', 'app', 'extensions', 'agy') : '',
+  ].filter(Boolean);
+  const defaultAgyDir = candidateAgyDirs.find(d => fs.existsSync(path.join(d, 'package.json'))) || candidateAgyDirs[0];
   const agyDir = customDir || defaultAgyDir;
 
   const pkgPath = path.join(agyDir, 'package.json');
@@ -59,16 +64,29 @@ export function patchAgyIde(customDir = null) {
   const openSetFn = setMatch ? setMatch[2] : 'lq';
   const constObj = setMatch ? setMatch[1] : 'cq';
 
-  // Detect status menu container function (mq in v2.8+)
-  const statusMenuMatch = extCode.match(/function\s+(\w+)\s*\([^)]*\)\s*\{[^}]*StatusBarAlignment\.Right/);
+  // Detect status menu container function & internal local bindings (a/b/c/d in Zq)
+  const cleanForScan = (() => {
+    const sIdx = extCode.indexOf('/* [AGY_CA_START] */');
+    const eIdx = extCode.indexOf('/* [AGY_CA_END] */');
+    return (sIdx !== -1 && eIdx > sIdx) ? (extCode.slice(0, sIdx) + extCode.slice(eIdx + 18)) : extCode;
+  })();
+  const statusMenuMatch = cleanForScan.match(
+    /function\s+(\w+)\s*\(\s*(\w+)\s*(?:,\s*(\w+)\s*(?:=[^)]*)?)?\)\s*\{[^}]*?var\s+(\w+)\s*=\s*\w+\.window\.createStatusBarItem/
+  ) || cleanForScan.match(/function\s+(\w+)\s*\([^)]*\)\s*\{[^}]*StatusBarAlignment\.Right/);
   const statusContainerFn = statusMenuMatch ? statusMenuMatch[1] : 'mq';
+  const zqCtxVar = statusMenuMatch?.[2] || 'a';
+  const optsVar = statusMenuMatch?.[3] || 'b';
+  const statusBarVar = statusMenuMatch?.[4] || 'c';
 
-  // Detect applyAuthStatus function (jq in v2.8+)
-  const authApplyMatch = extCode.match(/applyAuthStatus:\s*(\w+)/);
+  // Detect applyAuthStatus function (jq in v2.8+) & authStatus variable (d in v2.8+)
+  const authApplyMatch = cleanForScan.match(/applyAuthStatus:\s*(\w+)/);
   const authApplyFn = authApplyMatch ? authApplyMatch[1] : 'jq';
+  const authStatusMatch = cleanForScan.match(/antigravity\.statusMenu[\s\S]{0,250}?authStatus:\s*(\w+)\b/) ||
+    cleanForScan.match(/\{\s*authStatus:\s*(\w+)\b/);
+  const authStatusVar = authStatusMatch ? authStatusMatch[1] : 'd';
 
   // Detect command registration & minified VSCode API / Context identifiers (n in v2.8, l in v2.9+)
-  const regMatch = extCode.match(/(\w+)\.subscriptions\.push\((\w+)\.commands\.registerCommand\("antigravity\.signOut"/);
+  const regMatch = cleanForScan.match(/(\w+)\.subscriptions\.push\((\w+)\.commands\.registerCommand\("antigravity\.signOut"/);
   if (!regMatch) {
     throw new Error('Target for signOut command registration not found in extension.js');
   }
@@ -76,15 +94,18 @@ export function patchAgyIde(customDir = null) {
   const vscodeVar = regMatch[2];
   const target2 = regMatch[0];
 
-  // Target 1: Status menu quickpick item (tolerates newline shifts and minified QuickPickItemKind owner)
-  const target1Re = /(\w+\.authStatus!==void 0&&\(c\.push\(\{label:"Account",\s*kind:\w+\.QuickPickItemKind\.Separator\}\),)(\s*\w+\.authStatus\.signedIn)/;
-  const changeAccountMenuItem = 'c.push({label:"$(arrow-swap) Change Account",command:"antigravity.changeAccount"}),';
+  // Target 1: Status menu quickpick item (tolerates newline shifts and minified array/QuickPickItemKind owner)
+  const target1Re = /(\w+\.authStatus!==void 0&&\((\w+)\.push\(\{label:"Account",\s*kind:\w+\.QuickPickItemKind\.Separator\}\),)(\s*\w+\.authStatus\.signedIn)/;
+  const hasChangeAccountMenuItem = /\w+\.push\(\{label:"\$\(arrow-swap\) Change Account",command:"antigravity\.changeAccount"\}\)/.test(extCode);
 
-  if (!extCode.includes(changeAccountMenuItem)) {
-    if (!target1Re.test(extCode)) {
+  if (!hasChangeAccountMenuItem) {
+    const target1Match = extCode.match(target1Re);
+    if (!target1Match) {
       throw new Error('Target for Account separator in status menu not found in extension.js');
     }
-    extCode = extCode.replace(target1Re, `$1${changeAccountMenuItem}$2`);
+    const menuArrVar = target1Match[2] || 'c';
+    const changeAccountMenuItem = `${menuArrVar}.push({label:"$(arrow-swap) Change Account",command:"antigravity.changeAccount"}),`;
+    extCode = extCode.replace(target1Re, `$1${changeAccountMenuItem}$3`);
   }
 
   // Target 2: Command registration (idempotent in-place replacement via markers)
@@ -97,7 +118,6 @@ export function patchAgyIde(customDir = null) {
       }
       if (${statusContainerFn}._pickBusy) return;
       ${statusContainerFn}._pickBusy = true;
-      var p = f.asyncContextStart(), q = p(); p = p(1);
       try {
         const _cp = require("child_process");
         const _fs = require("fs");
@@ -173,7 +193,11 @@ export function patchAgyIde(customDir = null) {
           out.push(_encodeLD(36, Buffer.concat(tierSub)));
           return Buffer.concat(out).toString("base64");
         };
-        const _defVaultDb = "d:/Quan_ly_server_android/AgentsFullAI/agents-ai-local/data/bridge.db";
+        const _scriptRoot = ${JSON.stringify(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..').replaceAll('\\', '/'))};
+        const _candRelDb = _path.join(_scriptRoot, "data", "bridge.db");
+        const _candDevDb = _path.join(_scriptRoot, "agents-ai-local", "data", "bridge.db");
+        const _isDevRoot = _fs.existsSync(_path.join(_scriptRoot, "agents-ai-local"));
+        const _defVaultDb = (_isDevRoot && (_fs.existsSync(_candDevDb) || !_fs.existsSync(_candRelDb))) ? _candDevDb : _candRelDb;
         const _resolveActiveDbPath = () => {
           try {
             const instPath = _path.join(_os.homedir(), ".gemini", "config", "agents-ai-active-instance.json");
@@ -232,6 +256,7 @@ export function patchAgyIde(customDir = null) {
             "  process.stdout.write(JSON.stringify({ ok: true, live_email: live, accounts }));",
             "} else {",
             "  (async () => {",
+            "    let syncedEmail = null;",
             "    const prevB64 = process.env.AGY_PREV_KEYRING_B64 || '';",
             "    if (prevB64) {",
             "      try {",
@@ -252,9 +277,20 @@ export function patchAgyIde(customDir = null) {
             "            } else {",
             "              db.prepare(\\"INSERT INTO ide_account_vault (email, name, refresh_token, access_token, expires_at, tier, plan_name, quota_auth_state, last_seen_active, created_at, updated_at) VALUES (?, '', ?, ?, ?, 'pro', 'Google AI Pro', 'valid', ?, ?, ?)\\").run(pEmail, pRt, validAt, pExp > 0 ? pExp : 0, nowMs, nowMs, nowMs);",
             "            }",
+            "            syncedEmail = pEmail;",
             "          }",
             "        }",
             "      } catch {}",
+            "    }",
+            "    if (process.env.AGY_MODE === 'sync') {",
+            "      const lbs = new Map();",
+            "      for (const r of db.prepare(\\"SELECT LOWER(email) k, label FROM accounts WHERE provider='gemini' AND execution_mode='ide' AND status!='disabled' AND email IS NOT NULL\\").all()) if (r.k && !lbs.has(r.k)) lbs.set(r.k, r.label || '');",
+            "      let live = db.prepare(\\"SELECT value FROM system_state WHERE key='ide_native_live_email'\\").get()?.value || null;",
+            "      if (!live && syncedEmail) { db.prepare(\\"INSERT OR REPLACE INTO system_state (key, value, updated_at) VALUES ('ide_native_live_email', ?, ?)\\").run(syncedEmail, Date.now()); live = syncedEmail; }",
+            "      const rows = db.prepare('SELECT email, name, tier, plan_name, quota_auth_state, refresh_token FROM ide_account_vault').all().filter(r => r.email && r.refresh_token);",
+            "      const accounts = rows.map(r => ({ email: r.email, name: r.name || '', label: lbs.get(r.email.toLowerCase()) || '', tier: r.tier || 'pro', plan_name: r.plan_name || 'Google AI Pro', is_native: Boolean(live && r.email.toLowerCase() === live.toLowerCase()), quota_auth_state: r.quota_auth_state || 'valid', has_refresh_token: true }));",
+            "      process.stdout.write(JSON.stringify({ ok: Boolean(syncedEmail), synced_email: syncedEmail, live_email: live, accounts }));",
+            "      return;",
             "    }",
             "    const email = (process.env.AGY_EMAIL || '').trim().toLowerCase();",
             "    const row = db.prepare('SELECT email, name, refresh_token, access_token, expires_at, tier, plan_name FROM ide_account_vault WHERE LOWER(email) = ?').get(email);",
@@ -440,9 +476,23 @@ export function patchAgyIde(customDir = null) {
           } catch { }
           return await _runNodeVaultScript("token", email, prevKeyring);
         };
+        const _syncCurrentToVault = async (prevKeyring) => {
+          try {
+            const res = await fetch("http://127.0.0.1:8787/api/ide/vault-accounts/sync-current", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                previous_keyring: prevKeyring || undefined
+              }),
+              signal: AbortSignal.timeout(3000)
+            });
+            if (res.ok) return await res.json();
+          } catch { }
+          return await _runNodeVaultScript("sync", "", prevKeyring);
+        };
 
         const _buildQuickPickItems = (vaultData) => {
-          const curEmail = ((d && d.signedIn && d.email) ? d.email : (vaultData && vaultData.live_email) ? vaultData.live_email : "").toLowerCase();
+          const curEmail = ((typeof ${authStatusVar} !== "undefined" && ${authStatusVar} && ${authStatusVar}.signedIn && ${authStatusVar}.email) ? ${authStatusVar}.email : (vaultData && vaultData.live_email) ? vaultData.live_email : "").toLowerCase();
           const accounts = Array.isArray(vaultData?.accounts) ? vaultData.accounts : [];
           const sorted = [...accounts].sort((a1, a2) => {
             const n1 = curEmail && a1.email.toLowerCase() === curEmail ? 1 : 0;
@@ -469,10 +519,18 @@ export function patchAgyIde(customDir = null) {
               isNative
             };
           });
-          if (out.length === 0) {
+          const hasCurAccount = Boolean(curEmail && sorted.some(a1 => a1.email.toLowerCase() === curEmail));
+          if (out.length === 0 || !hasCurAccount) {
             out.push({
-              label: "$(info) No Gemini IDE accounts with refresh_token found in Web Local DB",
-              description: "Sign in on Antigravity IDE or sync IDE Vault in Web Local first",
+              label: "$(cloud-upload) Save current IDE account to Vault",
+              description: curEmail ? ("Sync " + curEmail + " from Windows Credential Manager") : "Capture active Antigravity login into Web Local Vault",
+              action: "sync_current"
+            });
+          }
+          if (out.length === 0 || (sorted.length === 0)) {
+            out.push({
+              label: "$(gear) Open Account Settings",
+              description: "View active Antigravity account details or sign in",
               action: "settings"
             });
           } else {
@@ -502,7 +560,18 @@ export function patchAgyIde(customDir = null) {
           qp.onDidAccept(() => done(qp.selectedItems?.[0] || qp.activeItems?.[0] || undefined));
           qp.onDidHide(() => done(undefined));
           qp.show();
-          _fetchVaultList(true).then(vaultData => {
+          _fetchVaultList(true).then(async vaultData => {
+            if (settled) return;
+            const curEmail = ((typeof ${authStatusVar} !== "undefined" && ${authStatusVar} && ${authStatusVar}.signedIn && ${authStatusVar}.email) ? ${authStatusVar}.email : (vaultData && vaultData.live_email) ? vaultData.live_email : "").toLowerCase();
+            const list = Array.isArray(vaultData?.accounts) ? vaultData.accounts : [];
+            const missingCur = list.length === 0 || (curEmail && !list.some(a1 => a1.email.toLowerCase() === curEmail));
+            if (missingCur) {
+              const cred = await _raceTimeout(_readAgyWindowsCredential().catch(() => null), 3000);
+              if (cred && cred.refreshToken && (!curEmail || cred.email === curEmail)) {
+                const synced = await _syncCurrentToVault(cred).catch(() => null);
+                if (synced && Array.isArray(synced.accounts)) vaultData = synced;
+              }
+            }
             if (settled) return;
             qp.items = _buildQuickPickItems(vaultData);
             qp.placeholder = "Select a Google IDE account from Web Local Vault to switch Native...";
@@ -520,7 +589,23 @@ export function patchAgyIde(customDir = null) {
         ${statusContainerFn}._pickBusy = false;
         if (!chosen) return;
         if (chosen.action === "settings") {
-          p(await q(${openSetFn}("Account")));
+          await ${openSetFn}("Account");
+          return;
+        }
+        if (chosen.action === "sync_current") {
+          const cred = await _raceTimeout(_readAgyWindowsCredential().catch(() => null), 5000);
+          if (!cred || !cred.refreshToken) {
+            ${vscodeVar}.window.showWarningMessage("No active Antigravity Google refresh_token found in Windows Credential Manager (gemini:antigravity). Please sign in first.");
+            return;
+          }
+          const synced = await _syncCurrentToVault(cred);
+          if (synced && synced.ok) {
+            const savedEmail = synced.synced_email || cred.email;
+            ${vscodeVar}.window.setStatusBarMessage("$(check) Saved " + savedEmail + " to Web Local Vault", 5000);
+            ${vscodeVar}.window.showInformationMessage("Saved current Antigravity account (" + savedEmail + ") to Web Local Vault.");
+          } else {
+            ${vscodeVar}.window.showErrorMessage("Failed to save current account to Web Local Vault.");
+          }
           return;
         }
         if (chosen.action === "switch_vault") {
@@ -589,13 +674,13 @@ export function patchAgyIde(customDir = null) {
               };
 
               const _syncLocalFilesAndStatus = async () => {
-                if (a && a.globalState && typeof a.globalState.get === "function" && typeof a.globalState.update === "function") {
+                if (typeof ${zqCtxVar} !== "undefined" && ${zqCtxVar} && ${zqCtxVar}.globalState && typeof ${zqCtxVar}.globalState.get === "function" && typeof ${zqCtxVar}.globalState.update === "function") {
                   try {
-                    const prevStorage = a.globalState.get("antigravity-storage");
+                    const prevStorage = ${zqCtxVar}.globalState.get("antigravity-storage");
                     const nextStorage = Object.assign({}, (prevStorage && typeof prevStorage === "object") ? prevStorage : {});
                     nextStorage["agy.onboarding.lastLoginUsername"] = chosen.email;
                     nextStorage["agy.onboarding.lastLoginIsGcpTos"] = "false";
-                    await a.globalState.update("antigravity-storage", nextStorage);
+                    await ${zqCtxVar}.globalState.update("antigravity-storage", nextStorage);
                   } catch { }
                 }
                 const appDataDir = process.env.APPDATA || _path.join(_os.homedir(), "AppData", "Roaming");
@@ -615,11 +700,11 @@ export function patchAgyIde(customDir = null) {
                     try { if (_fs.existsSync(tmpAppPath)) _fs.unlinkSync(tmpAppPath); } catch { }
                   }
                 }
-                d = { signedIn: true, email: chosen.email, isGcpTos: false };
-                ${authApplyFn}(c, d);
-                if (a && a.secrets && typeof a.secrets.store === "function") {
+                ${authStatusVar} = { signedIn: true, email: chosen.email, isGcpTos: false };
+                ${authApplyFn}(${statusBarVar}, ${authStatusVar});
+                if (typeof ${zqCtxVar} !== "undefined" && ${zqCtxVar} && ${zqCtxVar}.secrets && typeof ${zqCtxVar}.secrets.store === "function") {
                   try {
-                    await a.secrets.store(${constObj}.AUTH_SYNC_SECRET_KEY, JSON.stringify({
+                    await ${zqCtxVar}.secrets.store(${constObj}.AUTH_SYNC_SECRET_KEY, JSON.stringify({
                       signedIn: true,
                       email: chosen.email,
                       isGcpTos: false,
@@ -663,9 +748,9 @@ export function patchAgyIde(customDir = null) {
           } finally {
             ${statusContainerFn}._switchBusy = false;
           }
-          if (b && b.refreshAuthStatus) {
-            setTimeout(() => { try { b.refreshAuthStatus().catch(() => { }); } catch { } }, 800);
-            setTimeout(() => { try { b.refreshAuthStatus().catch(() => { }); } catch { } }, 2200);
+          if (typeof ${optsVar} !== "undefined" && ${optsVar} && ${optsVar}.refreshAuthStatus) {
+            setTimeout(() => { try { ${optsVar}.refreshAuthStatus().catch(() => { }); } catch { } }, 800);
+            setTimeout(() => { try { ${optsVar}.refreshAuthStatus().catch(() => { }); } catch { } }, 2200);
           }
           setTimeout(() => {
             try { fetch("http://127.0.0.1:8787/api/ide/vault-accounts?force=1", { signal: AbortSignal.timeout(2500) }).catch(() => { }); } catch { }
@@ -681,7 +766,6 @@ export function patchAgyIde(customDir = null) {
         ${vscodeVar}.window.showErrorMessage("Change Account error: " + (err && err.message ? err.message : String(err)));
       } finally {
         ${statusContainerFn}._pickBusy = false;
-        q();
       }
     }));${CA_END}`;
 

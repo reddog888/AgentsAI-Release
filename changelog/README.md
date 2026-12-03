@@ -6,7 +6,9 @@ Mục lục tổng hợp các phiên bản nâng cấp của hệ sinh thái **A
 
 ## 📌 Danh Sách Các Phiên Bản
 
-- **🚧 [v0.7.22 (01/12/2026 – Đang phát triển)](./CHANGELOG_v0.7.22.md)** — *Khởi tạo từ nền tảng `v0.7.21` đã chốt và kiểm chứng Build/Router thực chiến.*
+- **🚧 [v0.7.23 (02/12/2026 – Đang phát triển)](./CHANGELOG_v0.7.23.md)** — *Khởi tạo từ nền tảng `v0.7.22` đã chốt, build & đồng bộ Release đầy đủ.*
+
+- **🚀 [v0.7.22 (01/12/2026 – 02/12/2026 - Đã Chốt Toàn Diện)](./CHANGELOG_v0.7.22.md)** — *Phanh Khẩn Cấp trả lời ngay lý do trong chat Anti IDE (`nativeHaltReport`/`reportHalt`, tách rõ `503 No available channel`, `401/403`, `Insufficient account balance`, `MCP_TOOL_UNAVAILABLE`, bỏ false-positive `khi dùng model-router`), đóng gói tự chứa Plugin + Logo (`plugins/agentsfullai-local/`) & Hook (`native-emergency-halt.cjs` / `install-native-emergency-halt.mjs`) + tự động `syncAiCore`/`syncBundledPlugin` vào bản Release, đọc Quota song song đa cửa sổ Anti IDE cùng email (**Harness `run_project_checks` PASS, `doctor` `0 FAIL`, 903/903 `node --test` PASS**).*
 
 - **🚀 [v0.7.21 (25/11/2026 – 01/12/2026 - Đã Chốt Toàn Diện)](./CHANGELOG_v0.7.21.md)** — *Gia cố Build Release & Node SEA, đồng bộ 1:1 UI/hành vi menu Anti IDE Chat Button, chuẩn hóa **Tài liệu AI & Harness Mặc Định Kèm Lõi (`Auto Core-Extend` & Luật 3 Đích Đến)** cùng đồng bộ tự động `syncAiCore()`, nâng cấp **`patch-agy-change-account.mjs` (`npm run patch:ide`) tương thích Antigravity IDE `v2.9.0+`**, ẩn GPT/Claude rỗng ở Gemini IDE, khôi phục Quota Live từ **Anti thường (`v2.35.2+`)**, bổ sung **Tokens + Cache (`đọc / ghi`)** không cộng trùng trên Dashboard và tinh gọn launcher gốc (**9/9 script Extension PASS, `doctor` `0 FAIL`, live `v2.9.0` Quota/CDP PASS, 895/895 `node --test` PASS**).*
 
