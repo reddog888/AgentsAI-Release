@@ -79,12 +79,12 @@
   /compact
   ```
 
-### ⚙️ Combo 6: Chuẩn Hóa Tài Liệu AI & Harness (Theo Luật 3 Đích Đến + ADR-012)
+### ⚙️ Combo 6: Chuẩn Hóa Tài Liệu AI, Harness & Bộ `docs/` 4 Ngăn (Mọi Dự Án)
 - **Kết hợp**: `/goal` + `/boost` + `@[~/.gemini/config/.ai/ai-and-harness-setup-guide.md]` + `@[File_quy_tắc_cần_chuyển]`
-- **Tác dụng**: Tự hành (`/goal`) + tư duy sâu (`/boost`) thực hiện đúng **Bước 0: Phân định 3 Đích Đến** (Lõi phổ quát `ai-core`/Harness Core $\leftrightarrow$ Kho gốc `main-setup` dùng chung cho cả dòng stack $\leftrightarrow$ Dự án con thêm/bớt riêng, giữ **Mặc định luôn kèm Lõi**), áp dụng nhất quán ở **mọi workspace ngoài** chứ không chỉ `AgentsFullAI`.
+- **Tác dụng**: Tự hành (`/goal`) + tư duy sâu (`/boost`) đối chiếu codebase thật của bất kỳ dự án nào để phân định đúng **Luật 3 Đích Đến** (`Kho Lõi` $\leftrightarrow$ `main-setup` $\leftrightarrow$ `Dự án con`, giữ **Mặc định luôn kèm Lõi**) và dựng đủ **4 ngăn tài liệu chuẩn** (`AGENTS.md`, `.ai/`, `docs/ARCHITECTURE.md` + `docs/FEATURES.md`, `plans/` + `changelog/`).
 - **Prompt mẫu (Copy dùng ở mọi dự án)**:
   ```text
-  /goal /boost Hãy đọc C:\Users\<user>\.gemini\config\.ai\ai-and-harness-setup-guide.md và thực hiện đúng Luật 3 Đích Đến (Lõi / main-setup dùng chung dòng stack / dự án con) trước khi tạo hoặc chuyển đổi quy tắc .ai/rules/ thành Harness check; giữ mặc định luôn kết hợp Lõi và không sửa chéo repo không liên quan.
+  /goal /boost Hãy đọc [ai-and-harness-setup-guide.md](file;file:///d%3A/Quan_ly_server_android/AgentsFullAI/docs/ai-and-harness-setup-guide.md), đối chiếu toàn bộ mã nguồn thực tế của dự án này rồi thực hiện đúng Luật 3 Đích Đến (Lõi / main-setup / dự án con; mặc định luôn kết hợp Lõi, không sửa chéo repo không liên quan) và chuẩn hóa đủ bộ khung 4 ngăn: AGENTS.md, .ai/, .agentsfullai/project.json, và docs/ARCHITECTURE.md + docs/FEATURES.md (chỉ ghi đúng sự thật đang chạy từ code thật).
   ```
 
 ---

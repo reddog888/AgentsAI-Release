@@ -2,6 +2,8 @@
 const vscode = require('vscode');
 const { createIdeSession } = require('./host/ide-session.cjs');
 const { loadFreshSession } = require('./host/runtime-loader.cjs');
+const { healChangeAccountWithPrompt } = require('./host/agy-change-account-patcher.cjs');
+
 /** @param {import("vscode").ExtensionContext} context */
 exports.activate = context => {
   const output = vscode.window.createOutputChannel('Model Router Chat Button', { log: true });
@@ -23,11 +25,14 @@ exports.activate = context => {
   context.subscriptions.push(vscode.commands.registerCommand('agentsfullai.chatButton.applyWorkspaceChanges', async () => {
     if (applying) return;
     if (session.isBusy()) {
-      await vscode.window.showInformationMessage('Đang gắn tài liệu. Hãy chờ hoàn tất rồi làm mới.');
+      const busyMsg = 'Đang gắn tài liệu. Hãy chờ hoàn tất rồi làm mới.';
+      vscode.window?.setStatusBarMessage?.('Model Router: ' + busyMsg, 4000);
+      Promise.resolve(vscode.window?.showInformationMessage?.(busyMsg)).catch(err => output.warn(err?.message || String(err)));
       return;
     }
     applying = true;
     session.suspend();
+    let applyError = null;
     try {
       const { applyWorkspaceRuntime } = require('./host/workspace-reload.cjs');
       if (await applyWorkspaceRuntime(vscode, context.extensionPath, output)) {
@@ -43,11 +48,20 @@ exports.activate = context => {
       }
     } catch (error) {
       output.error(error);
-      await vscode.window.showErrorMessage('Không thể áp dụng mã Model Router: ' + error.message);
-    } finally { session.resume(); applying = false; }
+      applyError = error;
+    } finally {
+      session.resume();
+      applying = false;
+      if (applyError) {
+        const msg = 'Không thể áp dụng mã Model Router: ' + applyError.message;
+        vscode.window?.setStatusBarMessage?.(msg, 6000);
+        Promise.resolve(vscode.window?.showErrorMessage?.(msg)).catch(err => output.warn(err?.message || String(err)));
+      }
+    }
   }));
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
     if (!applying && event.affectsConfiguration('agentsfullai.chatButton')) void session.reconnect();
   }));
+  void healChangeAccountWithPrompt(vscode, { output, trigger: 'startup' });
   session.start();
 };

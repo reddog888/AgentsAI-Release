@@ -26,7 +26,7 @@ Khi tiếp nhận yêu cầu từ người dùng, AI hỗ trợ vui lòng làm t
 4. **Hướng dẫn người dùng**:
    - Truy cập Web Dashboard tại `http://127.0.0.1:8787/dashboard` để thêm tài khoản (OpenAI, Claude, Gemini) và bấm **Ghim (Sử dụng)** 1 tài khoản mong muốn.
    - Nạp thư mục `chrome-extension/` vào Chrome/Brave/Edge qua `chrome://extensions/` (Developer Mode -> Load Unpacked).
-   - Cài đặt extension `.vsix` tương ứng trong thư mục `extensions/` hoặc `tools/` vào IDE của người dùng (trên Windows Antigravity IDE v2.8+, chạy thêm `npm run patch:ide` để bật nút **Change Account** trong Settings).
+   - Cài đặt extension `.vsix` tương ứng trong thư mục `extensions/` hoặc `tools/` vào IDE của người dùng (trên Windows Antigravity IDE `v2.8+` → `v2.10.0+`, cài `agentsfullai-model-router-anti-ide-0.3.1.vsix` kèm khởi động Server sẽ tự động bật **Change Account Dual Auto-Heal**, hoặc chạy tay `npm run patch:ide`).
    - Thêm cấu hình MCP từ file `mcp-config-sample.json` vào file cấu hình của IDE (MCP tự động nối đúng DB của Build hoặc Dev nhờ Active Instance Auto-Switching).
    - Chạy `node scripts/install-native-emergency-halt.mjs` (khi ở `AgentsAI-Release`) hoặc `node agents-ai-local/scripts/install-native-emergency-halt.mjs` (khi ở repo nguồn) để cài **Hook Phanh Khẩn Cấp** (tự động báo rõ lý do khi dừng, chống AI bịa đặt) và **Plugin + Logo `agentsfullai-local`** vào `~/.gemini/config/`. Khi khởi động Server (`Start.vbs` / `npm start`), hệ thống cũng tự đồng bộ `.ai/`, `ai-core/` (bộ tài liệu để máy mới tự tạo quy tắc AI/Harness riêng) và Plugin/Logo về `~/.gemini/config/`.
 5. **Bảo toàn bất biến**: Tuyệt đối không can thiệp auto-rotate tài khoản, bảo toàn nguyên tắc **Global Single Sticky** và 12 Bất biến hệ thống trong `AGENTS.md`.
@@ -96,7 +96,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
     }
     ```
   - Khởi động lại hoàn toàn Antigravity IDE. Thanh Composer sẽ có **Nút Ngữ Cảnh (`Low`, `Medium`, `High`, `Max`)** và **Nút Tài Liệu AI**.
-  - Để bật nút **Change Account** trong trang *Settings -> Account* và Status Bar của Antigravity IDE `v2.8+` / `v2.9.0+` (đổi tài khoản Native tức thì từ Token Vault trên Web Local mà không ghi đè ghim `global_sticky`), chạy 1 lần sau khi cài/cập nhật IDE rồi chạy `Developer: Reload Window`:
+  - Nút **Change Account** trong trang *Settings -> Account* và Status Bar của Antigravity IDE `v2.8+` → `v2.10.0+` (đổi tài khoản Native tức thì từ Token Vault trên Web Local mà không ghi đè ghim `global_sticky`) nay được tự động kiểm tra và khôi phục bởi **Dual Auto-Heal** mỗi khi bật Server hoặc mở Antigravity IDE đã cài extension `0.3.1` (nếu vừa update IDE, bấm **"Reload Window"** theo thông báo là hiện lại). Khi cần chạy tay cưỡng bức:
     ```bash
     node scripts/patch-agy-change-account.mjs
     ```
@@ -167,7 +167,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 ---
 
-## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.22)
+## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.24)
 
 - Địa chỉ truy cập: `http://127.0.0.1:8787/dashboard`
 - **Ghim Tài Khoản Duy Nhất (Global Single Sticky)**: Bấm vào thẻ tài khoản bất kỳ để đưa vào trạng thái "Đang dùng". Hệ thống duy nhất 1 tài khoản hoạt động toàn cục, loại trừ hoàn toàn rủi ro auto-rotation ngầm làm rò rỉ token.
@@ -187,6 +187,6 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 - **Lỗi cổng 8787 bị chiếm (EADDRINUSE)**: Bấm đúp `Stop.vbs` (trên Windows) hoặc chạy `./stop.sh` (trên Mac/Linux) để giải phóng cổng.
 - **Không thấy Nút Ngữ Cảnh trên Composer Anti IDE**: Đảm bảo bạn đã thêm `"remote-debugging-port": "9337"` vào file `~/.antigravity-ide/argv.json` và khởi động lại toàn bộ cửa sổ Anti IDE.
 - **Quota chưa nhảy số trên Dashboard**: Mở tab ChatGPT/Claude/Gemini trên trình duyệt, bấm icon Extension và nhấn nút **"Đồng bộ Quota"**.
-- **Mất nút Change Account sau khi Antigravity IDE tự cập nhật (`v2.9.0+`)**: Chạy lại `npm run patch:ide` (hoặc `node scripts/patch-agy-change-account.mjs`) tại thư mục gốc rồi bấm `Ctrl+Shift+P` $\rightarrow$ **`Developer: Reload Window`**.
+- **Mất nút Change Account sau khi Antigravity IDE tự cập nhật (`v2.9.0+` / `v2.10.0+`)**: Extension `0.3.1` và Server đều có sẵn **Auto-Heal** — chỉ cần mở lại/khởi động Server hoặc bấm **"Reload Window"** khi thông báo khôi phục hiện lên; nếu cần ép vá tay, chạy `npm run patch:ide` (hoặc `node scripts/patch-agy-change-account.mjs`) rồi **`Developer: Reload Window`**.
 - **Chạy kiểm tra sức khỏe hệ thống**: Mở terminal chạy `npm run doctor` để kiểm tra toàn diện database WAL, account ghim, MCP probe và hash bản lõi trong 1 giây.
 

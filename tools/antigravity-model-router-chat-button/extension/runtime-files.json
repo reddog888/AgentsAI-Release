@@ -6,6 +6,7 @@
   "instruction-controller.cjs",
   "host/ide-target.cjs",
   "host/ide-session.cjs",
+  "host/agy-change-account-patcher.cjs",
   "host/renderer-payload.cjs",
   "host/runtime-loader.cjs",
   "host/settings-injector.cjs",

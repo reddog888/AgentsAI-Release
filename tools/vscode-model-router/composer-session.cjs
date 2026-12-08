@@ -136,6 +136,7 @@ function createComposerSession(vscode, context, attach) {
     if (current.seen.size > 32) current.seen.delete(current.seen.values().next().value);
     current.busy = true;
     let receipt = { status: 'error' };
+    let pendingError = null;
     try {
       if (!vscode.window.state.focused || !vscode.workspace.isTrusted) throw new Error('Hãy focus đúng cửa sổ VS Code và tin cậy project trước khi đính kèm.');
       const actual = await evaluate(current.client, 'location.href');
@@ -144,11 +145,17 @@ function createComposerSession(vscode, context, attach) {
       receipt = await attach(request.documentId, current.workspace, { spacingBefore });
       // attach() owns the single optional formatting pass for BOTH entry points.
       // A false result means "safely skipped", not permission for another attempt.
-    } catch (error) { await vscode.window.showErrorMessage(`AgentsFullAI: ${error.message}`); }
+    } catch (error) { pendingError = error; }
     finally {
       current.busy = false;
       if (!current.client.closed) {
         try { await evaluate(current.client, `globalThis.${KEY}?.complete(${JSON.stringify(request.requestId)},${JSON.stringify(receipt)})`); } catch { /* Frame closed after delivery; never repeat attachment. */ }
+      }
+      if (pendingError) {
+        const msg = `AgentsFullAI: ${pendingError.message}`;
+        const summary = String(pendingError.message || '').split(/\r?\n/).find(Boolean);
+        if (summary) vscode.window?.setStatusBarMessage?.(`AgentsFullAI: ${summary}`, 6000);
+        Promise.resolve(vscode.window?.showErrorMessage?.(msg)).catch(err => report(err?.message || String(err)));
       }
     }
   }

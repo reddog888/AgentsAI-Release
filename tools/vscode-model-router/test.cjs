@@ -63,5 +63,14 @@ async function main() {
   const delivered = await attachFromComposer('model-router', undefined, { spacingBefore: { mentions: [] } });
   assert.equal(delivered.status, 'attached'); assert.equal(errors.length, errorsBefore);
   assert.equal(calls.length, 4); // Exactly one draft command per successful request.
+  const origShowErr = vscode.window.showErrorMessage;
+  vscode.window.showErrorMessage = message => { errors.push(message); return new Promise(() => {}); };
+  missing = true;
+  await commands.get('agentsfullai.vscode.modelRouter')();
+  assert.equal(errors.length, errorsBefore + 1);
+  missing = false;
+  await commands.get('agentsfullai.vscode.modelRouter')();
+  assert.equal(calls.length, 5); // busy must unlock immediately even if error toast never resolves.
+  vscode.window.showErrorMessage = origShowErr;
 }
 main().then(() => console.log('VS Code attachment safety checks PASS')).catch(error => { console.error(error); process.exitCode = 1; });

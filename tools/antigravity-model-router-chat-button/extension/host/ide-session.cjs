@@ -227,6 +227,7 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     if (current.seen.size > 32) current.seen.delete(current.seen.values().next().value);
     current.busy = true;
     let receipt = { status: 'error' };
+    let pendingError = null;
     try {
       if (!vscode.window.state.focused || !vscode.workspace.isTrusted) throw new Error('Hãy focus đúng cửa sổ Anti IDE và tin cậy project trước khi đính kèm.');
       const actual = await evaluate(current.client, 'location.href');
@@ -239,13 +240,20 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
       }
     } catch (error) {
       output.error(error);
-      if (error.code === 'INSTRUCTION_NOT_FOUND') await vscode.window.showWarningMessage(error.message);
-      else await vscode.window.showErrorMessage(`Tài liệu AI: ${error.message}`);
+      pendingError = error;
     } finally {
       current.busy = false;
       if (!current.client.closed) {
         try { await evaluate(current.client, `globalThis.${KEY}?.complete(${JSON.stringify(payload.requestId)},${JSON.stringify(receipt)})`); }
         catch (error) { output.warn(error.message); }
+      }
+      if (pendingError) {
+        const isMissing = pendingError.code === 'INSTRUCTION_NOT_FOUND';
+        const showFn = isMissing ? vscode.window?.showWarningMessage : vscode.window?.showErrorMessage;
+        const msg = isMissing ? pendingError.message : `Tài liệu AI: ${pendingError.message}`;
+        if (typeof showFn === 'function') Promise.resolve(showFn.call(vscode.window, msg)).catch(err => output.warn(err?.message || String(err)));
+        const summary = String(pendingError.message || '').split(/\r?\n/).find(Boolean);
+        if (summary) vscode.window?.setStatusBarMessage?.(`Tài liệu AI: ${summary}`, 6000);
       }
     }
   }

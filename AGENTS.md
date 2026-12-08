@@ -31,27 +31,9 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 
 ## Cấu trúc và file cốt lõi
 
-| Đường dẫn | Trách nhiệm |
-| :--- | :--- |
-| `agents-ai-local/src/server.js` | Entry point máy chủ Fastify (Port 8787), đăng ký routes, plugins và lifecycle |
-| `agents-ai-local/src/mcp/server.js` | MCP Server `agents-ai-local` cung cấp công cụ điều phối AI (`delegate_ai`, `preflight_check`...) |
-| `agents-ai-local/src/db/client.js` | Quản lý kết nối SQLite `DatabaseSync`, WAL mode và schema migrations |
-| `agents-ai-local/src/config/gateway-registry.js` | Single Source of Truth cho 5 API Gateway, `headersMs` và ma trận Prompt Cache `5m`/`1h` |
-| `agents-ai-local/src/quota/ide-host-discovery.js` | Triple-Guard phát hiện host IDE/App & CSRF token v2.8+/v2.35.2+ (CLI, C# PEB `AgyEnv`, Daemon Hub theo PID) |
-| `agents-ai-local/src/pool/account-manager.js` | Quản lý vòng đời tài khoản, cooldown, token rolling window và logic Sticky ghim |
-| `agents-ai-local/src/guard/preflight.js` | Kiểm tra tiền trạm siêu tốc (<5ms) trạng thái server, tài khoản ghim và quota an toàn |
-| `agents-ai-local/src/providers/` | Client giao tiếp đa AI: OpenAI Web/API, Claude Web/API, Gemini Web |
-| `agents-ai-local/src/providers/gemini/cursor-sanitizer.js` | Chuẩn hóa định danh 16-hex, cắt hậu tố DOM Angular và ép cặp con trỏ nguyên tử (Atomic Pair) |
-| `chrome-extension/bg/worker/bridge-poller.js` | Service Worker poller liên tục nhận task từ Fastify server |
-| `chrome-extension/bg/worker/gemini-tab-executor.js` | In-Tab Scripting Executor tự chứa cho Google Gemini Web (`inTabGeminiExecutor`) |
-| `chrome-extension/bg/bridge-task-runner.js` | Bộ điều phối thực thi nhiệm vụ In-Tab vào trang chat web |
-| `chrome-extension/bg/quota/quota-parser.js` | Bộ bóc tách hạn mức Quota từ DOM và response mạng của AI Provider |
-| `tools/antigravity-model-router-chat-button/extension/host/settings-injector.cjs` | Runtime CDP Injector tiêm tùy chọn Change Account vào Settings iframe và bắt sự kiện |
-| `agents-ai-local/public/dashboard/index.html` & `app.js` | Giao diện Web Dashboard điều khiển Quota và cấu hình tài khoản |
-| `agents-ai-local/public/dashboard/styles/` | 10 module CSS chuyên biệt (Variables, Base, Sidebar, Header, Stats, Accounts, Badges, Modal...) |
-| `agents-ai-local/public/dashboard/containers/` | Render component UI (`account-card.js`, `accounts.js`, `ide-quota.js`, `stats-grid.js`) |
-| `agents-ai-local/public/dashboard/controllers/` | Xử lý sự kiện và API mutations (`accounts.js`, `modal.js`, `stats.js`, `sync-bridge.js`) |
-| `agents-ai-local/public/dashboard/utils/` | Tiện ích thuần (`utils.js`, `quota-utils.js`) |
+Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [gateway-registry.js](agents-ai-local/src/config/gateway-registry.js) — SSOT của **6 API Gateway** + Custom HTTPS Proxy) và hợp đồng bảo trì tại:
+- [Bản đồ Kiến trúc Hệ thống Hiện tại (Living Architecture)](docs/ARCHITECTURE.md)
+- [Danh mục Toàn bộ Tính năng & Hợp đồng Bảo trì](docs/FEATURES.md)
 
 ---
 
@@ -136,28 +118,18 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 
 ## Lệnh phát triển và kiểm thử
 
+*(Chi tiết lệnh kiểm thử từng tính năng xem tại [docs/FEATURES.md](docs/FEATURES.md).)*
+
 | Mục đích | Lệnh đã xác minh | Điều kiện / Ghi chú |
 | :--- | :--- | :--- |
 | Kiểm tra cú pháp | `node --check <file_path>` | Chạy trước khi commit bất kỳ file JS nào |
 | Chạy Server Fastify | `node src/server.js` | Thư mục làm việc: `agents-ai-local/`. Do Người dùng chủ động chạy |
-| Đóng gói Bản Release | `npm run build` (`node agents-ai-local/scripts/build.mjs`) | Tự động chẩn đoán, bundle Node SEA, đóng gói VSIX và xuất ra `Desktop/AgentsAI-Release` |
-| Kiểm tra & Build kết hợp | `npm run build:check` | Chạy `doctor` trước khi thực thi `build` |
-| Chẩn đoán Sức Khỏe Hệ Thống | `npm run doctor` (`node scripts/diagnose.mjs`) | Kiểm tra WAL, Account ghim, Probe, Lease, Linter (<500ms) |
-| Chạy Test Suite Tổng thể | `npm run test:all` (`node scripts/run-tests.mjs`) | Thư mục: `agents-ai-local/` hoặc root (các script tích hợp + 903/903 `node --test` PASS, kiểm chứng 2026-12-02) |
-| Test Tách Miền (Nhanh & Cô Lập) | `npm run test:brain` / `test:router` / `test:xpiki` / `test:model` / `test:harness` / `test:gemini` / `test:codex` | Dùng `run-tests.mjs --group=...` (hỗ trợ gộp `--group=a,b`) cô lập DB test tạm, không chạm `bridge.db` thật |
-| Test Chuyển đổi DB Active Instance | `node src/test/active-instance-switching.test.mjs` | Thư mục: `agents-ai-local/` (4/4 tests PASS) |
-| Test Model Catalog & Revision | `node src/test/user-model-catalog.test.mjs` | Thư mục: `agents-ai-local/` (13/13 tests PASS) |
-| Test Hardening 6 Điểm Model | `node src/test/model-hardening-6points.test.mjs` | Thư mục: `agents-ai-local/` (15/15 tests PASS) |
-| Kiểm tra Extension Chat Button | `node tools/antigravity-model-router-chat-button/checks/context-slider.cjs` | Thư mục root (5/5 checks PASS trong thư mục checks/) |
-| Vá Change Account IDE (v2.8+ / v2.9.0+) | `npm run patch:ide` (`node scripts/patch-agy-change-account.mjs`) | Tự động phân giải động `vscodeVar`/identifier, chịu lệch xuống dòng và vá `package.json` + `extension.js` khi IDE cập nhật |
-| Test Đổi Tài Khoản Consensus | `node src/test/change-account-consensus.test.mjs` | Bộ test xác thực an toàn path traversal, stale LS promotion guard 15s và CDP disposeEpoch |
-| Test Gateway Billing & Parity | `node src/test/gateway-billing.test.mjs` | Thư mục: `agents-ai-local/` (33/33 tests PASS) |
-| Test API Gateway Info Modal | `node src/test/api-info-modal.test.mjs` | Thư mục: `agents-ai-local/` (40/40 tests PASS) |
-| Test Claude Prompt Cache & Non-Cache | `node src/test/claude-prompt-cache.test.mjs` | Thư mục: `agents-ai-local/` (23/23 tests PASS) |
-| Test Quota & Sync | `node src/test/quota-calculation.test.js` | Thư mục: `agents-ai-local/` |
-| Test Điểm cuối Server | `node src/test/server-endpoints.test.js` | Thư mục: `agents-ai-local/` |
-| Test Con Trỏ & CAS Gemini | `node src/test/gemini-cursor-quarantine.test.mjs` | Bộ 6 bài test xác thực sanitizer, CAS và zero regression |
-| Test Gia cố Kiến trúc v0.7.5 | `node src/test/robustness-hardening.test.js` | Bộ 5 bài test xác thực tính bền vững hệ thống |
+| Đóng gói Bản Release | `npm run build` / `npm run build:check` | Đóng gói Node SEA + VSIX xuất ra `Desktop/AgentsAI-Release` (`build:check` chạy `doctor` trước) |
+| Chẩn đoán Sức Khỏe Hệ Thống | `npm run doctor` (`node scripts/diagnose.mjs`) | Kiểm tra WAL, Account ghim, Probe, Lease, Linter, Core Parity (<500ms) |
+| Chạy Test Suite Tổng thể | `npm run test:all` (`node scripts/run-tests.mjs`) | Toàn bộ script tích hợp + suite `node --test` trên DB test cô lập |
+| Test Tách Miền (Nhanh & Cô Lập) | `npm run test:brain` / `test:router` / `test:xpiki` / `test:model` / `test:harness` / `test:gemini` / `test:codex` | Dùng `run-tests.mjs --group=...` (hỗ trợ gộp `--group=a,b`) |
+| Kiểm tra Extension Chat Button | `node tools/antigravity-model-router-chat-button/checks/context-slider.cjs` | Chạy từ root (`6` checks độc lập trong `checks/`) |
+| Vá Change Account IDE (v2.8+ → v2.10.0+) | `npm run patch:ide` (`node scripts/patch-agy-change-account.mjs`) | Tự vá tự động (Dual Auto-Heal) khi khởi động IDE Extension / Server; chạy tay khi cần ép vá |
 
 ---
 
@@ -173,33 +145,18 @@ Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực t
 
 ## Tài liệu chuyên sâu
 
-- [Hướng dẫn Chuẩn Tạo Tài liệu AI & Harness cho Mọi Dự án](docs/ai-and-harness-setup-guide.md) — Luật 3 Đích Đến (Lõi / `main-setup` / Dự án con) và cơ chế Mặc định Luôn Có Lõi (Thêm/Bớt).
-- [ADR-012: Phân Định Ranh Giới 3 Trụ Cột Harness — SubAgent — Tài Liệu AI & Chuyển Đổi Quy Tắc Voxen](plans/adr-012-harness-subagent-rule-division.md)
+- [Bản đồ Kiến trúc Hệ thống Hiện tại (Living Architecture)](docs/ARCHITECTURE.md) — sơ đồ tổng thể workspace, 15 MCP tools, các phân hệ Backend/Frontend/Extension/IDE và bất biến giao tiếp.
+- [Danh mục Toàn bộ Tính năng & Hợp đồng Bảo trì](docs/FEATURES.md) — bảng tổng kê mọi tính năng đang chạy, file nguồn, giới hạn cấm phá và lệnh kiểm thử tương ứng.
+- [Hướng dẫn Chuẩn Tạo Tài liệu AI & Harness cho Mọi Dự án](docs/ai-and-harness-setup-guide.md) — Luật 3 Đích Đến, Mặc định Luôn Có Lõi (Thêm/Bớt) và chuẩn Hồ sơ Hiện trạng `docs/ARCHITECTURE.md` + `docs/FEATURES.md`.
 - [Cẩm Nang Lệnh Slash (/goal, /boost, /teamwork...)](docs/slash-commands-guide.md) — tra cứu nhanh 3 nhóm lệnh slash và các combo thực chiến trong Antigravity IDE.
+- [ADR-012: Phân Định Ranh Giới 3 Trụ Cột Harness — SubAgent — Tài Liệu AI & Chuyển Đổi Quy Tắc Voxen](plans/adr-012-harness-subagent-rule-division.md)
 - [ADR-011: Thu Thập Ngữ Cảnh Bằng Máy & Thanh Mức Quét 4 Cấp Cho Mwapi](plans/adr-011-mwapi-context-discovery.md)
 - [Kế hoạch Thu Thập Ngữ Cảnh Bằng Máy Cho Mwapi](plans/plan-mwapi-context-discovery.md)
+- [Kế hoạch JIT Knowledge Engine & AST Linter](plans/plan-jit-knowledge-engine-ast-linter.md)
 - [Hợp đồng bảo trì Xpiki Claude API Agentic](agents-ai-local/docs/xpiki-session-maintenance.md) — đọc trước khi sửa session, cache, tool/coverage hoặc timeout/lease của Xpiki.
 - [Hợp đồng bảo trì Gemini IDE Live Quota](agents-ai-local/docs/gemini-ide-quota-maintenance.md) — đọc trước khi sửa quota IDE, OAuth quota, formatter hoặc nhãn Live; không phục hồi Snapshot thành Live.
-- [Nhật ký Nâng cấp v0.7.23 (02/12/2026 – Đang phát triển)](changelog/CHANGELOG_v0.7.23.md)
-- [Nhật ký Nâng cấp v0.7.22 (01/12/2026 – 02/12/2026)](changelog/CHANGELOG_v0.7.22.md)
-- [Nhật ký Nâng cấp v0.7.21 (25/11/2026 – 01/12/2026)](changelog/CHANGELOG_v0.7.21.md)
-- [Nhật ký Nâng cấp v0.7.20 (14/11/2026 – 25/11/2026)](changelog/CHANGELOG_v0.7.20.md)
-- [Nhật ký Nâng cấp v0.7.19 (11/11/2026)](changelog/CHANGELOG_v0.7.19.md)
-- [Nhật ký Nâng cấp v0.7.18 (09/11/2026)](changelog/CHANGELOG_v0.7.18.md)
-- [Nhật ký Nâng cấp v0.7.17](changelog/CHANGELOG_v0.7.17.md)
-- [Nhật ký Nâng cấp v0.7.16](changelog/CHANGELOG_v0.7.16.md)
-- [Nhật ký Nâng cấp v0.7.15](changelog/CHANGELOG_v0.7.15.md)
 - [Phiên Codex Desktop từ Web Local](agents-ai-local/docs/codex-app-sessions.md) — danh mục/cache/binding OpenAI IDE; chưa bật gửi/nhận khi chưa xác minh owner Desktop.
-- [Nhật ký Nâng cấp v0.7.14](changelog/CHANGELOG_v0.7.14.md)
-- [Nhật ký Nâng cấp v0.7.13](changelog/CHANGELOG_v0.7.13.md)
-- [Nhật ký Nâng cấp v0.7.12](changelog/CHANGELOG_v0.7.12.md)
-- [Kế hoạch JIT Knowledge Engine & AST Linter](plans/plan-jit-knowledge-engine-ast-linter.md)
-- [Bản đồ Kiến trúc Workspace](workspace.manifest.json)
-- [Nhật ký Nâng cấp v0.7.11](changelog/CHANGELOG_v0.7.11.md)
-- [Nhật ký Nâng cấp v0.7.10](changelog/CHANGELOG_v0.7.10.md)
-- [Nhật ký Nâng cấp v0.7.9](changelog/CHANGELOG_v0.7.9.md)
-- [Nhật ký Nâng cấp v0.7.8](changelog/CHANGELOG_v0.7.8.md)
-- [Cẩm Nang Chuẩn Hóa Kiến Trúc 2 Tầng (Lịch sử migration)](.ai/RULE_GUIDE.md)
+- [Nhật ký Nâng cấp v0.7.24 (Đang phát triển)](changelog/CHANGELOG_v0.7.24.md) · [Bản trước v0.7.23](changelog/CHANGELOG_v0.7.23.md) · [Bản đồ Workspace](workspace.manifest.json) · [Lịch sử Migration 2 tầng](.ai/RULE_GUIDE.md)
 
 <!-- Hệ thống tác nhân AI: tên chung cho toàn bộ nền tảng.
 Hệ thống/Backend: server, SQLite, định tuyến, quản lý tài khoản/quota và khóa an toàn.

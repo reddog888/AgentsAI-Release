@@ -49,7 +49,10 @@ function activate(context) {
       vscode.window.setStatusBarMessage(`Đã đính kèm ${result.label} (${result.source}) — chưa gửi`, 4000);
       return { status: 'attached', id, label: result.label, source: result.source, spacingNormalized };
     } catch (error) {
-      await vscode.window.showErrorMessage(`AgentsFullAI: ${error.message}`);
+      const msg = `AgentsFullAI: ${error.message}`;
+      const summary = String(error.message || '').split(/\r?\n/).find(Boolean);
+      if (summary) vscode.window?.setStatusBarMessage?.(`AgentsFullAI: ${summary}`, 6000);
+      Promise.resolve(vscode.window?.showErrorMessage?.(msg)).catch(err => globalThis.console?.warn?.(err?.message || String(err)));
       return { status: 'error' };
     } finally { busy = false; }
   }

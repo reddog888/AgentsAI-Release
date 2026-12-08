@@ -57,3 +57,8 @@ Tài liệu này định nghĩa các nguyên tắc cốt lõi về trải nghi�
      - **Empty**: Thông báo trạng thái rỗng thân thiện, kèm gợi ý thao tác tiếp theo.
      - **Error**: Thông báo lỗi rõ ràng, có hướng dẫn hoặc nút thử lại.
      - **Success / Ready**: Trình bày dữ liệu hoàn chỉnh, dễ quét và dễ tra cứu.
+3. **Khóa tràn nội dung động & Không lặp kiểu mặc định (Dynamic Content Containment & Zero Redundancy)**:
+   - Mọi dữ liệu có độ dài bất định (nạp từ DB/API, render qua `.map()`, hoặc do người dùng nhập) khi cắt chữ một dòng (`text-overflow: ellipsis` + `white-space: nowrap`, như `text-truncate` / `truncate`) bắt buộc phải đi kèm giới hạn kích thước hữu hạn thực sự và thuộc tính `title` (hoặc cơ chế xem đầy đủ) khi bị cắt:
+     - **Trong bảng (`<table>` với `table-layout: auto`)**: Khối Flex/Grid hay `<li>` bên trong `<td>`/`<th>` không tự khóa `max-content width` của cột bảng; mọi phần tử `nowrap`/`ellipsis` bên trong ô bảng (kể cả trong `.map()` hoặc tách thành sub-component) bắt buộc phải có `max-width` / `width` hữu hạn trên chính nó hoặc thẻ bao trong ô (hoặc bảng dùng `table-layout: fixed`).
+     - **Trong bố cục Flex / Grid**: Cột hoặc flex item chứa văn bản cắt dòng phải đặt `min-width: 0` (như `min-w-0`) hoặc `max-width` để không bị chuỗi `nowrap` đẩy vỡ khung.
+   - Không gắn thêm class/style `cursor: pointer` (như `.cursor`, `cursor-pointer`) lên các phần tử tương tác vốn đã có con trỏ mặc định từ trình duyệt hoặc CSS Reset/Reboot của dự án (`<button>`, `<a href>`, `[role="button"]`).

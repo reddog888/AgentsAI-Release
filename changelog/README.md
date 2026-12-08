@@ -6,7 +6,9 @@ Mục lục tổng hợp các phiên bản nâng cấp của hệ sinh thái **A
 
 ## 📌 Danh Sách Các Phiên Bản
 
-- **🚧 [v0.7.23 (02/12/2026 – Đang phát triển)](./CHANGELOG_v0.7.23.md)** — *Khởi tạo từ nền tảng `v0.7.22` đã chốt, build & đồng bộ Release đầy đủ.*
+- **🚧 [v0.7.24 (03/12/2026 – Đang phát triển)](./CHANGELOG_v0.7.24.md)** — *Khởi tạo từ nền tảng `v0.7.23` đã chốt.*
+
+- **🚀 [v0.7.23 (02/12/2026 – 03/12/2026 - Đã Chốt Toàn Diện)](./CHANGELOG_v0.7.23.md)** — *Khôi phục đồng bộ `refresh_token` qua Windows Credential Manager (`gemini:antigravity`) trên Antigravity IDE `v1.13.0` / `v2.9.0` (`agy.exe --hub`), phá vòng lặp kẹt `0` tài khoản trên QuickPick Change Account & Dashboard (`sync-current`, auto-sync `vault-accounts?stored_only=1`, `gemini-adapter`), loại bỏ hoàn toàn tên biến minified hardcode & đường dẫn máy cá nhân trong `patch-agy-change-account.mjs`, `build.mjs`, `active-instance.js`, và bổ sung kiểm tra `Anti IDE Change Account` trong `doctor` (**7/7 `run_project_checks` PASS, 5/5 checks Extension PASS, `doctor` `0 FAIL`, Clone+Build PASS, 906/906 `node --test` PASS**).*
 
 - **🚀 [v0.7.22 (01/12/2026 – 02/12/2026 - Đã Chốt Toàn Diện)](./CHANGELOG_v0.7.22.md)** — *Phanh Khẩn Cấp trả lời ngay lý do trong chat Anti IDE (`nativeHaltReport`/`reportHalt`, tách rõ `503 No available channel`, `401/403`, `Insufficient account balance`, `MCP_TOOL_UNAVAILABLE`, bỏ false-positive `khi dùng model-router`), đóng gói tự chứa Plugin + Logo (`plugins/agentsfullai-local/`) & Hook (`native-emergency-halt.cjs` / `install-native-emergency-halt.mjs`) + tự động `syncAiCore`/`syncBundledPlugin` vào bản Release, đọc Quota song song đa cửa sổ Anti IDE cùng email (**Harness `run_project_checks` PASS, `doctor` `0 FAIL`, 903/903 `node --test` PASS**).*
 

@@ -52,6 +52,10 @@ Tài liệu này định nghĩa các tiêu chuẩn kỹ thuật khi viết, ch�
 2. **Kiểm tra đầu vào phòng thủ (Defensive Validation)**:
    - Mọi dữ liệu nhận từ người dùng, mạng hoặc file hệ thống phải được kiểm tra kiểu dữ liệu, giới hạn độ dài và định dạng an toàn trước khi xử lý.
    - Mọi mảng ID đầu vào (như `ObjectId`/`UUID`) phải được lọc/xác thực định dạng hợp lệ trước khi đưa vào truy vấn hàng loạt (`$in`/`updateMany`) để tránh lỗi ép kiểu `500` hoặc truy vấn lọc rỗng ngoài ý muốn.
+3. **Chống leo thang đặc quyền & cô lập vai trò trên bảng dùng chung**:
+   - Không ghi thẳng các trường đặc quyền (`role`, `isAdmin`, `permissions`) lấy thô từ `req.body` vào DB nếu chưa quy đổi qua biến đã kiểm tra quyền người gọi (`req.user` / `req.session`); tuyến đăng ký công khai luôn ép cứng vai trò thấp nhất.
+   - Khi nhiều vai trò dùng chung một model người dùng, các module vai trò con (như giảng viên/nhân sự) bắt buộc lọc cứng `role` mục tiêu trong mọi truy vấn đọc chi tiết, cập nhật và xóa (tránh `findByIdAndUpdate` / `findByIdAndDelete` không lọc `role`).
+   - Trên bảng có trường `unique` kết hợp cờ xóa mềm (`isDeleted`), truy vấn kiểm tra tồn tại không lọc `isDeleted: false` (tránh lỗi trùng khóa `500 E11000`), còn bước đăng nhập/OAuth/middleware phân quyền phải chặn tài khoản `isDeleted: true`.
 
 ---
 

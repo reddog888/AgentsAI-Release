@@ -158,6 +158,7 @@ file đã ghi và báo rõ kết quả.
 | Xóa cache module riêng, nạp runtime mới | host/runtime-loader.cjs |
 | Đồng bộ mã, khôi phục khi ghi lỗi | host/workspace-reload.cjs |
 | HTTP/WebSocket CDP | cdp-client.cjs |
+| Chuyển đổi, khôi phục tự động Change Account xuyên bản cập nhật IDE | host/agy-change-account-patcher.cjs |
 | Danh sách file đồng bộ | runtime-files.json |
 
 DOM được tạo bằng createElement và gắn vào composer native; không cần trang HTML
@@ -188,6 +189,7 @@ Chạy từ repository root:
     node tools/antigravity-model-router-chat-button/checks/instruction-catalog.cjs
     node tools/antigravity-model-router-chat-button/checks/attachment-confirm.cjs
     node tools/antigravity-model-router-chat-button/checks/context-slider.cjs
+    node tools/antigravity-model-router-chat-button/checks/change-account-autoheal.cjs
 
 Kiểm tra DOM mô phỏng: tái sử dụng menu, bỏ qua streaming text, trạng thái active,
 chọn đúng một tài liệu, submenu, thay composer và cleanup. Không kết nối IDE/CDP

@@ -1,5 +1,6 @@
 /** @file Lightweight runtime injector for Antigravity Settings -> Account 'Change Account' option. */
 const { listTargets, connect } = require('../cdp-client.cjs');
+const { healChangeAccountWithPrompt } = require('./agy-change-account-patcher.cjs');
 
 const SETTINGS_INJECT_SNIPPET = `(() => {
   function ensureChangeAccountRow() {
@@ -159,10 +160,8 @@ async function syncSettingsAccount(port = 9337, vscodeApi = null) {
               lastScanTime = 0;
               // With multiple IDE windows connected to settings-standalone, only the focused host opens the picker.
               if (vscodeApi?.commands && vscodeApi?.window?.state?.focused !== false) {
-                vscodeApi.commands.executeCommand('antigravity.changeAccount').catch((err) => {
-                  vscodeApi.window?.showWarningMessage?.(
-                    `Không mở được Change Account (${err?.message || 'IDE vừa cập nhật'}). Hãy chạy "npm run patch:ide" rồi Reload Window.`
-                  );
+                vscodeApi.commands.executeCommand('antigravity.changeAccount').catch(() => {
+                  void healChangeAccountWithPrompt(vscodeApi, { trigger: 'click' });
                 });
               }
             } else if (event.method === 'Runtime.executionContextCreated') {

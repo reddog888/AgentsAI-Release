@@ -44,6 +44,7 @@
     if (!box || !accId) return;
 
     const force = typeof options === 'boolean' ? options : Boolean(options?.force);
+    const skipSummaryRender = typeof options === 'object' && Boolean(options?.skipSummaryRender);
 
     abortPendingFetch();
     const ctrl = new AbortController();
@@ -78,6 +79,7 @@
           let shouldRerender = false;
           if (data.token_info) {
             cached.quota.token_quota = data.token_info;
+            cached.quota.observed_at = Date.now();
             const logItems = Array.isArray(data.items) ? data.items : [];
             let inT = 0, outT = 0, cr = 0, cw = 0;
             for (const it of logItems) { inT += (it.input_tokens || 0); outT += (it.output_tokens || 0); cr += (it.cache_read || 0); cw += (it.cache_write || 0); }
@@ -109,7 +111,7 @@
               shouldRerender = true;
             }
           }
-          if (shouldRerender && page === 1 && currentAccId === targetAccId) {
+          if (!skipSummaryRender && shouldRerender && page === 1 && currentAccId === targetAccId) {
             renderModal(cached);
           }
         }
@@ -258,7 +260,7 @@
       // Nạp song song đồng thời Quota thẻ và Request Logs từ Gateway (Tăng tốc tối đa)
       const [res, logsOk] = await Promise.all([
         window.reloadAccountQuota(acc, null, { silent: true }),
-        loadRequestLogs(targetAccId, 1, { force: true })
+        loadRequestLogs(targetAccId, 1, { force: true, skipSummaryRender: true })
       ]);
       if (!currentAccId || currentAccId !== targetAccId) return;
       if (res && res.ok === false) {

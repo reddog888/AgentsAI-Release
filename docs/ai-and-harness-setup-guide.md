@@ -87,7 +87,7 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
 ## 5. Ba Mẫu Chuẩn Áp Dụng Ngay Cho Từng Loại Dự Án
 
 ### Mẫu A: Dự án HTML / CSS / JS Thuần (Static Landing / Mini Web)
-- **Tài liệu AI**: Thường chỉ cần `AGENTS.md` ngắn mô tả cấu trúc file, có thể để mặc định fallback toàn bộ về Lõi `~/.gemini/config/.ai/` (hoặc tạo thêm `.ai/rules/design.md` chỉ ghi bảng màu/font chữ riêng — Lõi UX & WCAG AA tự đi kèm).
+- **Tài liệu AI**: Vẫn giữ đủ khuôn 4 ngăn (`AGENTS.md`, `.ai/` mặc định fallback Lõi `~/.gemini/config/.ai/` hoặc thêm `.ai/rules/design.md` ghi bảng màu/font chữ riêng, kèm `docs/ARCHITECTURE.md` + `docs/FEATURES.md` bản rút gọn vài dòng).
 - **`.agentsfullai/project.json`** *(chỉ bật thêm `"style"` khi kiểm tra `.css`/`.scss` hoặc khi dự án tự định nghĩa `.ai/checks/class-order.json`)*:
   ```json
   {
@@ -121,3 +121,21 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
 2. **Kỷ luật Bắt buộc với Mọi Subagent & Executor**:
    - **Không đọc `.env*`, không tự chạy `git`**: Khi kiểm tra Docker/môi trường chỉ đọc tệp mẫu hoặc bộ lọc `KEY=xxx`, giữ nguyên comment nghiệp vụ, code khóa (`// 🔥 Đã đạt đỉnh...`), và cặp log `// console.log('check: ...')` / `// console.log('check re render')`.
    - **Chốt chặn Harness trước khi kết thúc**: Sau mọi lượt sửa mã (dù do AI chính hay Subagent thực hiện), **bắt buộc** chạy `run_project_checks` (bỏ trống `checks` để tự ghép từ `.agentsfullai/project.json`) **và** các script kiểm tra riêng của dự án (`npm run lint` / `harness:*` / `check:*`) cho tới khi 0 lỗi thật; **không** tự kích hoạt full production build nặng (`npm run build`, `next build`) trừ khi người dùng yêu cầu rõ.
+
+---
+
+## 7. Hồ Sơ Hiện Trạng Hệ Thống (`docs/ARCHITECTURE.md` & `docs/FEATURES.md` — Bền Vững 1–2 Năm)
+
+Mọi dự án (dù nhỏ hay chạy dài 1–2 năm) **tự tạo và duy trì ngay trong repo của mình** đủ 4 ngăn tài liệu tách bạch (chỉ phần Lõi dùng chung tại `~/.gemini/config/.ai/` được đồng bộ sẵn trên máy) — không nhồi tính năng nghiệp vụ vào `.ai/SKILL.md` hay `AGENTS.md`:
+
+| Thư mục / Tệp | Vai trò duy nhất (SSOT) | Quy tắc giữ gọn |
+| :--- | :--- | :--- |
+| **`AGENTS.md`** *(Root)* | **Luật chơi & La bàn**: nguyên tắc bất biến, lệnh chạy/test, và mục lục link sang `docs/`. | Luôn ngắn gọn để AI nạp đầu phiên; **không** liệt kê chi tiết hàng chục tính năng ở đây. |
+| **`.ai/`** *(hoặc `.agents/`)* | **Luật code & Kho đồ nghề tái sử dụng** (`rules/*`, `SKILL.md` chứa UI components, hooks, utils dùng lại). | Chỉ sửa khi thêm/đổi **đồ nghề dùng chung** hoặc **quy chuẩn kỹ thuật**; tách khỏi danh sách tính năng nghiệp vụ. |
+| **`docs/`** | **Bản đồ sự thật của hiện tại** (người + mọi AI đều đọc được):<br>1. `docs/ARCHITECTURE.md`: Sơ đồ tổng thể, các phân hệ, luồng dữ liệu chéo, phân quyền/môi trường.<br>2. `docs/FEATURES.md`: Tổng kê mọi tính năng đang chạy *(Mô tả · File FE/BE/DB · Bất biến cấm phá · Test/Spec)*. | **Khi xong 1 tính năng lớn**: cập nhật 3–4 dòng tương ứng vào `docs/FEATURES.md` (và `docs/ARCHITECTURE.md` nếu đổi cấu trúc). Khi vượt ~35–40 tính năng, giữ bảng tóm tắt ở `docs/FEATURES.md` và tách spec sâu vào `docs/features/*.md` hoặc `<subpackage>/docs/`. |
+| **`plans/` & `changelog/`** | **Tương lai & Quá khứ**: ADR + plan *đang mở* (`plans/`); nhật ký từng phiên bản (`changelog/`). | Xong plan nào → chốt tóm tắt vào `docs/` & `changelog/`, rồi dọn plan cũ; **không** để `plans/` làm nguồn tra cứu hiện trạng. |
+
+- **Áp dụng cho dự án FullStack tách 2 kho (FE + BE chung 1 Workspace cha)**:
+  - Giữ nguyên `.ai/SKILL.md` và Harness riêng bên trong từng kho con (`FE/` và `BE/`) để build/CI/Docker chạy độc lập (không hardcode đường dẫn xuyên repo trong code/script).
+  - Đặt **`docs/ARCHITECTURE.md` + `docs/FEATURES.md`** dùng chung ở thư mục Workspace cha (hoặc liên kết từ `AGENTS.md` ở gốc) để AI FullStack nhìn thấy ngay toàn bộ cầu nối FE ↔ BE ↔ DB ↔ Realtime mà không bị chia làm 2 nửa rời rạc.
+  - Tài liệu mẫu tham chiếu ngay tại kho gốc: [ARCHITECTURE.md](./ARCHITECTURE.md) và [FEATURES.md](./FEATURES.md).
