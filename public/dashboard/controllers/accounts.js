@@ -64,7 +64,7 @@
       current.execution_mode !== startedAccount.execution_mode) return false;
     const account = { ...receivedAccount };
     // A user mutation during refresh must not be reverted by the earlier GET.
-    for (const key of ['status', 'source', 'is_sticky', 'is_active_sticky', 'execution_mode', 'email',
+    for (const key of ['status', 'source', 'is_sticky', 'is_active_sticky', 'is_provider_sticky', 'execution_mode', 'email',
       'provider', 'label', 'priority', 'auth_type', 'user_prefix', 'base_url', 'api_endpoint_exact',
       'detected_tier', 'plan_name', 'cooldown_until', 'cooldown_reason']) {
       if (current[key] !== startedAccount[key]) account[key] = current[key];

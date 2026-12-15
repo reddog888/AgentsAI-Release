@@ -72,5 +72,22 @@ async function main() {
   await commands.get('agentsfullai.vscode.modelRouter')();
   assert.equal(calls.length, 5); // busy must unlock immediately even if error toast never resolves.
   vscode.window.showErrorMessage = origShowErr;
+
+  // Cancelling a sub-project QuickPick (resolve -> null) must return cancelled without throwing or showing an error toast.
+  const cancelErrorsBefore = errors.length;
+  const cancelCallsBefore = calls.length;
+  const cancelModule = { exports: {} };
+  let attachForCancel;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'extension.cjs'), 'utf8'), {
+    module: cancelModule,
+    require: name => name === 'vscode' ? vscode : name === 'node:path' ? path : name === './composer-session.cjs'
+      ? { createComposerSession: (_vscode, _context, attach) => { attachForCancel = attach; return session; } }
+      : { DOCUMENTS, createInstructionController: () => ({ resolve: async () => null }) }
+  });
+  cancelModule.exports.activate({ subscriptions: [], logUri: { path: '/logs/window1/exthost' } });
+  const cancelledReceipt = await attachForCancel('coding');
+  assert.equal(cancelledReceipt.status, 'cancelled');
+  assert.equal(errors.length, cancelErrorsBefore);
+  assert.equal(calls.length, cancelCallsBefore);
 }
 main().then(() => console.log('VS Code attachment safety checks PASS')).catch(error => { console.error(error); process.exitCode = 1; });

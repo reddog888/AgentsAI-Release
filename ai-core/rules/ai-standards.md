@@ -38,6 +38,7 @@ Tài liệu này quy định kỷ luật tư duy kỹ thuật, chống overengin
    - Tôn trọng các hook/module lõi đang đánh dấu `LOCKED` / `ĐÃ ĐẠT ĐỈNH` hoặc phục vụ nhiều màn hình/SSR/Docker: tuyệt đối không tự ý refactor vi mô 1% khi hành vi runtime đang ổn định; bảo toàn tham chiếu nguyên thủy (ví dụ khi trường dữ liệu thực sự là mảng thì truyền phần tử nguyên thủy `items?.[0]` thay cho truyền cả mảng `items` đổi tham chiếu sau fetch/SWR) khi truyền props vào component con bọc `memo`.
 4. **Sửa tối thiểu & Bảo toàn mã có sẵn (Minimal Diff):**
    - Giữ nguyên comment kỹ thuật, log có chủ đích và hợp đồng công khai không thuộc phạm vi thay đổi.
+   - Khi thực hiện **tinh gọn / rút gọn / tối ưu**, chỉ tối giản logic/code dư thừa; **không** cắt ngắn hay lược bỏ chi tiết của **`JSDoc`** và **`@note` / comment nghiệp vụ** (phải giữ đủ chi tiết để chống sai sót/thiếu thông tin).
 5. **Xác minh Điểm Gọi Sống trước khi Xếp hạng Lỗi (`Live-Reachability Audit`):**
    - Khi rà soát lỗi đa tầng (FullStack FE–BE, SSR/Docker, Router/Menu), bắt buộc truy từ điểm vào thực tế (Root `layout` → nested `layout` → `page`/Sidebar/nơi gọi API thực tế & cấu hình deploy thực tế) trước khi gắn nhãn `P0`/`P1`.
    - Các API dự phòng chưa có caller phía UI, trang/menu đã chủ động comment ẩn, hoặc placeholder đã ghi nhận trong tài liệu phải tách riêng khỏi bug đang chạy sống — không đẩy thành lỗi khẩn gây refactor lan tràn (YAGNI).

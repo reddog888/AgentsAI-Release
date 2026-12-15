@@ -4,6 +4,62 @@
     "description": "Kho tài liệu lõi phổ quát (stack-agnostic) dùng chung On-Demand cho mọi dự án",
     "documents": [
         {
+            "id": "fullstack",
+            "project": ".ai/rules/fullstack.md",
+            "name": "Chuẩn .ai Fullstack (Frontend + Backend) — On-Demand Core",
+            "category": "core",
+            "dependencies": [
+                "ai-standards",
+                "peak-verification",
+                "general",
+                "coding",
+                "design"
+            ],
+            "source": "rules/fullstack.md",
+            "core": ".ai/rules/fullstack.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Điểm vào điều phối chuẩn .ai toàn diện cho cả Frontend và Backend: tự định vị .ai/SKILL.md & .ai/rules/ của dự án kèm Lõi và chạy chốt chặn CPU Harness."
+        },
+        {
+            "id": "frontend",
+            "project": ".ai/rules/frontend.md",
+            "name": "Chuẩn .ai Frontend — On-Demand Core",
+            "category": "design",
+            "dependencies": [
+                "ai-standards",
+                "peak-verification",
+                "general",
+                "design",
+                "coding"
+            ],
+            "source": "rules/frontend.md",
+            "core": ".ai/rules/frontend.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Điểm vào điều phối chuẩn .ai chuyên biệt cho Frontend: tái sử dụng SKILL.md, memo/chống re-render, W3C/SEO/CSS và chốt chặn Harness Frontend."
+        },
+        {
+            "id": "backend",
+            "project": ".ai/rules/backend.md",
+            "name": "Chuẩn .ai Backend — On-Demand Core",
+            "category": "engineering",
+            "dependencies": [
+                "ai-standards",
+                "peak-verification",
+                "coding",
+                "general"
+            ],
+            "source": "rules/backend.md",
+            "core": ".ai/rules/backend.md",
+            "scope": [
+                "**/*"
+            ],
+            "description": "Điểm vào điều phối chuẩn .ai chuyên biệt cho Backend: try vs defaultError, 0 silent catch, Atomic DB, UTC-safe timezone và chốt chặn Harness Backend."
+        },
+        {
             "id": "general",
             "project": ".ai/rules/general.md",
             "name": "Quy tắc chung AI — On-Demand Core",

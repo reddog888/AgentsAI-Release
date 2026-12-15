@@ -31,7 +31,7 @@ button.agentsfullai-model-router-button:disabled { opacity: .5; cursor: wait; }
   position: fixed;
   z-index: 2147483000;
   box-sizing: border-box;
-  max-height: 250px;
+  max-height: 300px;
   overflow: auto;
   padding: 4px;
   gap: 1px;

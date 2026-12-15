@@ -12,9 +12,9 @@ Tài liệu này định nghĩa các quy chuẩn vận hành, điều phối và
 
 ## 1. Bất biến Hệ thống & Điều phối Quota
 
-1. **Kiến Trúc Ghim Đơn Toàn Cục (Global Single Sticky)**:
-   - Hệ thống chỉ duy trì DUY NHẤT một tài khoản mang trạng thái "Đang Dùng" tại một thời điểm trên toàn bộ các provider.
-   - Chỉ Người dùng được đổi tài khoản bằng thao tác Ghim/Sử Dụng thủ công trên Web Local. Tuyệt đối không auto-rotation, round-robin hoặc MCP tool tự đổi tài khoản.
+1. **Kiến Trúc Ghim Độc Tôn 1:1 Theo Hãng (Global Active Sticky + Per-Provider Sticky 1:1 = 3)**:
+   - Hệ thống duy trì DUY NHẤT một tài khoản đang hoạt động (`ĐANG DÙNG`, khóa `global_sticky`) tại một thời điểm và cho phép ghim dự phòng tối đa `1:1` cho mỗi hãng AI (`sticky_gemini`, `sticky_openai`, `sticky_claude` — tối đa `1 ĐANG DÙNG` + `2 ĐÃ GHIM`).
+   - Chỉ Người dùng được ghim/đổi tài khoản thủ công trên Web Local hoặc chuyển nhanh hãng đang hoạt động (giữa các tài khoản đã ghim) qua `Select Model → Orchestrator [Mod]` trong Antigravity IDE. Tuyệt đối không auto-rotation, round-robin hoặc MCP tool tự đổi tài khoản.
 2. **Khóa Miệng Phỏng Đoán & Điều Tra Có Bằng Chứng (ADR-009)**:
    - Antigravity IDE Native (Gemini) đóng vai trò Tool Executor, không tự phỏng đoán nguyên nhân lỗi nếu không có log/DB row chứng minh.
    - Khi `preflight_check` hoặc `delegate_ai` lỗi/timeout: Phanh khẩn cấp ngay lập tức (Emergency Halt), không retry, không đọc/sửa file trong cùng lượt lỗi.

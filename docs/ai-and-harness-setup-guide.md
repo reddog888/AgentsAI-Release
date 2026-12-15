@@ -42,6 +42,8 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
    - Khi dự án có tệp trùng ID với Kho Lõi (ví dụ `.ai/rules/coding.md`, `.ai/rules/design.md`), `core-resolver.js` **tự động nạp cả 2** theo thứ tự **`[Dự án trước] -> [Lõi sau]`**.
    - Điều khoản của Dự án luôn thắng các điều khoản Lõi mâu thuẫn (**Conflict Shadowing**); các điều khoản Lõi không mâu thuẫn vẫn tự động có hiệu lực.
    - **Lợi ích**: Dự án con không cần viết lại toàn bộ chuẩn mực lập trình/bảo mật/UX phổ quát; chỉ cần viết ngắn gọn **phần đặc thù thêm hoặc phần sửa lại so với Lõi**.
+   - **Kích hoạt 1 chạm cho Native AI & `@model-router`**: Chọn mục **`fullstack`** trên nút Extension Chat Composer (click trực tiếp = kích hoạt cả Frontend + Backend; hover chọn riêng **`frontend`** [`frontend.md`] hoặc **`backend`** [`backend.md`]). Khuyến nghị thêm 1 câu lưới bảo hiểm vào `AGENTS.md` ở gốc mọi dự án (`main-setup`, `Mimimusic`, `Voxen`...):
+     > *Khi người dùng yêu cầu "chuẩn `.ai`", tự nạp `~/.gemini/config/.ai/rules/{fullstack,frontend,backend}.md` kết hợp `.ai/SKILL.md`, `.ai/rules/*` của nhánh chạm tới và chạy Harness trước khi kết thúc.*
    - **Mẫu đầu file chuẩn `.ai/rules/<id>.md` tại Dự án / `main-setup`** *(giúp giữ đủ Lõi cả khi chạy qua `@model-router` lẫn khi bấm nút Extension chat với Native AI trực tiếp)*:
      ```markdown
      ---
@@ -65,7 +67,7 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
 3. **Đồng bộ Kho Lõi ra máy**:
    - Chạy `node agents-ai-local/scripts/sync-router-core.mjs` (hoặc `npm --prefix agents-ai-local run doctor`) tại `AgentsFullAI` để đồng bộ byte-for-byte cả `model-router.md` lẫn toàn bộ `ai-core/` sang `~/.gemini/config/.ai/`.
 4. **Quy tắc sạch trên Git**:
-   - Trên bất kỳ `main-setup` hoặc dự án nào cần lưu bộ `.ai/` và `AGENTS.md` trên Git, phải kiểm tra `.gitignore` bảo đảm **không** chặn `.ai/`, `.agentsfullai/project.json` và `AGENTS.md`.
+   - Trên bất kỳ `main-setup` hoặc dự án nào cần lưu bộ `.ai/` và `AGENTS.md` trên Git, phải kiểm tra `.gitignore` bảo đảm **không** chặn `.ai/`, `.agentsfullai/project.json`, `!.agentsfullai/knowledge/` (cùng `!.agentsfullai/knowledge/**`) và `AGENTS.md` (chỉ ignore `.agentsfullai/state/` hoặc các tệp trạng thái runtime tạm).
    - Tuyệt đối không chứa bí mật (`.env`, cookie, token) hoặc đường dẫn tuyệt đối trỏ sang thư mục dự án khác.
 
 ---
@@ -76,6 +78,7 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
    - Khi gọi `run_project_checks({ workspace_id, task_id, fencing_token, files })` mà bỏ trống `checks`, Harness Lõi tự động:
      1. Giữ nền an toàn phổ quát `['syntax', 'security']` (tự động bật thêm `'backend'` trên dự án Node.js BE Express/Fastify/Koa/Hono/Mongoose, `'docker'` khi tệp mục tiêu là `Dockerfile*`/`.dockerignore`/`docker-compose*.yml`, và `'eslint'` nếu dự án có cài ESLint).
      2. Đọc `.agentsfullai/project.json` (tìm theo thứ tự `.agentsfullai/project.json` $\rightarrow$ `.ai/project.json` $\rightarrow$ `project.json`) để tự động gộp thêm các nhóm trong `checks` và `required_checks` (`semantics`, `style`, `seo`, `conventions`, `backend`, `docker`...), khớp 100% với chốt chặn `complete_hybrid_task`.
+     3. **Hỗ trợ trực tiếp Workspace cha FullStack / Monorepo (cấp 1–3)**: Khi mở thư mục cha chứa nhiều nhánh con (`Frontend*/`, `Backend*/`, `FE/main-setup`, `BE/base`, `projects/App/App_Frontend`...), toàn bộ chuỗi `Extension -> Core Resolver -> run_project_checks -> complete_hybrid_task -> get_context -> Static Graph` tự động phân giải `package.json` (JSX `.js` qua `syntax:eslint`), `.agentsfullai/project.json`, `.ai/`, `jsconfig.json`/`tsconfig.json` theo đúng nhánh con sở hữu từng tệp và khóa phạm vi theo `contextFiles` để không rò rule giữa các dự án anh em.
 2. **Bớt vài rule ở Lõi bằng `disabled_rules`**:
    - Nếu dự án muốn dùng một nhóm Lõi (ví dụ `style` hoặc `semantics`) nhưng muốn bỏ qua vài rule cụ thể không hợp với kiến trúc của mình, khai báo `"disabled_rules"` trong `.agentsfullai/project.json` (hỗ trợ cả wildcard như `"bootstrap/*"`).
    - **Bất biến an toàn**: Tuyệt đối không cho phép tắt các rule thuộc `syntax/*`, `security/*`, `io/*`, `checks/*` và `backend/catch-only-error-handler`.

@@ -39,8 +39,9 @@ Tài liệu này định nghĩa các nguyên tắc cốt lõi về tư duy, tác
 
 1. **Sửa đổi tối thiểu (Minimal Diff)**:
    - Chỉ chỉnh sửa đúng các dòng mã cần thiết để hoàn thành yêu cầu. Tuyệt đối không tự ý định dạng lại toàn bộ tệp, đổi tên biến không liên quan, hoặc tái cấu trúc diện rộng khi người dùng không yêu cầu.
-2. **Bảo toàn chú thích và tài liệu**:
-   - Giữ nguyên các comment, docstrings và chú thích hiện có trong mã nguồn nếu chúng không thuộc phạm vi thay đổi trực tiếp.
+2. **Bảo toàn chú thích và tài liệu (`JSDoc` & `@note`):**
+   - Giữ nguyên các comment, docstrings (`JSDoc`) và chú thích hiện có trong mã nguồn nếu chúng không thuộc phạm vi thay đổi trực tiếp.
+   - **Ngoại lệ bắt buộc khi "Tinh gọn" / "Rút gọn" / "Tối ưu":** Nguyên tắc tinh gọn chỉ áp dụng cho logic/code dư thừa hoặc mô tả trùng lặp ở tài liệu tổng quan; **TUYỆT ĐỐI KHÔNG** áp dụng cắt ngắn hay tối giản hóa đối với **`JSDoc`** (`/** ... */`, `@param`, `@returns`) và **ghi chú kỹ thuật (`@note`, comment nghiệp vụ / bất biến)** — hai phần này bắt buộc giữ đầy đủ, chi tiết, rõ nguyên nhân (*Why*) và ngữ cảnh để tránh sai sót hoặc thiếu thông tin.
 3. **Tái sử dụng mã nguồn có sẵn**:
    - Trước khi viết mới một hàm, lớp hoặc tiện ích, luôn kiểm tra xem dự án đã có sẵn tiện ích tương đương chưa để tái sử dụng, tránh phân mảnh mã nguồn.
 4. **Kiểm chứng bằng chính công cụ của dự án (Không tự chạy Production Build nặng)**:

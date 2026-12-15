@@ -8,7 +8,8 @@
   const dialog = () => get('codex-app-dialog');
   const status = text => { get('codex-app-status').textContent = text; };
   const pinned = () => (window.cachedAccounts || []).find(account => account.provider === 'openai' &&
-    ['ide', 'cli'].includes(account.execution_mode) && account.status === 'active' && (account.is_sticky === true || account.is_active_sticky === true));
+    ['ide', 'cli'].includes(account.execution_mode) && account.status === 'active' &&
+    (account.is_sticky === true || account.is_active_sticky === true || account.is_provider_sticky === true));
   const current = (ticket, id) => dialog()?.open && ticket === sequence && id === accountId && pinned()?.id === id;
   function busy(value) {
     loading = value;

@@ -2,7 +2,7 @@
 
 Use the current workspace's AGENTS.md/GEMINI.md and project-specific documents;
 never import another project's rules implicitly.
-Model Router delegation is opt-in: activate when the user calls @model-router or attaches model-router.md to request delegation for the current task.
+Model Router delegation is opt-in: activate when the user selects Orchestrator (Router) [Mod] in Select Model (`[CHẾ ĐỘ ORCHESTRATOR MOD]`), calls @model-router, or attaches model-router.md to request delegation for the current task.
 Web Local's manually pinned account, model and execution mode are authoritative.
 Never rotate accounts or silently change provider/model/mode. Preserve caller
 workspace and conversation scope. Stop on a failed delegation; do not resend the

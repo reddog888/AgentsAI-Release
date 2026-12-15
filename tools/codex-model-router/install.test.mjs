@@ -28,3 +28,22 @@ test('existing unmanaged skill is preserved before config mutation', t=>{
  assert.throws(()=>install({codexHome}),/unmanaged/);assert.equal(fs.existsSync(path.join(codexHome,'config.toml')),false);
  assert.equal(fs.readFileSync(path.join(skill,'SKILL.md'),'utf8'),'user skill');
 });
+test('release layout resolves AgentsAI-Server.exe on win32, server.cjs on unix, and fails when empty', t=>{
+ const releaseRoot=fixture(t);
+ fs.writeFileSync(path.join(releaseRoot,'AgentsAI-Server.exe'),'');
+ fs.writeFileSync(path.join(releaseRoot,'server.cjs'),'');
+ const winHome=fixture(t);
+ assert.equal(install({codexHome:winHome,repoRoot:releaseRoot,platform:'win32'}).changed,true);
+ const winCfg=fs.readFileSync(path.join(winHome,'config.toml'),'utf8');
+ assert.ok(winCfg.includes('command = '+JSON.stringify(path.join(releaseRoot,'AgentsAI-Server.exe'))));
+ assert.ok(winCfg.includes('args = ["--mcp"]'));
+ assert.ok(winCfg.includes('RUN_MODE = "mcp"'));
+ const macHome=fixture(t);
+ assert.equal(install({codexHome:macHome,repoRoot:releaseRoot,nodePath:'/usr/local/bin/node',platform:'darwin'}).changed,true);
+ const macCfg=fs.readFileSync(path.join(macHome,'config.toml'),'utf8');
+ assert.ok(macCfg.includes('command = "/usr/local/bin/node"'));
+ assert.ok(macCfg.includes('args = ['+JSON.stringify(path.join(releaseRoot,'server.cjs'))+', "--mcp"]'));
+ assert.ok(macCfg.includes('RUN_MODE = "mcp"'));
+ const emptyRoot=fixture(t), emptyHome=fixture(t);
+ assert.throws(()=>install({codexHome:emptyHome,repoRoot:emptyRoot}),/MCP entrypoint missing/);
+});

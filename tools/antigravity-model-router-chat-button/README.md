@@ -10,10 +10,36 @@ that file to the draft. It never submits a prompt or changes model/effort. The
 extension reports success only after observing a new mention with the requested
 file URI in the same chat frame. An unconfirmed result is not retried; inspect the
 draft before choosing again. This receipt check depends on the installed chat's
-Lexical mention structure and stops safely if that structure changes. The label
-displays clean text (`model-router`, `AGENTS.md`) without artificial spaces,
+Lexical mention structure and stops safely if that structure changes. The label displays clean text (`AGENTS`, `fullstack`) without artificial spaces,
 rendered with Flat Minimalist CSS and native Antigravity theme tokens (`--secondary`, `--card`, `--border`).
 The package icon is only extension metadata, not a chat UI asset.
+
+### Orchestrator (Router) `[Mod]` in Select Model
+
+Activation of `@model-router` has been moved out of the document picker into Antigravity IDE's
+native **Select Model** dropdown (`[data-testid="model-selector-trigger"]`):
+
+- Injects **`Orchestrator <Model> <Effort>`** with the official AgentsFullAI logo, a **`Mod ⓘ`**
+  pill badge (hovering `Mod ⓘ` displays an Antigravity glass tooltip), and a **`>`** 2-level hover
+  submenu right below the native `Orchestrator` row inside `[data-testid="model-selector-panel"]`:
+  - **Level 1**: Top segmented tabs (`Gemini | GPT | Claude` using cloned native IDE icons + OpenAI
+    24×24 SVG), a read-only pinned-account indicator, and `Auto` + provider catalog `Model` rows
+    (switching tabs updates the list in-place). Account pinning remains exclusively on Web Local
+    (1 pinned account per AI provider = up to 3 total: 1 `ĐANG DÙNG` + 2 `ĐÃ GHIM`).
+  - **Level 2**: Reasoning effort steps (`None` when supported, `Low`, `Medium`, `High`, `Extra`,
+    `Max`).
+- Selecting `Orchestrator ... [Mod]` (or any Provider / Model / Effort in its submenu) calls
+  `POST /api/accounts/model-config` with `activateProvider: true` (activating that provider's pinned
+  account on Web Local while honoring `409 ACCOUNT_MUTATION_LOCKED`), keeps whichever real Native
+  Model was active underneath as local "Chân Tay" (Executor), displays
+  `Orchestrator <Model> <Effort> [Mod]` on the trigger via a non-destructive CSS/DOM overlay (never
+  mutating React's own text node), persists `enabled: true` per workspace at
+  `%LOCALAPPDATA%\AgentsFullAI\router-modes\<sha256>.json`, and syncs two-way with Web Local (`:8787`).
+- `PreInvocation` (`agents-ai-local/src/guard/native-halt.js`) reads that workspace state and arms
+  `@model-router` automatically without attaching `model-router.md` chips to the prompt; explicit
+  per-turn opt-out (`không dùng router` / `đừng gọi model-router`) still bypasses `Mod` for that turn.
+- Choosing any normal Native model row in `Select Model` automatically turns `Mod` off (`View Usage`
+  and `Unavailable` rows are ignored).
 
 The last successfully attached document is shown in the picker. It is a document
 choice, not an automatic routing mode or proof that every new chat includes the
@@ -23,15 +49,21 @@ previous label and never inserts a placeholder. No text command is inserted.
 ## File resolution
 
 The selected workspace is always the task project. Multi-root workspaces ask
-which root to use; no latest project/session is inferred. Files are checked in
-the project first; only FileNotFound permits checking the shared core. Empty,
-unreadable, non-file or oversized project documents stop instead of falling back.
+which root to use; no latest project/session is inferred. Files are checked at
+the workspace root first, then in depth 1–3 sub-projects that own a `.ai/`
+folder (for FullStack/monorepo roots like `Frontend*/` + `Backend*/` or
+`projects/App/App_Frontend/`, preferring the active editor's nearest sub-project
+or prompting QuickPick when multiple branches match); only FileNotFound permits
+checking the shared core. Empty, unreadable, non-file or oversized project
+documents stop instead of falling back.
 
 | Item | Project-relative file | Core-relative file |
 | --- | --- | --- |
-| model-router | .ai/model-router.md | .ai/model-router.md |
-| AGENTS.md | AGENTS.md | rules/AGENTS.md |
+| AGENTS.md *(default)* | AGENTS.md | rules/AGENTS.md |
 | SKILL.md | .ai/SKILL.md | .ai/SKILL.md |
+| fullstack | .ai/rules/fullstack.md | .ai/rules/fullstack.md |
+| frontend | .ai/rules/frontend.md | .ai/rules/frontend.md |
+| backend | .ai/rules/backend.md | .ai/rules/backend.md |
 | coding.md | .ai/rules/coding.md | .ai/rules/coding.md |
 | design.md | .ai/rules/design.md | .ai/rules/design.md |
 | general.md | .ai/rules/general.md | .ai/rules/general.md |
@@ -42,6 +74,13 @@ unreadable, non-file or oversized project documents stop instead of falling back
 | seo.md | .ai/rules/seo.md | .ai/rules/seo.md |
 | ui-generator.md | .ai/rules/ui-generator.md | .ai/rules/ui-generator.md |
 | recover-chat-history.md | .ai/skills/recover-chat-history.md | .ai/skills/recover-chat-history.md |
+
+*(Note: `model-router` is no longer shown in the document picker UI; it is toggled via
+`Orchestrator (Router) [Mod]` inside `Select Model`, while legacy direct command resolution stays
+available internally via `RESOLVABLE_DOCUMENTS`.)*
+
+The `fullstack` row is clickable directly to attach `.ai/rules/fullstack.md` (Frontend + Backend),
+and has a right-chevron submenu with `frontend` (`frontend.md`) and `backend` (`backend.md`) to scope to one side only.
 
 The experience.md row has a right-chevron submenu for coding.md, design.md and
 general.md. Those three rules appear only in the submenu, with no submenu heading.
@@ -142,6 +181,10 @@ Sửa và lưu file, nhấn Ctrl+Shift+P, chạy **Model Router: Apply Workspace
 Lệnh đọc runtime-files.json, kiểm tra cú pháp toàn bộ CJS/JSON trước khi ghi,
 đồng bộ cả CSS/module mới rồi nạp lại riêng menu/kết nối; không cần tăng version
 hoặc Reload Window. Chat và cửa sổ giữ nguyên. Mục tài liệu đã chọn được giữ lại.
+Lệnh ưu tiên mã nguồn trong workspace đang mở; nếu workspace hiện tại (ví dụ dự án khác) không chứa
+`tools/antigravity-model-router-chat-button/extension`, lệnh dùng thư mục AgentsFullAI đã lưu trong
+`~/.gemini/config/agents-ai-install-root.json` (vẫn kiểm tra `name`/`publisher` của package.json).
+Thư mục này do Server/IDE ghi lại sau khi chạy ít nhất một lần.
 Hủy chọn nguồn trong multi-root không áp dụng thay đổi. Ghi file lỗi sẽ cố khôi phục các
 file đã ghi và báo rõ kết quả.
 

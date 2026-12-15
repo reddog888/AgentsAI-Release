@@ -4,6 +4,7 @@
 
 Tài liệu này định nghĩa các quy tắc kỹ thuật, ranh giới kiến trúc và quy chuẩn phát triển riêng cho repository **AgentsFullAI**.
 Quy tắc điều phối AI dùng chung được đóng gói độc lập trong skill `@model-router` (`.ai/model-router.md` và plugin `agentsfullai-local`), chỉ nạp theo cơ chế On-Demand khi có yêu cầu gọi router.
+Khi người dùng yêu cầu áp dụng **"chuẩn `.ai`"** (hoặc đính kèm `fullstack` / `frontend` / `backend` từ nút Extension), AI bắt buộc nạp chuỗi điều phối `~/.gemini/config/.ai/rules/{fullstack,frontend,backend}.md` kết hợp tài liệu `.ai/` cục bộ của nhánh mục tiêu và chạy kiểm chứng CPU Harness (`run_project_checks`) trước khi kết thúc.
 Chỉ đọc các tài liệu chuyên sâu khi tác vụ có liên quan trực tiếp.
 
 ---
@@ -39,10 +40,10 @@ Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [
 
 ## Ràng buộc triển khai & Bất biến hệ thống
 
-1. **Kiến Trúc Ghim Đơn Toàn Cục (Global Single Sticky)**:
-   - Hệ thống chỉ duy trì DUY NHẤT một tài khoản mang trạng thái "Đang Dùng" tại một thời điểm trên toàn bộ các provider, lưu tại `global_sticky` trong `system_state`.
-   - Chỉ Người dùng được đổi tài khoản bằng thao tác **Ghim/Sử Dụng** thủ công trên Web Local. Cấm round-robin, auto-rotation, fallback hay MCP tool tự đổi tài khoản.
-   - Khi có direct execution lease hoặc bridge job `queued/running`, mọi thao tác đổi/hủy ghim, xóa hay reset session bị từ chối khẩn cấp.
+1. **Kiến Trúc Ghim Độc Tôn 1:1 Theo Hãng (Global Active Sticky + Per-Provider Sticky 1:1 = 3)**:
+   - Hệ thống duy trì DUY NHẤT một tài khoản đang hoạt động (`ĐANG DÙNG`) tại một thời điểm tại khóa `global_sticky` trong `system_state`, đồng thời cho phép ghim dự phòng tối đa `1:1` cho mỗi hãng AI (`sticky_gemini`, `sticky_openai`, `sticky_claude` — tối đa 3 tài khoản ghim toàn hệ thống: `1 ĐANG DÙNG` + `2 ĐÃ GHIM`).
+   - Chỉ Người dùng được ghim/đổi tài khoản thủ công trên Web Local, hoặc chuyển nhanh hãng đang hoạt động (giữa các tài khoản đã ghim sẵn) qua `Select Model → Orchestrator [Mod]` trong Antigravity IDE. Cấm round-robin, auto-rotation, fallback hay MCP tool tự đổi tài khoản.
+   - Khi có direct execution lease hoặc bridge job `queued/running`, mọi thao tác đổi/hủy ghim, vô hiệu hóa, xóa hay reset session bị từ chối khẩn cấp.
 
 2. **Bảo Toàn Trạng Thái Nguồn (Source-Aware Status Preservation)**:
    - Sử dụng cú pháp SQL nguyên tử `CASE WHEN source = 'user' THEN status ELSE ... END` trong `upsertGuarded` để bảo đảm hành động của người dùng không bao giờ bị worker ngầm ghi đè.
@@ -77,7 +78,7 @@ Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [
 
 11. **Khóa Miệng Phỏng Đoán & Phân Quyền Bộ Não — Chân Tay (ADR-009)**:
     - Trong các tác vụ ủy quyền qua `@model-router` (P1–P3): Caller hiện hành (Codex hoặc Anti IDE) giữ vai trò Chân Tay (đọc/sửa file, chạy lệnh/test, thu thập evidence); lập luận nguyên nhân gốc rễ và chỉ thị sửa lỗi thuộc độc quyền của Harness ngoài qua `operation: "reasoning"` hoặc `"review"`. (Khi làm việc native độc lập ngoài Router, Native tự do phân tích logic dựa trên bằng chứng).
-    - **Cưỡng Chế Dispatch**: Khi người dùng yêu cầu `@model-router` (hoặc đính kèm `model-router.md`), caller bắt buộc phải dispatch qua MCP (`preflight_check` $\rightarrow$ `delegate_ai`), Native được tóm tắt, giải thích kết quả và gợi ý bước tiếp theo bên ngoài khung. Kết luận cho tác vụ đã ủy quyền phải đến từ Router.
+    - **Cưỡng Chế Dispatch**: Khi người dùng chọn `Orchestrator [Mod]` trong `Select Model`, yêu cầu `@model-router` hoặc đính kèm `model-router.md`, caller bắt buộc phải dispatch qua MCP (`preflight_check` $\rightarrow$ `delegate_ai`), Native được tóm tắt, giải thích kết quả và gợi ý bước tiếp theo bên ngoài khung. Kết luận cho tác vụ đã ủy quyền phải đến từ Router.
     - **Speculation Lockout & Khóa Miệng Khi Phanh**: Cấm tuyệt đối Native tự quy kết nguyên nhân ra bên ngoài nếu không trích dẫn bằng chứng trực tiếp. Khi `preflight_check`/`delegate_ai` lỗi hoặc timeout, phanh ngay lập tức: xuất trình báo cáo lỗi theo Template chuẩn (mã lỗi, thông báo, Job ID), đưa ra các hướng lựa chọn hành động và DỪNG LỜI NGAY; cấm Native tự ý phân tích kiến trúc hay giải quyết bài toán gốc thay cho Bộ Não ngoài khi chưa có chỉ thị rõ ràng từ Người dùng. Chi tiết: `model-router.md §5`.
 
 12. **Quy Chuẩn Tự Động Hóa Build & Bảo Vệ Mục Tiêu (Automated Build & Targeted Protection)**:
@@ -109,10 +110,10 @@ Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [
 - **Composite Indexing**: Khai báo index phức hợp trên SQLite cho các truy vấn lọc kép (ví dụ: `account_id` + `created_at`) để duy trì độ phức tạp $O(\log N)$.
 - **In-Memory Cache Auto-Pruning**: Bộ nhớ đệm (như `snlm0eCache`) phải dọn dẹp theo cơ chế On-Access nhằm giải phóng RAM, không dùng `setInterval` ngầm làm treo tiến trình Node.js.
 
-### 4. Kiến Trúc Extension Chat Composer (Nút Ngữ Cảnh & Tài Liệu)
-- **Độc lập tuyệt đối**: Nút tài liệu và Nút chọn Ngữ cảnh (1..4) cho `@model-router` hoàn toàn tách biệt khỏi Model và Effort native của Anti IDE.
-- **Flat Minimalist UX**: Nhãn toolbar ngắn gọn dứt khoát (`Low`, `Medium`, `High`, `Max`), không dùng thanh trượt kéo để tránh trượt sai mức. Menu popover sử dụng icon vector SVG Checkmark Lucide (`M20 6 9 17l-5-5`), tự động căn lề phải.
-- **Chống xung đột tuần tự (Monotonic Sequence)**: Đánh số thứ tự `seq` tăng đơn điệu cho mỗi mutation nhằm loại bỏ 100% tình trạng phản hồi polling cũ/trễ ghi đè lên lựa chọn của người dùng.
+### 4. Kiến Trúc Extension Chat Composer (Select Model `[Mod]`, Nút Tài Liệu AI & Nút Ngữ Cảnh)
+- **Tích hợp `Select Model` (`Orchestrator <Model> <Effort> [Mod ⓘ] >`)**: Mục kích hoạt `@model-router` nằm trực tiếp trong menu `Select Model` của Antigravity IDE (cùng tooltip `ⓘ` đồng bộ native) với submenu 2 cấp (`[Gemini | GPT | Claude]` → `Model` → `Effort`), chuyển nhanh hãng/model/effort cho tài khoản đã ghim sẵn (1:1 theo hãng) và đồng bộ hai chiều với SQLite / Web Local.
+- **Nút Tài Liệu AI & Nút Ngữ Cảnh độc lập**: Nút Tài liệu AI (mặc định `AGENTS` ở đầu danh sách, `fullstack` → submenu `frontend`/`backend`, tự dò `.ai/` nhánh con cấp 1–3) và Nút chọn Ngữ cảnh (`Low`, `Medium`, `High`, `Max`) hoàn toàn tách biệt khỏi Model và Effort native của Anti IDE; VS Code extension cô lập chỉ gắn nút Tài liệu AI (`documentOnly: true`).
+- **Flat Minimalist UX & Chống xung đột tuần tự (Monotonic Sequence)**: Không dùng thanh trượt kéo để tránh trượt sai mức; menu popover sử dụng icon vector SVG Checkmark Lucide (`M20 6 9 17l-5-5`) và tự căn lề. Đánh số thứ tự `seq` tăng đơn điệu cho mỗi mutation nhằm loại bỏ 100% tình trạng phản hồi polling cũ/trễ ghi đè lên lựa chọn của người dùng.
 
 ---
 
@@ -156,7 +157,7 @@ Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [
 - [Hợp đồng bảo trì Xpiki Claude API Agentic](agents-ai-local/docs/xpiki-session-maintenance.md) — đọc trước khi sửa session, cache, tool/coverage hoặc timeout/lease của Xpiki.
 - [Hợp đồng bảo trì Gemini IDE Live Quota](agents-ai-local/docs/gemini-ide-quota-maintenance.md) — đọc trước khi sửa quota IDE, OAuth quota, formatter hoặc nhãn Live; không phục hồi Snapshot thành Live.
 - [Phiên Codex Desktop từ Web Local](agents-ai-local/docs/codex-app-sessions.md) — danh mục/cache/binding OpenAI IDE; chưa bật gửi/nhận khi chưa xác minh owner Desktop.
-- [Nhật ký Nâng cấp v0.7.24 (Đang phát triển)](changelog/CHANGELOG_v0.7.24.md) · [Bản trước v0.7.23](changelog/CHANGELOG_v0.7.23.md) · [Bản đồ Workspace](workspace.manifest.json) · [Lịch sử Migration 2 tầng](.ai/RULE_GUIDE.md)
+- [Nhật ký Nâng cấp v0.7.25 (Đã chốt)](changelog/CHANGELOG_v0.7.25.md) · [Bản trước v0.7.24](changelog/CHANGELOG_v0.7.24.md) · [Bản đồ Workspace](workspace.manifest.json) · [Lịch sử Migration 2 tầng](.ai/RULE_GUIDE.md)
 
 <!-- Hệ thống tác nhân AI: tên chung cho toàn bộ nền tảng.
 Hệ thống/Backend: server, SQLite, định tuyến, quản lý tài khoản/quota và khóa an toàn.

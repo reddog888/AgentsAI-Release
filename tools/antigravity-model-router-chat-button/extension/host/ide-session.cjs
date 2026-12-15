@@ -1,5 +1,8 @@
+const fs = require('node:fs');
 const http = require('node:http');
-const { randomUUID } = require('node:crypto');
+const os = require('node:os');
+const path = require('node:path');
+const { createHash, randomUUID } = require('node:crypto');
 const { listTargets, connect } = require('../cdp-client.cjs');
 const { DOCUMENTS, createInstructionController } = require('../instruction-controller.cjs');
 const { isIdeTarget, chatWorkspace, belongsTo, matchesWorkspace } = require('./ide-target.cjs');
@@ -12,16 +15,15 @@ const BINDING = '__agentsfullaiAttachModelRouter';
 
 function httpJsonRequest({ method, path: reqPath, body }) {
   return new Promise((resolve, reject) => {
-    const postData = body ? JSON.stringify(body) : null;
+    const postData = body !== undefined && body !== null ? JSON.stringify(body) : null;
     const req = http.request({
       hostname: '127.0.0.1',
       port: 8787,
       path: reqPath,
       method,
       headers: {
-        'Content-Type': 'application/json',
         'x-agentsfullai-action': 'context-discovery',
-        ...(postData ? { 'Content-Length': Buffer.byteLength(postData) } : {})
+        ...(postData !== null ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(postData) } : {})
       },
       timeout: 3000
     }, (res) => {
@@ -56,6 +58,71 @@ function resolveWorkspaceFsPath(workspaceUri, vscode) {
 }
 
 /**
+ * Chuẩn hóa khóa workspace khớp 100% với `normalizeWorkspaceId` của `agents-ai-local`
+ * để SHA-256 của tệp `router-modes/<hash>.json` đồng nhất giữa Extension Host và PreInvocation Hook.
+ *
+ * @param {string} raw
+ * @returns {string}
+ */
+function normalizeWorkspaceKey(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+  const looksLikePath = path.isAbsolute(trimmed) || /^\.{1,2}([\\/]|$)/.test(trimmed);
+  if (!looksLikePath) return trimmed;
+  const resolved = path.resolve(trimmed);
+  const { root } = path.parse(resolved);
+  let out = resolved.length > root.length ? resolved.replace(/[\\/]+$/, '') : root;
+  if (process.platform === 'win32') out = out.replace(/^[a-z]:/, d => d.toUpperCase());
+  return out;
+}
+
+function routerModeFilePath(wsPath, customRoot) {
+  const normWs = normalizeWorkspaceKey(wsPath);
+  if (!normWs || normWs === 'default') return null;
+  const key = createHash('sha256').update(normWs).digest('hex');
+  return path.join(customRoot || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'AgentsFullAI', 'router-modes'), `${key}.json`);
+}
+
+function readRouterModeState(wsPath, customRoot) {
+  const normWs = normalizeWorkspaceKey(wsPath);
+  const file = routerModeFilePath(normWs, customRoot);
+  if (!file) return { enabled: false, revision: 0, workspace: '' };
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return {
+      enabled: Boolean(parsed?.enabled),
+      revision: Number.isSafeInteger(parsed?.revision) && parsed.revision >= 0 ? parsed.revision : 0,
+      workspace: String(parsed?.workspace || normWs)
+    };
+  } catch {
+    // Missing or unreadable state defaults safely to Native mode.
+    return { enabled: false, revision: 0, workspace: normWs };
+  }
+}
+
+function writeRouterModeState(wsPath, enabled, customRoot) {
+  const normWs = normalizeWorkspaceKey(wsPath);
+  const file = routerModeFilePath(normWs, customRoot);
+  if (!file) throw new Error('Workspace không hợp lệ để lưu trạng thái Router Mode.');
+  const prev = readRouterModeState(normWs, customRoot);
+  const next = {
+    enabled: Boolean(enabled),
+    workspace: normWs,
+    revision: prev.revision + 1,
+    updatedAt: Date.now()
+  };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.${randomUUID()}`;
+  try {
+    fs.writeFileSync(temp, JSON.stringify(next), { mode: 0o600 });
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+  return next;
+}
+
+/**
  * Own CDP connection, attachment delivery and renewal for one Anti IDE chat window.
  * Discovers the exact Google Antigravity chat iframe matching this host's window and workspace.
  * @param {typeof import("vscode")} vscode Host API.
@@ -67,8 +134,10 @@ function resolveWorkspaceFsPath(workspaceUri, vscode) {
  *   suspend: Function, resume: Function, isBusy: Function, selection: Function,
  *   captureSpacing: Function, normalizeSpacing: Function}}
  */
-function createIdeSession(vscode, context, output, windowId, selectedId = 'model-router') {
+function createIdeSession(vscode, context, output, windowId, selectedId = 'agents') {
+  selectedId = DOCUMENTS.some(document => document.id === selectedId && document.selectable !== false) ? selectedId : 'agents';
   const controller = createInstructionController(vscode);
+  const modeRoot = context?.routerModeRoot;
   const documents = DOCUMENTS.map(({ id, label, children, selectable }) => ({ id, label, children, selectable }));
   let stopped = false;
   let suspended = false;
@@ -124,13 +193,184 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     catch { /* Ignore transient disconnect while renderer closes or reloads. */ }
   }
 
+  const ROUTER_PROVIDERS = ['gemini', 'openai', 'claude'];
+  const ROUTER_TRANSPORTS = ['web', 'api', 'ide'];
+
+  function notifyRouterWarning(text) {
+    const msg = `Model Router: ${text}`;
+    vscode.window?.setStatusBarMessage?.(msg, 6000);
+    if (typeof vscode.window?.showWarningMessage === 'function') {
+      Promise.resolve(vscode.window.showWarningMessage(msg)).catch(e => output.warn(e?.message || String(e)));
+    }
+  }
+
+  /**
+   * Resolve display mode (`ide`/`cli`/`api`/`web`) and wire transport (`web`/`api`/`ide`) matching backend `transportForAccount`.
+   * @param {object} acc Account row returned by `/api/accounts?skip_live=1`.
+   * @returns {{executionMode: string, transport: string}}
+   */
+  function resolveAccountTransport(acc) {
+    const rawMode = String(acc?.execution_mode || '').trim().toLowerCase();
+    if (['ide', 'web', 'api', 'cli'].includes(rawMode)) {
+      return { executionMode: rawMode, transport: rawMode === 'cli' ? 'ide' : rawMode };
+    }
+    const authType = String(acc?.auth_type || '').trim().toLowerCase();
+    if (authType === 'api_key') return { executionMode: 'api', transport: 'api' };
+    if (authType === 'oauth_refresh' || authType === 'ide_token') return { executionMode: 'ide', transport: 'ide' };
+    return { executionMode: 'web', transport: 'web' };
+  }
+
+  /**
+   * Read compact Web Local accounts, per-provider pins, model catalog, and provider model configs for the Select Model Mod submenu.
+   * Uses `?skip_live=1` so reads stay pure SQLite (<5ms) and never trigger upstream quota network calls.
+   * @returns {Promise<{available: boolean, stickyAccountId: string|null, providerPins: object, accounts: object[], models: object[], configs: object}>}
+   */
+  async function readRouterCatalog() {
+    const empty = { available: false, stickyAccountId: null, providerPins: {}, accounts: [], models: [], configs: {} };
+    try {
+      const [accRes, modRes, ...cfgRes] = await Promise.all([
+        httpJsonRequest({ method: 'GET', path: '/api/accounts?skip_live=1' }),
+        httpJsonRequest({ method: 'GET', path: '/api/models' }),
+        ...ROUTER_PROVIDERS.map(p => httpJsonRequest({ method: 'GET', path: `/api/accounts/model-config?provider=${p}` }))
+      ]);
+      if (accRes.status !== 200 || !Array.isArray(accRes.data?.accounts)) return empty;
+      const accounts = accRes.data.accounts
+        .filter(a => a && ROUTER_PROVIDERS.includes(String(a.provider || '').toLowerCase()))
+        .map(a => {
+          const modeInfo = resolveAccountTransport(a);
+          return {
+            id: String(a.id),
+            provider: String(a.provider).toLowerCase(),
+            label: String(a.label || ''),
+            email: String(a.email || ''),
+            execution_mode: modeInfo.executionMode,
+            transport: modeInfo.transport,
+            status: String(a.status || 'active').toLowerCase(),
+            is_sticky: Boolean(a.is_sticky),
+            is_provider_sticky: Boolean(a.is_sticky || a.is_provider_sticky)
+          };
+        });
+      const providerPins = Object.fromEntries(ROUTER_PROVIDERS.map(provider => [
+        provider,
+        accounts.find(a => a.provider === provider && a.is_sticky) ||
+          accounts.find(a => a.provider === provider && a.is_provider_sticky) || null
+      ]));
+      const rawModels = modRes.status === 200 && Array.isArray(modRes.data?.models) ? modRes.data.models : [];
+      const seenModels = new Set();
+      const models = [];
+      for (const m of rawModels) {
+        if (!m) continue;
+        const provider = String(m.provider || '').toLowerCase();
+        const id = String(m.id || '').trim();
+        if (!id || !ROUTER_PROVIDERS.includes(provider)) continue;
+        const dedupKey = `${provider}:${id.toLowerCase()}`;
+        if (seenModels.has(dedupKey)) continue;
+        seenModels.add(dedupKey);
+        const isAuto = id.toLowerCase() === 'auto';
+        const supportsReasoning = !isAuto && m.supports_reasoning !== false;
+        const rawTransports = m.transports && typeof m.transports === 'object' && !Array.isArray(m.transports) ? m.transports : null;
+        const supportedTransports = [];
+        const transportEfforts = {};
+        const union = new Set();
+        if (isAuto) {
+          supportedTransports.push('web');
+          for (const t of ROUTER_TRANSPORTS) transportEfforts[t] = [];
+        } else if (rawTransports) {
+          for (const t of ROUTER_TRANSPORTS) {
+            const cfg = rawTransports[t];
+            const slug = cfg ? (cfg.wireSlug === undefined ? id : cfg.wireSlug) : null;
+            if (slug) supportedTransports.push(t);
+            const effs = (cfg && supportsReasoning && cfg.reasoningType !== 'none')
+              ? (Array.isArray(cfg.reasoningEfforts) ? cfg.reasoningEfforts.map(e => String(e).toLowerCase()) : ['low', 'medium', 'high'])
+              : [];
+            transportEfforts[t] = effs;
+            effs.forEach(e => union.add(e));
+          }
+        } else {
+          supportedTransports.push(...ROUTER_TRANSPORTS);
+          const fallbackEffs = supportsReasoning ? ['low', 'medium', 'high', 'xhigh', 'max'] : [];
+          transportEfforts.web = fallbackEffs.slice(0, 3);
+          transportEfforts.api = transportEfforts.ide = fallbackEffs;
+          fallbackEffs.forEach(e => union.add(e));
+        }
+        models.push({
+          id,
+          provider,
+          name: String(m.name || id),
+          supports_reasoning: supportsReasoning,
+          default_effort: String(m.default_effort || 'medium').toLowerCase(),
+          supportedTransports,
+          efforts: Array.from(union),
+          transportEfforts
+        });
+      }
+      const configs = Object.fromEntries(ROUTER_PROVIDERS.map((provider, idx) => {
+        const cfg = cfgRes[idx]?.status === 200 && cfgRes[idx].data?.config ? cfgRes[idx].data.config : null;
+        return [provider, {
+          provider,
+          modelId: String(cfg?.modelId || 'auto'),
+          reasoningStep: Number.isInteger(cfg?.reasoningStep) ? cfg.reasoningStep : 3
+        }];
+      }));
+      return {
+        available: true,
+        stickyAccountId: accounts.find(a => a.is_sticky)?.id || null,
+        providerPins,
+        accounts,
+        models,
+        configs
+      };
+    } catch { /* Local server offline: renderer degrades cleanly to offline hint. */ }
+    return empty;
+  }
+
+  function resolveWindowWorkspaceTargets(current) {
+    const wsPath = resolveWorkspaceFsPath(current.workspace, vscode);
+    return {
+      wsPath,
+      targets: Array.from(new Set([
+        wsPath,
+        ...(vscode.workspace.workspaceFolders || []).map(f => f?.uri?.fsPath).filter(Boolean)
+      ].filter(Boolean)))
+    };
+  }
+
+  function readWindowRouterMode(current) {
+    const { targets } = resolveWindowWorkspaceTargets(current);
+    let routerMode = { enabled: false, revision: 0 };
+    for (const p of targets) {
+      const candidate = readRouterModeState(p, modeRoot);
+      if (candidate.enabled) { routerMode = candidate; break; }
+      if (candidate.revision > routerMode.revision) routerMode = candidate;
+    }
+    return routerMode;
+  }
+
+  function persistWindowRouterMode(current, enabled) {
+    const { wsPath, targets } = resolveWindowWorkspaceTargets(current);
+    if (!targets.length) return null;
+    let saved = null;
+    for (const targetWs of targets) {
+      const next = writeRouterModeState(targetWs, enabled, modeRoot);
+      if (!saved || targetWs === wsPath) saved = next;
+    }
+    return { saved, targets };
+  }
+
   /** Inject button and CSS into the matching chat iframe. */
   async function inject(current) {
     if (stopped || !vscode.workspace.isTrusted || !matchesWorkspace(vscode, current.workspace)) {
       throw new Error('Project của khung chat không còn thuộc cửa sổ này.');
     }
-    const setting = await readContextSetting(current);
+    const [setting, routerCatalog] = await Promise.all([
+      readContextSetting(current),
+      readRouterCatalog()
+    ]);
     current.contextConfirmed = Boolean(setting);
+    current.routerCatalogConfirmed = Boolean(routerCatalog.available);
+    current.lastRouterCatalogJson = JSON.stringify(routerCatalog);
+    current.catalogTick = 0;
+    const routerMode = readWindowRouterMode(current);
     const expression = createRendererExpression({
       owner: current.owner,
       binding: BINDING,
@@ -139,7 +379,9 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
       workspace: current.workspace,
       contextLevel: setting?.level,
       contextRevision: setting?.revision,
-      contextAvailable: Boolean(setting)
+      contextAvailable: Boolean(setting),
+      routerModeEnabled: Boolean(routerMode.enabled),
+      routerCatalog
     });
     const result = await evaluate(current.client, expression);
     if (!result?.installed) throw new Error('Composer button not installed in Anti IDE chat iframe.');
@@ -147,14 +389,32 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     report(`Connected to Anti IDE window ${windowId}; composer buttons: ${result.buttons}. No prompt sent.`);
   }
 
+  let captureFailure = '';
+
+  /**
+   * Capture the composer's mention baseline before attaching a document.
+   *
+   * @note Read-only (nothing is dispatched). Single attempt by design: the observed failure (`editor_count_2`)
+   * was a persistent UI state, not a timing race, and is handled by composer selection in draft-spacing.cjs.
+   * Safety is unchanged: attaching still requires a verified baseline. The failure reason is kept in
+   * `captureFailure` so the error/log show the real cause instead of a generic message.
+   *
+   * @returns {Promise<object|null>} Baseline with owner/workspace, or `null` (reason in `captureFailure`).
+   */
   async function captureSpacing() {
+    captureFailure = '';
     const current = entry;
-    if (stopped || !current?.ready || current.client.closed) return null;
-    try {
-      const before = await evaluate(current.client, `(() => { const before = (${createDraftSpacing.toString()})().capture(); return before && { ...before, route: location.pathname }; })()`);
-      return entry === current && Array.isArray(before?.mentions)
-        ? { ...before, owner: current.owner, workspace: current.workspace } : null;
-    } catch { return null; }
+    if (stopped || !current || current.client.closed) captureFailure = 'session_closed';
+    else if (!current.ready) captureFailure = 'renderer_not_ready';
+    else {
+      try {
+        const before = await evaluate(current.client, `(() => { const draft = (${createDraftSpacing.toString()})(); const before = draft.capture(); return before ? { ...before, route: location.pathname } : { failure: draft.why() }; })()`);
+        if (entry === current && Array.isArray(before?.mentions)) return { ...before, owner: current.owner, workspace: current.workspace };
+        captureFailure = entry === current ? (before?.failure || 'unknown') : 'session_changed';
+      } catch (error) { captureFailure = `evaluate_failed: ${String(error?.message || error).slice(0, 80)}`; }
+    }
+    output.warn(`Không chụp được bản nháp (${captureFailure}).`);
+    return null;
   }
 
   async function normalizeSpacing(before) {
@@ -191,6 +451,84 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
     try { payload = JSON.parse(event.params.payload); } catch { return; }
     if (stopped || suspended || !vscode.workspace.getConfiguration('agentsfullai.chatButton').get('enabled', true) ||
       payload.owner !== current.owner) return;
+
+    if (payload.action === 'refresh_router_catalog') {
+      const catalog = await readRouterCatalog();
+      current.routerCatalogConfirmed = Boolean(catalog.available);
+      current.lastRouterCatalogJson = JSON.stringify(catalog);
+      await evalIfLive(current, `globalThis.${KEY}?.updateRouterCatalog(${current.lastRouterCatalogJson})`);
+      return;
+    }
+
+    if (payload.action === 'select_router_target') {
+      const seq = Number.isSafeInteger(payload.seq) ? payload.seq : 0;
+      const provider = String(payload.provider || '').trim().toLowerCase();
+      if (!ROUTER_PROVIDERS.includes(provider)) return;
+      const modelId = String(payload.modelId || 'auto').trim() || 'auto';
+      const reasoningStep = Number.isInteger(payload.reasoningStep) ? payload.reasoningStep : 3;
+      try {
+        const res = await httpJsonRequest({
+          method: 'POST',
+          path: '/api/accounts/model-config',
+          body: { provider, activateProvider: true, config: { modelId, reasoningStep } }
+        });
+        if (res.status === 200 && res.data?.success !== false) {
+          const catalog = await readRouterCatalog();
+          current.routerCatalogConfirmed = Boolean(catalog.available);
+          current.lastRouterCatalogJson = JSON.stringify(catalog);
+          const activeAcc = catalog.accounts.find(a => a.is_sticky);
+          const activated = res.data?.activated !== false && Boolean(activeAcc && activeAcc.provider === provider);
+          const modeState = activated ? persistWindowRouterMode(current, true)?.saved : readWindowRouterMode(current);
+          output.info(`Updated Router via Select Model: ${provider}/${modelId} (step ${reasoningStep}, activated=${activated})`);
+          await evalIfLive(current, `globalThis.${KEY}?.applyRouterMutationResult(${JSON.stringify({
+            ok: true,
+            seq,
+            enabled: Boolean(modeState?.enabled),
+            revision: modeState?.revision ?? 0,
+            catalog
+          })})`);
+          const fallbackWarn = !activated
+            ? (!catalog.providerPins?.[provider]
+              ? `Chưa có tài khoản ${provider.toUpperCase()} nào được ghim trên Web Local (:8787). Đã lưu cấu hình Model; hãy ghim 1 tài khoản ${provider.toUpperCase()} trên Web Local để kích hoạt.`
+              : `Máy chủ Web Local (:8787) chưa chuyển sang ${provider.toUpperCase()} — hãy khởi động lại Server Fastify để nạp cơ chế ghim 1:1 mới.`)
+            : '';
+          const warningText = res.data?.warning || fallbackWarn;
+          if (warningText) notifyRouterWarning(warningText);
+          return;
+        }
+        const errMsg = String(res.data?.error || `Web Local từ chối cập nhật (HTTP ${res.status}).`);
+        output.warn(`Router submenu mutation rejected (${res.status}): ${errMsg}`);
+        notifyRouterWarning(errMsg);
+      } catch (err) {
+        const errMsg = `Không kết nối được Web Local (:8787): ${err.message}`;
+        output.warn(errMsg);
+        vscode.window?.setStatusBarMessage?.(`Model Router: ${errMsg}`, 6000);
+      }
+      const prevMode = readWindowRouterMode(current);
+      const fallbackCatalog = await readRouterCatalog();
+      current.routerCatalogConfirmed = Boolean(fallbackCatalog.available);
+      current.lastRouterCatalogJson = JSON.stringify(fallbackCatalog);
+      await evalIfLive(current, `globalThis.${KEY}?.applyRouterMutationResult(${JSON.stringify({
+        ok: false, seq, enabled: Boolean(prevMode.enabled), revision: prevMode.revision, catalog: fallbackCatalog
+      })})`);
+      return;
+    }
+
+    if (payload.action === 'set_router_mode') {
+      const enabled = Boolean(payload.enabled);
+      const seq = Number.isSafeInteger(payload.seq) ? payload.seq : 0;
+      try {
+        const persisted = persistWindowRouterMode(current, enabled);
+        if (!persisted) return;
+        const { saved, targets } = persisted;
+        output.info(`Updated Orchestrator [Mod] router mode: ${saved.enabled ? 'ON' : 'OFF'} (rev ${saved.revision}) for ${targets.join(', ')}`);
+        await evalIfLive(current, `globalThis.${KEY}?.updateRouterMode(${saved.enabled}, ${saved.revision}, 'saved', ${seq})`);
+      } catch (err) {
+        output.warn(`Failed to persist Orchestrator [Mod] router mode: ${err.message}`);
+        await evalIfLive(current, `globalThis.${KEY}?.updateRouterMode(null, null, 'error', ${seq})`);
+      }
+      return;
+    }
 
     if (payload.action === 'set_context_level') {
       const level = payload.level;
@@ -232,8 +570,7 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
       if (!vscode.window.state.focused || !vscode.workspace.isTrusted) throw new Error('Hãy focus đúng cửa sổ Anti IDE và tin cậy project trước khi đính kèm.');
       const actual = await evaluate(current.client, 'location.href');
       if (chatWorkspace({ type: 'iframe', url: actual }) !== current.workspace) throw new Error('Project của khung chat đã thay đổi; chưa đính kèm.');
-      const spacingBefore = await captureSpacing();
-      receipt = await controller.attach(payload.documentId, current.workspace, { spacingBefore, confirmAttachment, normalizeSpacing });
+      receipt = await controller.attach(payload.documentId, current.workspace, { captureSpacing, spacingFailure: () => captureFailure, confirmAttachment, normalizeSpacing });
       if (receipt.status === 'attached') {
         selectedId = receipt.id;
         output.info(`Attached ${receipt.label} (${receipt.source}): ${receipt.path}. No prompt sent.`);
@@ -346,12 +683,25 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
           const count = await evaluate(entry.client, `(${chatWorkspace.toString()})({type:'iframe',url:location.href}) !== ${JSON.stringify(entry.workspace)} ? -2 : (globalThis.${KEY}?.owner===${JSON.stringify(entry.owner)}?globalThis.${KEY}.renew():-1)`);
           if (count === -2) throw new Error('Project của khung chat đã thay đổi; đang xác minh lại cửa sổ.');
           if (count === -1 || count === undefined) await inject(entry);
-          else if (!entry.contextConfirmed) {
+          else {
             const current = entry;
-            const setting = await readContextSetting(current);
-            if (setting && entry === current && !stopped) {
-              await evaluate(current.client, `globalThis.${KEY}?.updateSlider(${setting.level}, ${setting.revision})`);
-              if (entry === current && !stopped) current.contextConfirmed = true;
+            if (!current.contextConfirmed) {
+              const setting = await readContextSetting(current);
+              if (setting && entry === current && !stopped) {
+                await evaluate(current.client, `globalThis.${KEY}?.updateSlider(${setting.level}, ${setting.revision})`);
+                if (entry === current && !stopped) current.contextConfirmed = true;
+              }
+            }
+            if (entry === current && !stopped && (!current.routerCatalogConfirmed || ((current.catalogTick = (current.catalogTick || 0) + 1) % (vscode.window?.state?.focused === false ? 5 : 2) === 0))) {
+              const catalog = await readRouterCatalog();
+              if (catalog.available && entry === current && !stopped) {
+                const nextJson = JSON.stringify(catalog);
+                if (nextJson !== current.lastRouterCatalogJson) {
+                  await evaluate(current.client, `globalThis.${KEY}?.updateRouterCatalog(${nextJson})`);
+                  if (entry === current && !stopped) current.lastRouterCatalogJson = nextJson;
+                }
+                if (entry === current && !stopped) current.routerCatalogConfirmed = true;
+              }
             }
           }
         }
@@ -428,4 +778,4 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'model
   };
 }
 
-module.exports = { createIdeSession };
+module.exports = { createIdeSession, normalizeWorkspaceKey, readRouterModeState, writeRouterModeState };

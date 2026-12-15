@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Install only this integration. Reject unmanaged collisions before any write.
  * Existing config bytes and unrelated skills are preserved; repeated installs are no-ops.
- * @param {{codexHome?:string, repoRoot?:string, nodePath?:string}} options
+ * @param {{codexHome?:string, repoRoot?:string, nodePath?:string, platform?:string}} options
  * @returns {{changed:boolean, configPath:string, skillPath:string}}
  */
-export function install({codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), repoRoot = path.resolve(here, '../..'), nodePath = process.execPath} = {}) {
+export function install({codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), repoRoot = path.resolve(here, '../..'), nodePath = process.execPath, platform = process.platform} = {}) {
   const configPath = path.join(codexHome, 'config.toml');
   const skillPath = path.join(codexHome, 'skills', 'model-router');
   const begin = '# BEGIN AgentsFullAI Codex Model Router';
@@ -17,12 +17,24 @@ export function install({codexHome = process.env.CODEX_HOME || path.join(os.home
   const original = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';
   const eol = original.includes('\r\n') ? '\r\n' : '\n';
   const packageRoot = path.join(repoRoot, 'agents-ai-local');
-  if (!fs.existsSync(path.join(packageRoot, 'src/mcp/server.js'))) throw new Error('MCP entrypoint missing');
+  const devMcpEntry = path.join(packageRoot, 'src/mcp/server.js');
+  const releaseExe = path.join(repoRoot, 'AgentsAI-Server.exe');
+  const releaseCjs = path.join(repoRoot, 'server.cjs');
+  let mcpCmd, mcpArgs, mcpCwd, runMode;
+  if (fs.existsSync(devMcpEntry)) {
+    mcpCmd = nodePath; mcpArgs = [devMcpEntry]; mcpCwd = packageRoot; runMode = 'mcp-stdio';
+  } else if (platform === 'win32' && fs.existsSync(releaseExe)) {
+    mcpCmd = releaseExe; mcpArgs = ['--mcp']; mcpCwd = repoRoot; runMode = 'mcp';
+  } else if (fs.existsSync(releaseCjs)) {
+    mcpCmd = nodePath; mcpArgs = [releaseCjs, '--mcp']; mcpCwd = repoRoot; runMode = 'mcp';
+  } else {
+    throw new Error('MCP entrypoint missing');
+  }
   const block = [begin, '[mcp_servers.agents-ai-local]',
-    'command = ' + JSON.stringify(nodePath),
-    'args = [' + JSON.stringify(path.join(packageRoot, 'src/mcp/server.js')) + ']',
-    'cwd = ' + JSON.stringify(packageRoot), 'startup_timeout_sec = 30', 'tool_timeout_sec = 420',
-    '[mcp_servers.agents-ai-local.env]', 'RUN_MODE = "mcp-stdio"', end].join(eol);
+    'command = ' + JSON.stringify(mcpCmd),
+    'args = [' + mcpArgs.map(a => JSON.stringify(a)).join(', ') + ']',
+    'cwd = ' + JSON.stringify(mcpCwd), 'startup_timeout_sec = 30', 'tool_timeout_sec = 420',
+    '[mcp_servers.agents-ai-local.env]', 'RUN_MODE = ' + JSON.stringify(runMode), end].join(eol);
   const start = original.indexOf(begin), finish = original.indexOf(end);
   if ((start < 0) !== (finish < 0) || (start >= 0 && finish < start)) throw new Error('Incomplete managed config block');
   const outside = start < 0 ? original : original.slice(0,start) + original.slice(finish+end.length);

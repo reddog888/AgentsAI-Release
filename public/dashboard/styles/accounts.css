@@ -102,6 +102,10 @@
   background-color: rgba(14, 20, 32, 0.85);
 }
 
+.acc-card.is-provider-pinned {
+  border-color: rgba(129, 140, 248, 0.26);
+}
+
 .acc-card.is-native-live {
   border-color: rgba(52, 211, 153, 0.22);
   background-color: rgba(16, 185, 129, 0.03);
@@ -115,6 +119,11 @@
 .acc-card.is-native-live.is-sticky-active {
   border-color: rgba(0, 240, 255, 0.35);
   background-color: rgba(0, 240, 255, 0.04);
+}
+
+.acc-card.is-native-live.is-provider-pinned {
+  border-color: rgba(129, 140, 248, 0.36);
+  background-color: rgba(99, 102, 241, 0.04);
 }
 
 .acc-card-top {

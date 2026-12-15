@@ -7,12 +7,48 @@
  * Serialized into the verified Google frame; keep independent of module closures.
  */
 function createDraftSpacing() {
+  const SELECTOR = '[id="antigravity.agentSidePanelInputBox"] [contenteditable="true"]';
+  const hasLexical = el => typeof el?.__lexicalEditor?.getEditorState === 'function' &&
+    typeof el.__lexicalEditor.update === 'function' && typeof el.__lexicalEditor.read === 'function';
+  /** A composer the user can actually type in: laid out, not hidden and not disabled/read-only. */
+  function usable(el) {
+    if (typeof el.getClientRects !== 'function' || el.getClientRects().length === 0) return false;
+    if (el.getAttribute?.('aria-disabled') === 'true' || el.getAttribute?.('aria-readonly') === 'true') return false;
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    return !style || (style.visibility !== 'hidden' && style.display !== 'none');
+  }
+  /**
+   * Composer candidates. A single match is used as-is (previous behaviour).
+   * @note With several matches (observed: one chat session kept a second composer mounted, reported as
+   * `editor_count_2`; cause inside the Google chat UI is unknown) only the usable ones count, so a leftover
+   * hidden/disabled composer cannot block attaching; if more than one remains usable the result stays
+   * ambiguous and attaching fails closed.
+   */
+  function roots() {
+    const all = [...document.querySelectorAll(SELECTOR)];
+    return all.length > 1 ? all.filter(usable) : all;
+  }
   function editor() {
-    const roots = document.querySelectorAll('[id="antigravity.agentSidePanelInputBox"] [contenteditable="true"]');
-    if (roots.length !== 1) return;
-    const root = roots[0], api = root.__lexicalEditor;
-    if (typeof api?.getEditorState !== 'function' || typeof api?.update !== 'function' || typeof api?.read !== 'function') return;
+    const list = roots();
+    if (list.length !== 1) return;
+    const root = list[0], api = root.__lexicalEditor;
+    if (!hasLexical(root)) return;
     return { root, api };
+  }
+  /**
+   * Reason code explaining why `editor()`/`capture()` returned nothing.
+   * @note Read-only diagnostics so the host can report an actionable cause instead of a generic failure.
+   * For several matches the code carries per-composer flags: `v` = usable/visible, `l` = Lexical ready.
+   * @returns {string} `editor_count_N[_usable_M[flags]]` | `lexical_missing` | `state_unreadable`.
+   */
+  function why() {
+    const all = [...document.querySelectorAll(SELECTOR)];
+    const list = roots();
+    if (list.length !== 1) {
+      if (all.length <= 1) return `editor_count_${all.length}`;
+      return `editor_count_${all.length}_usable_${list.length}[${all.map(el => `v${usable(el) ? 1 : 0}l${hasLexical(el) ? 1 : 0}`).join(',')}]`;
+    }
+    return hasLexical(list[0]) ? 'state_unreadable' : 'lexical_missing';
   }
   function capture() {
     const current = editor();
@@ -173,7 +209,7 @@ function createDraftSpacing() {
     });
     return true;
   }
-  return { capture, confirmFile, normalize, restoreFocus };
+  return { capture, why, confirmFile, normalize, restoreFocus };
 }
 module.exports = { createDraftSpacing };
 

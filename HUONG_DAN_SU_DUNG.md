@@ -24,12 +24,12 @@ Khi tiếp nhận yêu cầu từ người dùng, AI hỗ trợ vui lòng làm t
    - Trên Windows: Chạy `Start.vbs` (hoặc `npm start`).
    - Trên macOS / Linux: Chạy `./start.sh` (hoặc `node agents-ai-local/src/server.js`).
 4. **Hướng dẫn người dùng**:
-   - Truy cập Web Dashboard tại `http://127.0.0.1:8787/dashboard` để thêm tài khoản (OpenAI, Claude, Gemini) và bấm **Ghim (Sử dụng)** 1 tài khoản mong muốn.
+   - Truy cập Web Dashboard tại `http://127.0.0.1:8787/dashboard` để thêm tài khoản (OpenAI, Claude, Gemini) và bấm **Ghim (Sử dụng)** theo mô hình `1:1 = 3` (`1 ĐANG DÙNG` tại `global_sticky` + tối đa `2 ĐÃ GHIM` dự phòng cho 2 hãng còn lại).
    - Nạp thư mục `chrome-extension/` vào Chrome/Brave/Edge qua `chrome://extensions/` (Developer Mode -> Load Unpacked).
    - Cài đặt extension `.vsix` tương ứng trong thư mục `extensions/` hoặc `tools/` vào IDE của người dùng (trên Windows Antigravity IDE `v2.8+` → `v2.10.0+`, cài `agentsfullai-model-router-anti-ide-0.3.1.vsix` kèm khởi động Server sẽ tự động bật **Change Account Dual Auto-Heal**, hoặc chạy tay `npm run patch:ide`).
    - Thêm cấu hình MCP từ file `mcp-config-sample.json` vào file cấu hình của IDE (MCP tự động nối đúng DB của Build hoặc Dev nhờ Active Instance Auto-Switching).
    - Chạy `node scripts/install-native-emergency-halt.mjs` (khi ở `AgentsAI-Release`) hoặc `node agents-ai-local/scripts/install-native-emergency-halt.mjs` (khi ở repo nguồn) để cài **Hook Phanh Khẩn Cấp** (tự động báo rõ lý do khi dừng, chống AI bịa đặt) và **Plugin + Logo `agentsfullai-local`** vào `~/.gemini/config/`. Khi khởi động Server (`Start.vbs` / `npm start`), hệ thống cũng tự đồng bộ `.ai/`, `ai-core/` (bộ tài liệu để máy mới tự tạo quy tắc AI/Harness riêng) và Plugin/Logo về `~/.gemini/config/`.
-5. **Bảo toàn bất biến**: Tuyệt đối không can thiệp auto-rotate tài khoản, bảo toàn nguyên tắc **Global Single Sticky** và 12 Bất biến hệ thống trong `AGENTS.md`.
+5. **Bảo toàn bất biến**: Tuyệt đối không can thiệp auto-rotate tài khoản, bảo toàn nguyên tắc **Ghim Độc Tôn 1:1 Theo Hãng (Global Active Sticky + Per-Provider Sticky 1:1 = 3)** và 12 Bất biến hệ thống trong `AGENTS.md`.
 
 ---
 
@@ -95,7 +95,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
       "remote-debugging-port": "9337"
     }
     ```
-  - Khởi động lại hoàn toàn Antigravity IDE. Thanh Composer sẽ có **Nút Ngữ Cảnh (`Low`, `Medium`, `High`, `Max`)** và **Nút Tài Liệu AI**.
+  - Khởi động lại hoàn toàn Antigravity IDE. Thanh Composer sẽ có mục **`Orchestrator <Model> <Effort> [Mod]`** ngay trong menu **`Select Model`** (submenu 2 cấp `[Gemini | GPT | Claude] → Model → Effort`), cùng **Nút Tài Liệu AI** và **Nút Ngữ Cảnh (`Low`, `Medium`, `High`, `Max`)**.
   - Nút **Change Account** trong trang *Settings -> Account* và Status Bar của Antigravity IDE `v2.8+` → `v2.10.0+` (đổi tài khoản Native tức thì từ Token Vault trên Web Local mà không ghi đè ghim `global_sticky`) nay được tự động kiểm tra và khôi phục bởi **Dual Auto-Heal** mỗi khi bật Server hoặc mở Antigravity IDE đã cài extension `0.3.1` (nếu vừa update IDE, bấm **"Reload Window"** theo thông báo là hiện lại). Khi cần chạy tay cưỡng bức:
     ```bash
     node scripts/patch-agy-change-account.mjs
@@ -158,8 +158,8 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 1. Bản lõi chuẩn `~/.gemini/config/.ai/model-router.md` được đồng bộ tự động khi khởi chạy Server/MCP, và kỹ năng `@model-router` hoạt động xuyên mọi workspace (có thể sao chép thêm `.agents/skills/model-router/SKILL.md` vào dự án mới nếu cần; **không** sao chép `AGENTS.md` của AgentsFullAI sang dự án khác vì đó là luật riêng của repo AgentsFullAI).
 2. Trong khung chat IDE (Antigravity IDE, Cursor, Claude Code...):
-   - **Gõ lệnh**: `@model-router <nội dung yêu cầu lập trình>`
-   - Hoặc bấm chọn mục `model-router` từ Nút Tài Liệu trên thanh Composer.
+   - **Chọn trên Antigravity IDE**: Mở **`Select Model`** trên thanh Composer và chọn **`Orchestrator <Model> <Effort> [Mod]`** (hover `>` để chuyển nhanh `[Gemini | GPT | Claude] → Model → Effort`).
+   - **Hoặc gõ lệnh**: `@model-router <nội dung yêu cầu lập trình>` (hoặc đính kèm `@[.ai/model-router.md]`).
 3. Hệ thống sẽ:
    - Tự động kiểm tra tiền trạm (<5ms) qua `preflight_check`.
    - Điều phối tác vụ đến **đúng Provider (Gemini / Claude / OpenAI)**, đúng model và Reasoning Effort đang được Ghim trên Web Dashboard!
@@ -167,10 +167,10 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 ---
 
-## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.24)
+## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.25)
 
 - Địa chỉ truy cập: `http://127.0.0.1:8787/dashboard`
-- **Ghim Tài Khoản Duy Nhất (Global Single Sticky)**: Bấm vào thẻ tài khoản bất kỳ để đưa vào trạng thái "Đang dùng". Hệ thống duy nhất 1 tài khoản hoạt động toàn cục, loại trừ hoàn toàn rủi ro auto-rotation ngầm làm rò rỉ token.
+- **Ghim Độc Tôn 1:1 Theo Hãng (`1 ĐANG DÙNG` + `2 ĐÃ GHIM`)**: Bấm vào thẻ tài khoản bất kỳ để đưa vào trạng thái `"ĐANG DÙNG"` (`global_sticky`) đồng thời giữ tối đa `1:1` tài khoản ghim dự phòng (`sticky_<provider>`) cho mỗi hãng AI khác — đồng bộ hai chiều với `Select Model → Orchestrator [Mod]` trên Antigravity IDE và loại trừ hoàn toàn rủi ro auto-rotation ngầm.
 - **Thao Tác Thẻ Tài Khoản & API Gateway Info Modal**:
   - `Làm mới`: Làm mới trạng thái kết nối và đồng bộ Quota thời gian thực.
   - `Chat mới`: Đặt lại phiên làm việc sạch sẽ, bắt đầu ngữ cảnh mới mà không bị dính lịch sử cũ.

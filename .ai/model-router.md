@@ -7,8 +7,9 @@ description: Hybrid Universal Router (v0.7.17) dùng Web Local/SQLite làm ngu�
 
 > ⚡ **Điều Kiện Kích Hoạt Có Thẩm Quyền (Authoritative Activation Directive)**:  
 > Kích hoạt quy trình điều phối Model Router khi đáp ứng **BẤT KỲ ĐIỀU KIỆN NÀO** sau đây:  
-> 1. Người dùng gõ cú pháp `@model-router` (hoặc lệnh slash `/model-router`) trong phiên chat.  
-> 2. **HOẶC tài liệu này được đính kèm vào phiên chat** (thông qua nút chọn tài liệu `model-router` trên thanh công cụ Extension hoặc cú pháp đính kèm `@[...model-router.md]`).  
+> 1. Người dùng đang chọn **`Orchestrator <Model> <Effort> [Mod]`** trong `Select Model` của Antigravity IDE (khi gửi prompt có khối chỉ thị `[CHẾ ĐỘ ORCHESTRATOR MOD]` từ Extension).  
+> 2. Người dùng gõ cú pháp `@model-router` (hoặc lệnh slash `/model-router`) trong phiên chat.  
+> 3. **HOẶC tài liệu này được đính kèm vào phiên chat** (qua cú pháp đính kèm `@[...model-router.md]`).  
 > 
 > **Kích hoạt theo yêu cầu:** Khi người dùng yêu cầu gọi model-router hoặc chủ động chọn/đính kèm tài liệu này để điều phối, caller (Codex hoặc Anti IDE) thực hiện preflight_check rồi delegate_ai theo quy trình dưới đây. Ngoại lệ duy nhất không kích hoạt API là khi người dùng chỉ thị rõ ràng chỉnh sửa chính văn bản tài liệu này. Mọi yêu cầu đánh giá, nhận xét, suy luận, lập kế hoạch hay lập trình có kèm @model-router BẮT BUỘC PHẢI DISPATCH QUA MCP (preflight_check -> delegate_ai), tuyệt đối cấm Native tự ý trả lời chay. Nếu người dùng chỉ thị không gọi Router thì không dispatch. Phép thử kết nối dùng luồng connection_probe riêng.
 > 
@@ -21,7 +22,7 @@ description: Hybrid Universal Router (v0.7.17) dùng Web Local/SQLite làm ngu�
 > **Phân định thẩm quyền giữa Router và Dự án gọi**:
 > - **Quy tắc Router** (đặc tả này): Điều phối hành vi giao tiếp MCP, khóa an toàn tài khoản ghim, phân định ranh giới 3 trụ cột (ADR-012), kiểm soát hạn mức Quota, phanh khẩn cấp (Emergency Halt) và phân định vai trò Bộ Não — Chân Tay.
 > - **Quy tắc Dự án** (`AGENTS.md` / `GEMINI.md` của workspace hiện hành): Quyết định toàn bộ phong cách lập trình, kiến trúc nghiệp vụ, stack công nghệ và logic kiểm thử của dự án đó. Model Router không áp đặt quy chuẩn code nội bộ của AgentsFullAI lên dự án ngoài.
-> - **Bảo Toàn Phạm Vi Dự Án Ngoài (Cross-Project Caller Guarantees)**: Khi người dùng kích hoạt Model Router từ một dự án khác (ví dụ: `d:\Quan_ly_server_android\Voxen\...`) bằng cách gõ `@model-router` hoặc bấm chọn đính kèm `model-router.md`, caller **phải truyền `workspace_id` và `workspace_root` là đường dẫn tuyệt đối của chính dự án đó**. Tuyệt đối không thay thế bằng đường dẫn của AgentsFullAI. Mọi tài liệu và file đọc/sửa chỉ diễn ra trong phạm vi của workspace đang gọi.
+> - **Bảo Toàn Phạm Vi Dự Án Ngoài (Cross-Project Caller Guarantees)**: Khi người dùng kích hoạt Model Router từ một dự án khác (ví dụ: `d:\Quan_ly_server_android\Voxen\...`) bằng cách chọn `Orchestrator [Mod]` trong `Select Model`, gõ `@model-router` hoặc đính kèm `model-router.md`, caller **phải truyền `workspace_id` và `workspace_root` là đường dẫn tuyệt đối của chính dự án đó**. Tuyệt đối không thay thế bằng đường dẫn của AgentsFullAI. Mọi tài liệu và file đọc/sửa chỉ diễn ra trong phạm vi của workspace đang gọi.
 
 > **Bắt buộc phân tách phiên:** Mỗi lệnh `delegate_ai` phải truyền `workspace_id` ổn định và `ide_conversation_id` (hoặc `conversation_id`) của chính phiên IDE đang mở. Không được dùng `default`, không suy đoán theo Brain sửa gần nhất. Thiếu một trong hai thì Router phanh `SESSION_SCOPE_REQUIRED`; điều này ngăn lây ngữ cảnh giữa project/chat khác nhau.
 
@@ -35,7 +36,7 @@ description: Hybrid Universal Router (v0.7.17) dùng Web Local/SQLite làm ngu�
 
 ### Khởi tạo Session Scope trước khi gọi MCP
 
-Ngay khi Model Router được kích hoạt (qua `@model-router`, `/model-router`, hoặc khi tài liệu `model-router.md` được đính kèm vào phiên chat), caller phải dựng và giữ nguyên các giá trị sau trong toàn bộ task:
+Ngay khi Model Router được kích hoạt (qua `Orchestrator [Mod]` trong `Select Model`, `@model-router`, `/model-router`, hoặc khi tài liệu `model-router.md` được đính kèm vào phiên chat), caller phải dựng và giữ nguyên các giá trị sau trong toàn bộ task:
 
 1. `workspace_id`: đường dẫn tuyệt đối đã chuẩn hóa của workspace IDE hiện tại (ví dụ: `D:\Du_an_khac` hoặc `D:\Quan_ly_server_android\Voxen\projects\ToolAutoUpContent`). Tuyệt đối không thay thế bằng đường dẫn của AgentsFullAI khi đang ở dự án khác; không dùng tên project rút gọn, thư mục làm việc ngầm định hoặc chuỗi `default`.
 2. `workspace_root`: đường dẫn thư mục gốc tuyệt đối của workspace hiện tại (thường bằng `workspace_id`).

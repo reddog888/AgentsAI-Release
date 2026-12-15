@@ -98,7 +98,7 @@ async function main() {
   await tick(); await tick();
   assert.equal(discoveries, discoveryCount); assert.equal(injected, 1);
   const client = clients.find(item => item.id === 'chat').client;
-  const event = (requestId, documentId = 'model-router', requestOwner = owner) => ({ method: 'Runtime.bindingCalled', params: { name: '__agentsfullaiVscodeDocument', payload: JSON.stringify({ owner: requestOwner, requestId, documentId }) } });
+  const event = (requestId, documentId = 'fullstack', requestOwner = owner) => ({ method: 'Runtime.bindingCalled', params: { name: '__agentsfullaiVscodeDocument', payload: JSON.stringify({ owner: requestOwner, requestId, documentId }) } });
   client.listener(event('one')); client.listener(event('one')); await drain();
   assert.equal(calls.length, 1); assert.equal(calls[0].workspace, 'file:///D:/project');
   assert.equal(normalizations, 1); // false is a safe no-op, never a second formatting attempt.
@@ -106,7 +106,7 @@ async function main() {
   assert.equal(await session.normalizeSpacing({ ...snapshot, owner: 'another-frame' }), false);
   assert.equal(await session.normalizeSpacing({ ...snapshot, workspace: 'file:///D:/other' }), false);
   assert.equal(normalizations, 1);
-  client.listener(event('two', 'other')); client.listener(event('three', 'model-router', 'wrong-owner')); await drain(); assert.equal(calls.length, 1);
+  client.listener(event('two', 'other')); client.listener(event('three', 'fullstack', 'wrong-owner')); await drain(); assert.equal(calls.length, 1);
   location = chatUrl.replace('D%3A%2Fproject', 'D%3A%2Fother'); client.listener(event('four')); await drain(); assert.equal(calls.length, 1); assert.equal(errors.length, 1);
   location = chatUrl; vscode.window.state.focused = false; client.listener(event('five')); await drain(); assert.equal(calls.length, 1);
   session.dispose(); await drain(); assert.equal(timers.size, 0); assert.equal(client.closed, true);

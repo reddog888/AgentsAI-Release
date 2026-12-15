@@ -75,6 +75,19 @@
   border-color: rgba(52, 211, 153, 0.35);
 }
 
+/* Standby Provider Sticky: ĐÃ GHIM */
+.status-badge-pinned {
+  background: rgba(99, 102, 241, 0.1);
+  color: #a5b4fc;
+  border-color: rgba(129, 140, 248, 0.28);
+}
+
+.status-badge-pinned:hover {
+  background: rgba(0, 240, 255, 0.12);
+  color: var(--q-cyan);
+  border-color: rgba(0, 240, 255, 0.35);
+}
+
 /* Active: ACTIVE */
 .status-badge-active {
   background: rgba(16, 185, 129, 0.08);

@@ -66,6 +66,7 @@ Tài liệu này định nghĩa các tiêu chuẩn kỹ thuật khi viết, ch�
    - Hạn chế các bộ hẹn giờ nền chạy ngầm vô hạn (`setInterval`); ưu tiên cơ chế dọn dẹp theo nhu cầu truy cập (On-Access) hoặc có điều kiện dừng sớm.
 2. **An toàn múi giờ trên Server / Container (UTC-Safe)**:
    - Mọi thao tác định dạng ngày/giờ trên Backend hoặc SSR (`toLocaleDateString`, `toLocaleTimeString`, `Intl.DateTimeFormat`) bắt buộc truyền tường minh `{ timeZone }` thay vì phụ thuộc múi giờ hệ điều hành (container Linux/Docker mặc định là `UTC`).
+   - Không truyền trực tiếp chuỗi ngày trần `new Date('YYYY-MM-DD')` (ECMA-262 parse thành `00:00 UTC` gây lệch `07:00 GMT+7` hoặc lùi `-1 ngày` — phải tách `new Date(y, m - 1, d, 0, 0, 0, 0)` hoặc qua helper SSOT như `ParseDateInput`) và không cắt ngày từ mốc ISO bằng `.toISOString().slice(0, 10)` / `.split('T')[0]` (gây lùi 1 ngày ở khung `00:00–06:59 GMT+7`; chỉ miễn trừ khi có chủ đích kèm `// @date-utc-ok: <lý do>`).
    - Trên giao diện client, khi dự án đã có helper định dạng ngày/giờ dùng chung (SSOT), luôn dùng helper đó thay cho `toLocaleDateString`/`toLocaleTimeString` rời rạc.
 3. **Cập nhật trạng thái nguyên tử & Contract số lượng thay đổi (Atomic Mutations)**:
    - Các thao tác ghi đĩa hoặc cập nhật trạng thái quan trọng phải thực hiện nguyên tử (ví dụ Atomic Write qua file tạm, Database Transaction hoặc cập nhật có điều kiện trạng thái như `findOneAndUpdate({ _id, status })` thay cho vòng lặp đọc-rồi-lưu gây race condition).

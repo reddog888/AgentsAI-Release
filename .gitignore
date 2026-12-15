@@ -26,6 +26,9 @@ logs/
 temp/
 tmp/
 
+# Dev-only private modules
+public/gemini/
+
 # OS metadata
 .DS_Store
 Thumbs.db

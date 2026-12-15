@@ -1,7 +1,8 @@
-# 🚧 Nhật Ký Nâng Cấp v0.7.24 (03/12/2026 – Đang phát triển)
+# 🚀 Nhật Ký Nâng Cấp v0.7.24 (03/12/2026 – 08/12/2026 – Đã Chốt)
 
-> **Trạng thái**: 🚧 Đang phát triển (Active Development — Khởi tạo từ nền tảng `v0.7.23` đã chốt)  
-> **Thời gian bắt đầu**: 03/12/2026  
+> **Trạng thái**: ✅ Đã Chốt (Finalized — Khởi tạo từ nền tảng `v0.7.23` đã chốt)  
+> **Thời gian thực hiện**: 03/12/2026 – 08/12/2026  
+> **Phiên bản tiếp theo**: [v0.7.25](./CHANGELOG_v0.7.25.md)  
 > **Phiên bản trước (Đã chốt)**: [v0.7.23](./CHANGELOG_v0.7.23.md)
 
 ---

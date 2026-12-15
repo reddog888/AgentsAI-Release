@@ -89,7 +89,7 @@ function createComposerSession(vscode, context, attach) {
     // Workbench ID and CDP frame ancestry prove HOST ownership. Google may reuse
     // iframe ID 1 in host windows 2+. Use that ID only for the shared renderer's
     // local consistency guard; never overwrite Google's global or bypass ancestry.
-    const options = { owner: current.owner, binding: BINDING, documents: DOCUMENTS, cssText };
+    const options = { owner: current.owner, binding: BINDING, documents: DOCUMENTS, cssText, documentOnly: true };
     const expression = `(() => {
       if (globalThis.__APP_CONFIG__?.productName !== 'antigravity' ||
           (${chatWorkspace.toString()})({type:'iframe',url:location.href}) !== ${JSON.stringify(current.workspace)}) return {installed:false,reason:'project-mismatch'};

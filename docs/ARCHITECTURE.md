@@ -1,6 +1,6 @@
 # 🏛️ Kiến Trúc Hệ Thống AgentsFullAI (Living Architecture Baseline)
 
-> **Phiên bản đối chiếu hiện hành**: `v0.7.24` (Node.js ESM v24+, Fastify 5, SQLite WAL `node:sqlite`, Vanilla JS Tri-Layer, Chrome MV3, MCP Stdio).  
+> **Phiên bản đối chiếu hiện hành**: `v0.7.25` (Node.js ESM v24+, Fastify 5, SQLite WAL `node:sqlite`, Vanilla JS Tri-Layer, Chrome MV3, MCP Stdio).  
 > **Vai trò tài liệu**: Bản đồ sự thật về kiến trúc **đang chạy thực tế** của toàn bộ workspace AgentsFullAI. Không chứa kế hoạch tương lai (`plans/`) hay nhật ký phiên bản (`changelog/`).  
 > **Luật & Bất biến hệ thống**: Xem [AGENTS.md](../AGENTS.md). **Danh mục toàn bộ tính năng**: Xem [FEATURES.md](./FEATURES.md).
 
@@ -12,7 +12,7 @@ AgentsFullAI gồm 5 khối phối hợp trên cùng một máy trạm cục b�
 
 ```text
   [1] Người dùng & IDE / CLI (Antigravity IDE, VS Code / Cursor, Codex Desktop & CLI)
-       │  • Nút chọn Mức Ngữ Cảnh (1..4) + Nút Tài liệu AI (tools/*)
+       │  • Select Model `Orchestrator [Mod]` (2-level AI/Model/Effort) + Nút Tài liệu AI + Nút Ngữ Cảnh (tools/*)
        │  • Settings/Status Change Account & Dual Auto-Heal (agy-change-account-patcher.cjs)
        │  • Hook Phanh Khẩn Cấp (native-emergency-halt.cjs) & Plugin (plugins/agentsfullai-local/)
        ▼
@@ -48,7 +48,7 @@ AgentsFullAI gồm 5 khối phối hợp trên cùng một máy trạm cục b�
 | `chrome-extension/` | Extension MV3 kết nối Web Tab Bridge & đọc Quota trình duyệt | [manifest.json](../chrome-extension/manifest.json), [background.js](../chrome-extension/background.js) |
 | `tools/` | Bộ mở rộng cho Antigravity IDE, VS Code/Cursor và Codex CLI | `antigravity-model-router-chat-button/`, `vscode-model-router/`, `codex-model-router/` |
 | `plugins/agentsfullai-local/` | Plugin đóng gói skill `model-router`, rule an toàn và logo chính thức | [plugin.json](../plugins/agentsfullai-local/plugin.json) |
-| `ai-core/` | 9 tài liệu chuẩn lõi (`rules/*`, `skills/recover-chat-history.md`) + `catalog.json` | Đồng bộ sang `~/.gemini/config/.ai/` qua [sync-router-core.mjs](../agents-ai-local/scripts/sync-router-core.mjs) |
+| `ai-core/` | 12 tài liệu chuẩn lõi (`rules/*` gồm bộ 3 điều phối `fullstack`/`frontend`/`backend`, `skills/recover-chat-history.md`) + `catalog.json` | Đồng bộ sang `~/.gemini/config/.ai/` qua [sync-router-core.mjs](../agents-ai-local/scripts/sync-router-core.mjs) |
 | `.ai/` | Bộ luật Router (`model-router.md`), `RULE_GUIDE.md` và rule cục bộ cho repo | [model-router.md](../.ai/model-router.md) |
 | `scripts/` | Script bảo trì IDE ở tầng root (`npm run patch:ide` — wrapper CLI dùng chung lõi Auto-Heal) | [patch-agy-change-account.mjs](../scripts/patch-agy-change-account.mjs) |
 | `docs/` | **Hồ sơ Hiện trạng Hệ thống** & cẩm nang chuẩn dùng chung (đóng gói kèm Release) | [ARCHITECTURE.md](./ARCHITECTURE.md), [FEATURES.md](./FEATURES.md), [ai-and-harness-setup-guide.md](./ai-and-harness-setup-guide.md) |
@@ -62,25 +62,25 @@ AgentsFullAI gồm 5 khối phối hợp trên cùng một máy trạm cục b�
 | :--- | :--- |
 | `config/` | Cấu hình runtime ([index.js](../agents-ai-local/src/config/index.js)), registry Dev/Build độc tôn ([active-instance.js](../agents-ai-local/src/config/active-instance.js)), bảng Gateway & Cache 5m/1h ([gateway-registry.js](../agents-ai-local/src/config/gateway-registry.js)), Engine tính giá động & Single-Flight Logs ([gateway-billing.js](../agents-ai-local/src/config/gateway-billing.js)). |
 | `db/` | Kết nối SQLite WAL (`node:sqlite` `DatabaseSync`), khởi tạo/di trú 29 bảng lõi tại [client.js](../agents-ai-local/src/db/client.js) (cùng `bridge_jobs`, `codex_app_bindings`) và khóa thuê workspace tại [lease.js](../agents-ai-local/src/db/lease.js). |
-| `pool/` | Quản lý tài khoản & Global Single Sticky ([account-manager.js](../agents-ai-local/src/pool/account-manager.js)), mã hóa AES Vault ([vault.js](../agents-ai-local/src/pool/vault.js)), chính sách API Usage (`api-usage-policy.js`, `provider-api-usage.js`), bộ đếm token/chi phí (`usage-logger.js`) và làm mới phiên OpenAI. |
+| `pool/` | Quản lý tài khoản & Ghim 1:1 theo hãng (`global_sticky` + `sticky_<provider>`) ([account-manager.js](../agents-ai-local/src/pool/account-manager.js)), mã hóa AES Vault ([vault.js](../agents-ai-local/src/pool/vault.js)), chính sách API Usage (`api-usage-policy.js`, `provider-api-usage.js`), bộ đếm token/chi phí (`usage-logger.js`) và làm mới phiên OpenAI. |
 | `guard/` | Preflight <5ms ([preflight.js](../agents-ai-local/src/guard/preflight.js)), quota guard, alignment guard, reachability probe (`probes/api-probe.js`, `ide-probe.js`, `web-probe.js`), cơ chế Phanh Khẩn Cấp ([native-halt.js](../agents-ai-local/src/guard/native-halt.js)). |
 | `providers/` | Adapter 3 hãng AI: Claude (`anthropic-sdk.js`, `xpiki-chat-client.js`, `prompt-cache.js`, `thinking-budget.js`, `web-client.js`), OpenAI (`client.js`, `sentinel.js`, `web-client.js`), Gemini (`cloud-code-client.js`, `ide-quota-grpc.js`, `cursor-sanitizer.js`, `web-client.js`, `web-protocol.js`) + Wait Budget & Exact Endpoint chung. |
 | `harness/` | Bộ định tuyến năng lực ([router.js](../agents-ai-local/src/harness/router.js)), State Machine, Workspace Lease & Fencing Token, Pre-Dispatch Normalizer, chỉ thị API cá nhân ([api-custom-prompt.js](../agents-ai-local/src/harness/api-custom-prompt.js)), Context Budget/Coverage/Prefetch, Result Validator, Review Gate, Agentic Tool Loop (`tools/*`), `xpiki-session.js` và hủy liên tiến trình `CANCELLED_BY_USER`. |
 | `brain/` | Đồng bộ trạng thái Antigravity IDE & Language Server ([sync-manager.js](../agents-ai-local/src/brain/sync-manager.js)), đọc OAuth Win32 Credential Manager ([windows-credential-auth.js](../agents-ai-local/src/brain/windows-credential-auth.js)), quản lý lịch sử/tiêu đề/xóa phiên (`native-conversation-*`, `native-history-store.js`, `conversation-index.js`). |
 | `quota/` | Phát hiện IDE Host v2.8+/v2.9+/v2.35.2+ ([ide-host-discovery.js](../agents-ai-local/src/quota/ide-host-discovery.js)), đọc Quota Gemini IDE (`gemini-modern-ide.js`), Codex IDE (`codex-modern-ide.js`, `codex-native-usage.js`), chuẩn hóa `quota-formatter.js`. |
 | `codex-app/` | Runtime, catalog & workspace binding đọc Quota Codex Desktop (`runtime.js`, `catalog.js`, `bindings.js`, `connection.js`). |
-| `discovery/` | Thu thập ngữ cảnh tự động theo đồ thị phụ thuộc (`dependency-graph.js`, `context-collector-worker.js`, `mwapi-bootstrap-collector.js`) cho mức quét 1..4 của Mwapi. |
-| `knowledge/` & `task/` | JIT Knowledge Engine & Core Resolver (ghép `[Dự án] -> [Lõi]`) trong `knowledge/`; Task Checkpoint & Mirror trong `task/`. |
-| `checks/` | 10 module kiểm định tĩnh (`runner.js`, `backend-checker.js`, `style-semantic-checker.js`, `class-order-checker.js`, `conventions-checker.js`, `scss-checker.js`, `seo-checker.js`, `jsx-structure.js`, `docker-checker.js`, `eslintPatch.js`). |
+| `discovery/` | Thu thập ngữ cảnh tự động theo đồ thị phụ thuộc (`dependency-graph.js`, `context-collector-worker.js` hỗ trợ path aliases theo nhánh con FullStack/monorepo, `mwapi-bootstrap-collector.js`) cho mức quét 1..4 của Mwapi. |
+| `knowledge/` & `task/` | JIT Knowledge Engine & Core Resolver (ghép `[Dự án] -> [Lõi]`, dò nhánh con `.ai/` cấp 1–3 & khóa phạm vi `contextFiles` chống rò rule chéo) trong `knowledge/`; Task Checkpoint & Mirror trong `task/`. |
+| `checks/` | 11 module kiểm định tĩnh (`runner.js` tự phân giải ngữ cảnh nhánh con qua `resolveFileProjectRoot`, `backend-checker.js`, `date-timezone-checker.js`, `style-semantic-checker.js`, `class-order-checker.js`, `conventions-checker.js`, `scss-checker.js`, `seo-checker.js`, `jsx-structure.js`, `docker-checker.js`, `eslintPatch.js` hỗ trợ `displayPath`). |
 | `bridge/` & `gpt-work/` | Hàng đợi & Outbox bền vững cho Extension Web Bridge (`bridge-manager.js`); ghim luồng & khóa thread GPT Work (`gpt-work/*`). |
 | `models/` & `context/` | Catalog Model động theo DB (`model-engine.js`), đóng gói Handoff & quét Secret (`handoff-packager.js`, `secret-guard.js`, `workspace-scanner.js`). |
-| `routes/` | 12 tệp HTTP route: `health`, `accounts`, `dashboard`, `codex-app`, `reddog`, `pricing`, `bridge`, `preflight`, `context-discovery`, `models`, `brain-titles`, `template-renderer`. |
+| `routes/` | 12 tệp HTTP route bản chuẩn: `health`, `accounts`, `dashboard`, `codex-app`, `reddog`, `pricing`, `bridge`, `preflight`, `context-discovery`, `models`, `brain-titles`, `template-renderer` *(riêng `/gemini` — `gemini-page.js` & `public/gemini/` — chỉ nạp ở Dev, tự loại khỏi Release Build và `.gitignore`)*. |
 
 ---
 
 ## 4. Ranh Giới Giao Tiếp & Bất Biến Kiến Trúc Cốt Lõi
 
-1. **Global Single Sticky (`system_state.global_sticky`)**: Chỉ duy nhất 1 tài khoản ở trạng thái `"Đang Dùng"` trên toàn hệ thống; chỉ thay đổi qua thao tác người dùng, bị khóa khi có lease/job đang chạy.
+1. **Global Active Sticky + Per-Provider Sticky 1:1 (`global_sticky` + `sticky_<provider>`)**: Chỉ duy nhất 1 tài khoản ở trạng thái `"ĐANG DÙNG"` tại một thời điểm, kèm tối đa 1 tài khoản ghim dự phòng (`"ĐÃ GHIM"`) cho mỗi hãng còn lại (`1:1 = 3`); chỉ thay đổi qua thao tác người dùng trên Web Local hoặc `Select Model → Orchestrator [Mod]`, bị khóa khi có lease/job đang chạy.
 2. **Đọc thụ động vs Cập nhật chủ động**: Mọi đường dẫn nạp trang Dashboard (`GET /api/accounts?skip_live=1`, `GET /api/dashboard/stats?stored_only=1`) chỉ đọc dữ liệu đã lưu trong SQLite, không fan-out ra nhà cung cấp khi F5.
 3. **At-Most-Once & Bounded Wait**: HTTP API chờ tối đa 360s (headersMs 300s cho gateway proxy / 10s cho direct official); Web/IDE chờ 90s + 15s recovery. Hết hạn chỉ trả `jobId` / `awaiting_result`, tuyệt đối không tự gửi lại prompt khi chưa rõ trạng thái commit.
 4. **Lease & Fencing Token**: Thao tác ghi workspace và `complete_hybrid_task` gắn `fencing_token` đơn điệu tăng; `workspace_id` được chuẩn hóa thống nhất qua `normalizeWorkspaceId` (`d:\` / `D:\` / `/`); Harness phụ mặc định Read-Only (`Hop Count = 1`).

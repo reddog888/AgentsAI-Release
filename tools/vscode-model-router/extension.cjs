@@ -28,6 +28,7 @@ function activate(context) {
       ))?.folder;
       if (!folder) return { status: 'cancelled' };
       const result = await resolver.resolve(folder, id);
+      if (!result) return { status: 'cancelled' };
       const google = vscode.extensions.getExtension('google.google-antigravity');
       if (!google) throw new Error('Chưa cài Google Antigravity.');
       await google.activate();

@@ -21,6 +21,7 @@ Tài liệu trong `ai-core/` tuân thủ nguyên tắc **Phân định Kiến Tr
 ## 2. Danh mục tài liệu (`catalog.json`)
 
 Tệp `ai-core/catalog.json` định nghĩa danh mục các tài liệu lõi phổ quát (stack-agnostic) khả dụng:
+- `fullstack`, `frontend`, `backend`: 3 điểm vào điều phối chuẩn `.ai` 1 chạm — tự động định vị `.ai/SKILL.md` + `.ai/rules/*` của nhánh dự án đang mở (kho đơn hoặc tách kho `Frontend*/` + `Backend*/`), ghép nền Lõi `~/.gemini/config/.ai/rules/` và ép chạy CPU Harness cuối lượt.
 - `general`: Quy tắc tư duy AI, evidence-first, anti-speculation, kỷ luật sửa code và ranh giới an toàn.
 - `coding`: Chuẩn mực kỹ thuật lập trình phổ quát, phòng thủ, xử lý lỗi có kiểu (typed errors), zero secret và giải phóng tài nguyên.
 - `design`: Chuẩn mực thiết kế giao diện phổ quát, trải nghiệm phản hồi nhanh, WCAG AA và 4 trạng thái dữ liệu toàn vẹn (không gắn cứng Bootstrap/Tailwind).

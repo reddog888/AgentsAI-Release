@@ -116,6 +116,7 @@
       acc = { ...acc, ide_quota: window.normalizeGeminiIdeQuota(acc.ide_quota, acc.email) };
     }
     const isSticky = Boolean(acc.is_sticky === true || acc.is_active_sticky === true);
+    const isProviderSticky = Boolean(!isSticky && acc.is_provider_sticky === true);
     const isCooldown = acc.status === 'cooldown';
     const isExpired = acc.status === 'expired';
     const isDisabled = acc.status === 'disabled';
@@ -172,6 +173,11 @@
       badgeLabel = 'ĐANG DÙNG';
       hoverAction = 'ĐÃ KHÓA';
       actionType = 'none';
+    } else if (isProviderSticky) {
+      badgeClass = 'status-badge-pinned';
+      badgeLabel = 'ĐÃ GHIM';
+      hoverAction = 'SỬ DỤNG';
+      actionType = 'switch';
     } else if (isCooldown) {
       badgeClass = 'status-badge-cooldown';
       badgeLabel = 'COOLDOWN';
@@ -180,7 +186,8 @@
     }
 
     const showQuotaRefreshBadge = (isWebQuotaStale || (isIdeMode && isGemini && !isGeminiQuotaLive))
-      && !isDisabled && !isExpired && !isCooldown;
+      && !isDisabled && !isExpired && !isCooldown && !isProviderSticky;
+    const showActivePinPill = Boolean(isSticky && showQuotaRefreshBadge);
     if (showQuotaRefreshBadge) {
       badgeClass = 'status-badge-expired';
       badgeLabel = 'HẾT HẠN';
@@ -189,7 +196,9 @@
     }
     const statusTitle = showQuotaRefreshBadge
       ? 'HẾT HẠN'
-      : (isSticky ? 'Tài khoản Đang Dùng chỉ được thay thế bằng cách ghim thủ công một tài khoản khác' : `Click để ${hoverAction}`);
+      : (isSticky
+        ? 'Tài khoản Đang Dùng chỉ được thay thế bằng cách ghim thủ công một tài khoản khác'
+        : (isProviderSticky ? 'Đã ghim sẵn cho hãng này • Click để chuyển sang ĐANG DÙNG' : `Click để ${hoverAction}`));
 
     // 2. Mode Badge
     let modeBadgeHtml = '';
@@ -569,6 +578,7 @@
     return {
       acc,
       isSticky,
+      isProviderSticky,
       isCooldown,
       isExpired,
       isDisabled,
@@ -589,6 +599,7 @@
       isCodexLive,
       isNative,
       isGeminiQuotaLive,
+      showActivePinPill,
       badgeClass,
       badgeLabel,
       hoverAction,
@@ -636,6 +647,7 @@
     const card = document.createElement('div');
     const classes = ['acc-card'];
     if (q.isSticky) classes.push('is-sticky-active');
+    if (q.isProviderSticky) classes.push('is-provider-pinned');
     if (q.isNative) classes.push('is-native-live');
     if (q.isApi) {
       classes.push('is-api-card');
@@ -653,6 +665,7 @@
         <div class="acc-badges">
           <span class="acc-tier-tag ${q.tierBadge.cls}">${q.tierBadge.label}</span>
           ${q.modeBadgeHtml}
+          ${q.showActivePinPill ? '<span class="acc-tier-tag status-badge-sticky acc-pin-pill" title="Tài khoản Đang Dùng">ĐANG DÙNG</span>' : ''}
           <span class="interactive-status-badge ${q.badgeClass}" title="${escapeHtml(q.statusTitle)}" data-action="status" data-action-type="${q.actionType}" data-acc-id="${escapeHtml(acc.id)}">
             <span class="default-text">${q.badgeLabel}</span>
             <span class="hover-text">${q.hoverAction}</span>
@@ -849,6 +862,15 @@
 
     // 4. Update Status Badge & Tier Tag
     const statusBadge = card.querySelector('.interactive-status-badge');
+    const existingPinPill = card.querySelector('.acc-pin-pill');
+    if (q.showActivePinPill) {
+      if (!existingPinPill && statusBadge?.parentNode) {
+        const pinPill = parseSingleElement('<span class="acc-tier-tag status-badge-sticky acc-pin-pill" title="Tài khoản Đang Dùng">ĐANG DÙNG</span>');
+        if (pinPill) statusBadge.parentNode.insertBefore(pinPill, statusBadge);
+      }
+    } else if (existingPinPill) {
+      existingPinPill.remove();
+    }
     if (statusBadge) {
       const keepLoading = Boolean(statusBadge.classList?.contains?.('loading'));
       const keepCooling = Boolean(statusBadge.classList?.contains?.('cooling-down'));
@@ -863,7 +885,8 @@
       const hovText = statusBadge.querySelector('.hover-text');
       if (hovText) hovText.textContent = q.hoverAction;
     }
-    const tierTag = card.querySelector('.acc-tier-tag');
+    const tierTag = [...(card.querySelectorAll?.('.acc-tier-tag') || []), card.querySelector('.acc-tier-tag')]
+      .find(el => el && !el.classList?.contains?.('acc-pin-pill'));
     if (tierTag) {
       tierTag.className = `acc-tier-tag ${q.tierBadge.cls}`;
       tierTag.textContent = q.tierBadge.label;
@@ -892,6 +915,7 @@
     }
 
     card.classList.toggle('is-sticky-active', q.isSticky);
+    card.classList.toggle('is-provider-pinned', Boolean(q.isProviderSticky));
     card.classList.toggle('is-native-live', q.isNative);
     card.dataset.accId = acc.id;
     card.setAttribute?.('data-acc-id', acc.id);
