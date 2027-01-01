@@ -100,7 +100,41 @@ const vscode = {
     await assert.rejects(controller.attach(id), { code: 'NoPermissions' }); assert.equal(sent.length, start);
     files.clear();
   }
-  files.set(path.join(project, '.ai/model-router.md'), '# Router');
+  // Dual-Core resolution for model-router: external project (even named 'project'/'mock-project') always reads Core;
+  // only AgentsFullAI reads its local .ai/model-router.md.
+  const localRouter = path.join(project, '.ai/model-router.md');
+  const coreRouter = path.join(core, '.ai/model-router.md');
+  files.set(localRouter, '# Stale external router');
+  files.set(coreRouter, '# Authoritative core router');
+  const extRouter = await controller.attach('model-router', options);
+  assert.equal(extRouter.source, 'core');
+  assert.equal(extRouter.path, coreRouter);
+  const subRouter = path.join(project, 'subapp', '.ai/model-router.md');
+  files.set(subRouter, '# Subproject router');
+  const afaiFolder = { name: 'AgentsFullAI', uri: uri(path.resolve('C:/AgentsFullAI')) };
+  const afaiLocal = path.join(afaiFolder.uri.fsPath, '.ai/model-router.md');
+  const origFolders = vscode.workspace.workspaceFolders;
+  vscode.workspace.workspaceFolders = [afaiFolder];
+  // AgentsFullAI with missing root .ai/model-router.md must fall back to Core without scanning sub-projects.
+  files.set(path.join(afaiFolder.uri.fsPath, 'subapp', '.ai/model-router.md'), '# Nested AFAI router');
+  const afaiCoreFallback = await controller.attach('model-router', options);
+  assert.equal(afaiCoreFallback.source, 'core');
+  assert.equal(afaiCoreFallback.path, coreRouter);
+  files.set(afaiLocal, '# Local AFAI router');
+  const afaiResolved = await controller.attach('model-router', options);
+  assert.equal(afaiResolved.source, 'project');
+  assert.equal(afaiResolved.path, afaiLocal);
+  vscode.workspace.workspaceFolders = origFolders;
+
+  const customRouterPath = path.resolve('C:/custom-core/model-router.md');
+  files.set(customRouterPath, '# Override router');
+  const origGetConfig = vscode.workspace.getConfiguration;
+  vscode.workspace.getConfiguration = () => ({ get: (name, fallback) => name === 'coreRoot' ? core : (name === 'routerCorePath' ? customRouterPath : fallback) });
+  const overridden = await controller.attach('model-router', options);
+  assert.equal(overridden.source, 'core');
+  assert.equal(overridden.path, customRouterPath);
+  vscode.workspace.getConfiguration = origGetConfig;
+
   const before = sent.length;
   await assert.rejects(controller.attach('model-router', { ...options, confirmAttachment: async () => false }), { code: 'ATTACHMENT_UNCONFIRMED' });
   assert.equal(sent.length, before + 1, 'an uncertain receipt must not cause a retry');

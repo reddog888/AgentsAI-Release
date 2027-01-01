@@ -5,14 +5,73 @@
       <p class="section-desc">Gửi yêu cầu thử nghiệm trực tiếp qua cơ chế failover của Bridge.</p>
     </div>
 
-    <form id="form-test-console" onsubmit="return false;" class="form-grid">
+    <form id="form-test-console" class="form-grid">
       <div class="input-field">
         <label for="select-provider">Nhà Cung Cấp Model</label>
         <select id="select-provider" class="control-input">
           <option value="gemini">Google Gemini</option>
           <option value="claude">Anthropic Claude</option>
           <option value="openai">OpenAI GPT</option>
+          <option value="custom">Khác — Test Nhanh API Key Bất Kỳ</option>
         </select>
+      </div>
+
+      <div id="custom-test-panel" class="custom-test-panel" style="display: none;">
+        <div class="custom-panel-topbar">
+          <div class="custom-panel-identity">
+            <span class="custom-ram-badge mono">RAM ONLY</span>
+            <span class="custom-ram-desc">Không lưu DB, không đổi tài khoản đang ghim</span>
+          </div>
+          <div class="preset-chip-group" aria-label="Gateway presets">
+            <button type="button" class="btn-preset-chip" data-preset-url="https://yetoken.vip">YeToken</button>
+            <button type="button" class="btn-preset-chip" data-preset-url="https://api.mwapi.dev">Mwapi</button>
+            <button type="button" class="btn-preset-chip" data-preset-url="https://api.openai.com">OpenAI</button>
+            <button type="button" class="btn-preset-chip" data-preset-url="https://api.anthropic.com">Anthropic</button>
+          </div>
+        </div>
+
+        <div class="custom-test-grid">
+          <div class="input-field">
+            <label for="input-custom-url">Endpoint / Base URL</label>
+            <input type="url" id="input-custom-url" class="control-input mono"
+              placeholder="https://yetoken.vip hoặc https://api.mwapi.dev" autocomplete="off" spellcheck="false">
+          </div>
+
+          <div class="input-field">
+            <label for="select-custom-protocol">Chuẩn Giao Thức</label>
+            <select id="select-custom-protocol" class="control-input">
+              <option value="auto">Tự động nhận diện (theo URL / Model)</option>
+              <option value="openai">OpenAI Chat (/v1/chat/completions)</option>
+              <option value="anthropic">Claude Messages (/v1/messages)</option>
+              <option value="openai_responses">OpenAI Responses (/v1/responses)</option>
+              <option value="gemini">Google Gemini (/v1beta)</option>
+            </select>
+          </div>
+
+          <div class="input-field">
+            <label for="input-custom-key">API Key</label>
+            <div class="input-action-wrap">
+              <input type="password" id="input-custom-key" class="control-input mono has-inline-action"
+                placeholder="sk-..." autocomplete="off" spellcheck="false">
+              <button type="button" class="btn-inline-input" id="btn-toggle-custom-key" title="Hiện hoặc ẩn API Key" aria-label="Hiện hoặc ẩn API Key">Hiện</button>
+            </div>
+          </div>
+
+          <div class="input-field">
+            <div class="label-with-meta">
+              <label for="input-custom-model">Mã Model</label>
+              <span class="field-meta-tag mono" id="custom-model-counter">0/5</span>
+            </div>
+            <div class="input-action-wrap">
+              <input type="text" id="input-custom-model" class="control-input mono has-inline-action"
+                placeholder="VD: kimi-k3 amazon-ergo grok-4.7" autocomplete="off" spellcheck="false">
+              <button type="button" class="btn-inline-input" id="btn-clear-custom-model" title="Xóa danh sách model" aria-label="Xóa danh sách model" style="display: none;">Xóa</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="custom-quota-strip" class="custom-quota-strip" style="display: none;"></div>
+        <div id="custom-detected-models" class="detected-models-bar" style="display: none;"></div>
       </div>
 
       <div class="input-field">
@@ -24,8 +83,14 @@
       <div class="console-actions">
         <button type="button" class="btn btn-primary" id="btn-run-console">
           <span class="btn-spinner" aria-hidden="true"></span>
-          <span class="btn-icon-play" aria-hidden="true">▶</span>
+          <svg class="btn-icon-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
           <span id="btn-run-text">Gửi Yêu Cầu Test</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-inspect-key" style="display: none;">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span id="btn-inspect-text">Dò Models &amp; Hạn Mức Key</span>
         </button>
       </div>
     </form>
@@ -47,6 +112,7 @@
           <span id="copy-label">Copy JSON</span>
         </button>
       </div>
+      <div id="console-result-cards" class="console-result-cards" style="display: none;"></div>
       <pre id="console-output-text" class="mono">// Kết quả phản hồi từ mô hình sẽ hiển thị tại đây...</pre>
     </div>
   </div>

@@ -44,7 +44,7 @@
     return document.querySelector(selector);
   };
 
-  async function fetchAccounts() {
+  async function fetchAccounts({ background = false } = {}) {
     const generation = ++listGeneration;
     const startedRevisions = new Map(quotaRevisions);
     const poolGemini = getTargetEl('#pool-gemini');
@@ -81,6 +81,7 @@
       if (generation !== listGeneration) return false;
       console.warn('Lỗi tải danh sách tài khoản:', err);
       const errHtml = '<div class="loading-box">Không thể tải dữ liệu tài khoản từ Bridge Server.</div>';
+      if (background) return false;
       if (poolGemini) poolGemini.innerHTML = errHtml;
       if (poolClaude) poolClaude.innerHTML = errHtml;
       if (poolOpenai) poolOpenai.innerHTML = errHtml;

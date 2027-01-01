@@ -6,7 +6,7 @@
   'use strict';
 
   const gwDef = (id, name, provider, domains, currency, normalizer, supportsGroupBilling = false) => ({
-    id, name, provider, domains, badgeClass: `badge-${id}`, sourceBadgeClass: `is-${id}`, currency, protocol: normalizer, normalizer,
+    id, name, provider, domains, badgeClass: `badge-${id}`, currency, protocol: normalizer, normalizer,
     ...(supportsGroupBilling ? { supportsGroupBilling: true } : {})
   });
 

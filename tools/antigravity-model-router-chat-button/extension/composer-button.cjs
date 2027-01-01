@@ -21,24 +21,28 @@ function installComposerButton(options, createComposerView) {
   const mountSelector = composerSelector + ', [data-testid="model-selector-trigger"], button[data-tooltip-id^="input-send-button-"]';
   const modelPanelSelector = '[data-testid="model-selector-panel"]';
   const modelContentSelector = '[data-testid="model-selector-panel"], [data-testid="model-selector-header"], [data-testid="model-selector-item"], [data-testid="model-selector-effort-group"]';
-  const modelMenuSelector = '[role="menu"], [role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper], [data-afai-model-menu="1"]';
   const ownedSelector = '.agentsfullai-model-router-button, .agentsfullai-instruction-menu, .agentsfullai-context-button, .agentsfullai-context-menu, .agentsfullai-mod-model-row, .agentsfullai-mod-trigger-label, .agentsfullai-mod-submenu';
   const nestedIds = new Set(options.documents.flatMap(entry => entry.children || []));
   const rootDocuments = options.documents.filter(entry => !nestedIds.has(entry.id));
   const LEVEL_NAMES = { 1: 'Low', 2: 'Medium', 3: 'High', 4: 'Max' };
+  const CONTEXT_DESCRIPTIONS = {
+    1: 'Tệp gốc và phụ thuộc/caller trực tiếp, tối đa 1 cấp.',
+    2: 'Mở rộng phụ thuộc và caller tối đa 2 cấp.',
+    3: 'Medium + chuỗi phụ thuộc sâu và caller bổ sung có giới hạn.',
+    4: 'Toàn bộ tệp hợp lệ của đồ thị trong giới hạn ngân sách.'
+  };
   const CONTEXT_ENTRIES = Object.freeze([
-    { id: '1', level: 1, label: 'Low', title: 'Mức 1: Chỉ thu thập tệp nêu đích danh trong prompt' },
-    { id: '2', level: 2, label: 'Medium (Mặc định)', title: 'Mức 2: Thu thập tệp hạt giống + phụ thuộc trực tiếp (Mặc định)' },
-    { id: '3', level: 3, label: 'High', title: 'Mức 3: Mở rộng ngữ cảnh 2 cấp + stylesheet' },
-    { id: '4', level: 4, label: 'Max', title: 'Mức 4: Toàn bộ ngữ cảnh đồ thị phụ thuộc dự án' }
+    { id: '1', level: 1, label: 'Low', title: `1/4 Low (quét ngữ cảnh tự động cho API): ${CONTEXT_DESCRIPTIONS[1]}` },
+    { id: '2', level: 2, label: 'Medium (Mặc định)', title: `2/4 Medium (quét ngữ cảnh tự động cho API, mặc định): ${CONTEXT_DESCRIPTIONS[2]}` },
+    { id: '3', level: 3, label: 'High', title: `3/4 High (quét ngữ cảnh tự động cho API): ${CONTEXT_DESCRIPTIONS[3]}` },
+    { id: '4', level: 4, label: 'Max', title: `4/4 Max (quét ngữ cảnh tự động cho API): ${CONTEXT_DESCRIPTIONS[4]}` }
   ]);
   const contextButtons = new Set();
   const contextLabels = new Map();
   let contextMenu, contextOpener, contextMenuCache;
   let currentLevel = Number.isInteger(options.contextLevel) ? options.contextLevel : 2;
-  let currentRevision = Number.isInteger(options.contextRevision) ? options.contextRevision : 0;
   let confirmedLevel = currentLevel;
-  let confirmedRevision = currentRevision;
+  let confirmedRevision = Number.isInteger(options.contextRevision) ? options.contextRevision : 0;
   let pendingLevel = currentLevel;
   let sliderSeq = 0;
   let lastProcessedSeq = 0;
@@ -50,12 +54,13 @@ function installComposerButton(options, createComposerView) {
   }
 
   function formatContextTooltip(level, status = 'saved') {
-    if (options.contextAvailable === false) return 'Ngữ cảnh cho @model-router: Chưa kết nối máy chủ';
-    const name = LEVEL_NAMES[level] || 'Medium';
-    if (status === 'saving') return `Ngữ cảnh cho @model-router: ${name} (Đang lưu...)`;
-    if (status === 'conflict') return `Ngữ cảnh cho @model-router: ${name} (Đã đồng bộ máy chủ)`;
-    if (status === 'error') return 'Ngữ cảnh cho @model-router: Lưu thất bại';
-    return `Ngữ cảnh cho @model-router: ${name} (Mức 1-4)`;
+    if (options.contextAvailable === false) return 'Ngữ cảnh cho @model-router (quét tự động API): Chưa kết nối máy chủ';
+    const normLevel = LEVEL_NAMES[level] ? level : 2;
+    const name = `${normLevel}/4 ${LEVEL_NAMES[normLevel]}`;
+    if (status === 'saving') return `Ngữ cảnh cho @model-router (quét tự động API): ${name} (Đang lưu...)`;
+    if (status === 'conflict') return `Ngữ cảnh cho @model-router (quét tự động API): ${name} (Đã đồng bộ máy chủ)`;
+    if (status === 'error') return 'Ngữ cảnh cho @model-router (quét tự động API): Lưu thất bại';
+    return `Ngữ cảnh cho @model-router (quét tự động API): ${name} — ${CONTEXT_DESCRIPTIONS[normLevel]}`;
   }
 
   const view = createComposerView(options.cssText);
@@ -112,11 +117,12 @@ function installComposerButton(options, createComposerView) {
   let expiresAt = Date.now() + 16000;
   let routerMode = Boolean(options.routerModeEnabled);
   let confirmedRouterMode = routerMode;
-  let routerModeSeq = 0;
-  let lastRouterModeSeq = 0;
+  let confirmedRouterRevision = Number.isInteger(options.routerModeRevision) ? options.routerModeRevision : 0;
+  const initialRouterSeq = Number.isSafeInteger(options.routerModeSeq) && options.routerModeSeq > 0 ? options.routerModeSeq : 0;
+  let routerModeSeq = initialRouterSeq;
+  let lastRouterModeSeq = initialRouterSeq;
   let baselineNativeModel = '';
   const nativeTriggers = new Set();
-  const boundNativeTriggers = new Set();
   const STEP_LABELS = { 1: 'None', 2: 'Low', 3: 'Medium', 4: 'High', 5: 'Extra', 6: 'Max' };
   const KEY_TO_STEP = { none: 1, low: 2, medium: 3, high: 4, xhigh: 5, max: 6 };
   const EFFORT_KEYS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
@@ -220,24 +226,44 @@ function installComposerButton(options, createComposerView) {
     return KEY_TO_STEP[String(model?.default_effort || 'medium').toLowerCase()] || 3;
   }
 
-  function readNativeModelLabel(nativeBtn) {
+  const NATIVE_ICON_LIGATURE_RE = /^(?:keyboard_arrow_(?:down|up)|expand_(?:more|less)|speed(?:_2)?|warning|error|info)$/;
+  const isSymbolEl = node => Boolean(node?.classList?.contains?.('google-symbols') || node?.classList?.contains?.('material-symbols-outlined'));
+
+  function isNativeTriggerIconNode(node) {
+    const tag = String(node?.tagName || '').toLowerCase();
+    return tag === 'svg' || tag === 'img' || node?.getAttribute?.('data-icon') != null ||
+      isSymbolEl(node) || NATIVE_ICON_LIGATURE_RE.test(String(node?.textContent || '').trim());
+  }
+
+  function readNativeModelLabel(nativeBtn, arrowChild = findArrowChild(nativeBtn)) {
     if (!nativeBtn) return '';
     const parts = [];
-    for (const child of nativeBtn.children || []) {
-      if (child.classList?.contains?.('agentsfullai-mod-trigger-label')) continue;
-      const t = String(child.textContent || '').trim();
-      if (t) parts.push(t);
-    }
-    return parts.join(' ').trim();
+    const pushText = raw => {
+      const t = String(raw || '').trim();
+      if (t && !NATIVE_ICON_LIGATURE_RE.test(t)) parts.push(t);
+    };
+    const visit = node => {
+      if (!node || node === arrowChild) return;
+      if (node.nodeType === 3) { pushText(node.nodeValue); return; }
+      if (node.nodeType !== 1 || node.classList?.contains?.('agentsfullai-mod-trigger-label') || isNativeTriggerIconNode(node)) return;
+      if (node.childNodes?.length) { for (const c of node.childNodes) visit(c); return; }
+      if (node.children?.length) {
+        if (typeof node.text === 'string') pushText(node.text);
+        for (const c of node.children) visit(c);
+        return;
+      }
+      pushText(node.textContent);
+    };
+    for (const child of nativeBtn.children || []) visit(child);
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
 
   function findArrowChild(nativeBtn) {
-    const children = Array.from(nativeBtn.children || []).filter(c => !c.classList?.contains?.('agentsfullai-mod-trigger-label'));
-    for (let i = children.length - 1; i >= 0; i--) {
-      const child = children[i];
-      if (child.tagName?.toLowerCase?.() === 'svg' || child.querySelector?.('svg') || child.classList?.contains?.('shrink-0')) {
-        return child;
-      }
+    const children = Array.from(nativeBtn?.children || []).filter(c => !c.classList?.contains?.('agentsfullai-mod-trigger-label'));
+    const minIdx = children.length > 1 ? 1 : 0;
+    for (let i = children.length - 1; i >= minIdx; i--) {
+      const c = children[i];
+      if (c.tagName?.toLowerCase?.() === 'svg' || c.querySelector?.('svg') || c.classList?.contains?.('shrink-0') || isSymbolEl(c)) return c;
     }
     return null;
   }
@@ -245,22 +271,13 @@ function installComposerButton(options, createComposerView) {
   function syncNativeTrigger(nativeBtn) {
     if (!nativeBtn?.isConnected) return;
     const arrowChild = findArrowChild(nativeBtn);
-    const nativeText = readNativeModelLabel(nativeBtn);
+    const nativeText = readNativeModelLabel(nativeBtn, arrowChild);
     if (routerMode) {
-      if (nativeText && baselineNativeModel && nativeText !== baselineNativeModel) {
-        // Native React switched to a different model -> automatically exit Mod mode.
-        baselineNativeModel = nativeText;
-        setRouterMode(false);
-        return;
-      }
-      if (nativeText && !baselineNativeModel) baselineNativeModel = nativeText;
-      for (const child of nativeBtn.children || []) {
-        if (child === arrowChild || child.classList?.contains?.('agentsfullai-mod-trigger-label')) continue;
-        if (child.getAttribute('data-afai-native-label') !== '1') child.setAttribute('data-afai-native-label', '1');
-      }
+      if (nativeText) baselineNativeModel = nativeText;
       let modLabel = nativeBtn.querySelector?.('.agentsfullai-mod-trigger-label');
       const subtitle = formatRouterSubtitle(routerCatalog);
       if (!modLabel && typeof view.modTriggerLabel === 'function') {
+        // Measure live native leading icon before hiding native children via CSS.
         modLabel = view.modTriggerLabel(nativeBtn, subtitle);
         if (arrowChild && typeof nativeBtn.insertBefore === 'function') nativeBtn.insertBefore(modLabel, arrowChild);
         else nativeBtn.appendChild(modLabel);
@@ -268,6 +285,10 @@ function installComposerButton(options, createComposerView) {
         const subEl = modLabel.querySelector?.('.agentsfullai-mod-trigger-sub');
         const nextSub = subtitle ? ' ' + subtitle : '';
         if (subEl && subEl.textContent !== nextSub) subEl.textContent = nextSub;
+      }
+      for (const child of nativeBtn.children || []) {
+        if (child === arrowChild || child.classList?.contains?.('agentsfullai-mod-trigger-label')) continue;
+        if (child.getAttribute('data-afai-native-label') !== '1') child.setAttribute('data-afai-native-label', '1');
       }
       if (nativeBtn.getAttribute('data-afai-router-mod') !== '1') nativeBtn.setAttribute('data-afai-router-mod', '1');
     } else {
@@ -295,7 +316,11 @@ function installComposerButton(options, createComposerView) {
 
   function paintRouterMode(skipPopup = false) {
     for (const nativeBtn of nativeTriggers) {
-      if (!nativeBtn.isConnected) { nativeTriggers.delete(nativeBtn); continue; }
+      if (!nativeBtn.isConnected) {
+        nativeBtn.removeEventListener?.('click', onNativeTriggerClick);
+        nativeTriggers.delete(nativeBtn);
+        continue;
+      }
       syncNativeTrigger(nativeBtn);
     }
     if (!skipPopup) paintModelPopup();
@@ -463,11 +488,15 @@ function installComposerButton(options, createComposerView) {
       renderTabData: provId => {
         const cfg = routerCatalog.configs?.[provId] || { modelId: 'auto', reasoningStep: 3 };
         const pin = resolveProviderPin(routerCatalog, provId);
-        const provModels = (routerCatalog.models || []).filter(m => m.provider === provId);
-        const hasAutoRow = provModels.some(m => String(m.id || '').toLowerCase() === 'auto');
-        const sourceModels = hasAutoRow
-          ? provModels
-          : [{ id: 'auto', provider: provId, name: 'Auto', supports_reasoning: false, supportedTransports: ['web'], transportEfforts: { web: [] } }, ...provModels];
+        const byId = new Map();
+        for (const m of routerCatalog.models || []) {
+          if (m?.provider !== provId) continue;
+          const key = String(m.id || '').trim().toLowerCase();
+          if (key && !byId.has(key)) byId.set(key, m);
+        }
+        const autoRaw = byId.get('auto') || { id: 'auto', provider: provId, name: 'Auto', supports_reasoning: false, supportedTransports: ['web'], transportEfforts: { web: [] } };
+        byId.delete('auto');
+        const sourceModels = [autoRaw, ...byId.values()];
         const models = sourceModels.map(m => {
           const isAuto = String(m.id || '').toLowerCase() === 'auto';
           const supported = isModelSupportedOnPin(m, pin);
@@ -490,7 +519,7 @@ function installComposerButton(options, createComposerView) {
         return {
           isActiveProvider: Boolean(activeAcc && activeAcc.provider === provId),
           pinLabel: pin ? (pin.label || formatShortEmail(pin.email) || pin.id) : '',
-          pinMode: pin ? String(pin.execution_mode || 'web').toUpperCase() : '',
+          pinMode: pin ? (String(pin.execution_mode || 'web').toUpperCase() + (pin.wallet_badge ? ' • ' + pin.wallet_badge : '')) : '',
           activeModelId: cfg.modelId || 'auto',
           activeEffortLabel: activeClamped ? (STEP_LABELS[activeClamped] || 'Medium') : '',
           models
@@ -523,6 +552,9 @@ function installComposerButton(options, createComposerView) {
     if (!routerMode || !event.isTrusted || disposed) return;
     const target = event.target;
     if (!target || target.closest?.(ownedSelector) || target.closest?.('[data-testid="model-selector-trigger"]')) return;
+    const linkEl = target.closest?.('a');
+    if (linkEl && linkEl.getAttribute?.('href') != null) return;
+    if (target.closest?.('[data-testid="model-quota-refreshing"]')) return;
     const nativeTestChoice = target.closest?.(
       '[data-testid="model-selector-item"], [data-testid="model-selector-custom-item"], ' +
       '[data-testid="model-selector-effort-option"], [data-testid="model-selector-context-window-option"], ' +
@@ -531,15 +563,14 @@ function installComposerButton(options, createComposerView) {
     const itemEl = nativeTestChoice || target.closest?.('[role="menuitem"], [role="menuitemradio"], [role="option"], button') || target;
     const text = String(itemEl?.textContent || '').trim();
     if (!text) return;
-    // Never turn off Mod when clicking non-selectable items (header, View Usage, Usage panel, or Unavailable models).
-    if (/^(?:Model|Usage)$/i.test(text) || /(?:View Usage|Unavailable|Weekly limit|5h limit|Edit Model|Add custom model)/i.test(text)) return;
-    if (itemEl.disabled || itemEl.getAttribute?.('aria-disabled') === 'true' || itemEl.getAttribute?.('data-disabled') !== undefined && itemEl.getAttribute?.('data-disabled') !== null) return;
-    const inKnownModelPopup = Boolean(activeModelPopup?.contains?.(target));
-    const looksLikeNativeChoice = Boolean(nativeTestChoice) || inKnownModelPopup ||
-      /^(?:Low|Medium|High|Extra|Max|Minimal)$/i.test(text) ||
-      /^(?:[Oo]rchestrator(?![a-z])|Gemini\s+\d|Claude\s+|GPT)/i.test(text);
-    if (!looksLikeNativeChoice) return;
+    // Never turn off Mod when clicking non-selectable items (header, View Usage, Refresh, BYOK/API key, plans, or Unavailable models).
+    if (/^(?:Model|Usage|Refresh|Refreshing\.{0,3})$/i.test(text) ||
+        /(?:View Usage|Unavailable|Weekly limit|5h limit|Edit Model|Add custom model|Add Model|Manage API Key|Using your Gemini API key|View plans)/i.test(text)) return;
+    const dataDisabled = itemEl.getAttribute?.('data-disabled');
+    if (itemEl.disabled || itemEl.getAttribute?.('aria-disabled') === 'true' || (dataDisabled !== undefined && dataDisabled !== null && dataDisabled !== 'false')) return;
+    if (!nativeTestChoice && !activeModelPopup?.contains?.(target)) return;
     const popupBefore = activeModelPopup;
+    const baselineBeforeClick = baselineNativeModel;
     clearTimeout(modelDisableTimer);
     modelDisableTimer = setTimeout(() => {
       modelDisableTimer = undefined;
@@ -547,7 +578,7 @@ function installComposerButton(options, createComposerView) {
       const firstTrigger = nativeTriggers.values().next().value;
       const latestNative = readNativeModelLabel(firstTrigger);
       const menuClosed = isPopupHidden(popupBefore);
-      if (menuClosed || (latestNative && baselineNativeModel && latestNative !== baselineNativeModel)) {
+      if (menuClosed || (latestNative && baselineBeforeClick && latestNative !== baselineBeforeClick)) {
         baselineNativeModel = latestNative || baselineNativeModel;
         setRouterMode(false);
       }
@@ -604,26 +635,9 @@ function installComposerButton(options, createComposerView) {
     parent.appendChild(node);
   }
 
-  function isNativeModelPopupCandidate(node) {
-    if (isPopupHidden(node) || node.matches?.(ownedSelector) || node.closest?.(ownedSelector)) return false;
-    if (node.querySelector?.(composerSelector)) return false;
-    if (node.matches?.(modelPanelSelector)) {
-      return !node.querySelector?.('[data-testid="model-selector-loading"]');
-    }
-    if (node.getAttribute?.('data-afai-model-menu') === '1') return true;
-    const txt = String(node.textContent || '');
-    return txt.includes('Model') && (/(?:View Usage|Orchestrator\s*\()/i.test(txt) || /(?:Gemini\s+\d|Claude\s+)/i.test(txt));
-  }
-
   function findNativeModelPopup() {
-    for (const list of [
-      document.querySelectorAll(modelPanelSelector),
-      document.querySelectorAll(modelMenuSelector),
-      document.body?.children || []
-    ]) {
-      for (const node of list) {
-        if (isNativeModelPopupCandidate(node)) return node;
-      }
+    for (const node of document.querySelectorAll(modelPanelSelector)) {
+      if (!isPopupHidden(node) && !node.querySelector?.('[data-testid="model-selector-loading"]')) return node;
     }
     return null;
   }
@@ -632,28 +646,23 @@ function installComposerButton(options, createComposerView) {
     return /^[Oo]rchestrator(?![a-z])/.test(String(text || '').trim());
   }
 
-  function findOrchestratorRowAnchors(popup) {
-    const anchors = [];
-    const seen = new Set();
-    const pushRow = row => {
-      if (row && row !== popup && row.parentElement && !row.matches?.(ownedSelector) && !row.closest?.(ownedSelector) && !seen.has(row)) {
-        seen.add(row);
-        anchors.push(row);
-      }
+  function findOrchestratorAnchor(popup) {
+    let last = null;
+    const consider = row => {
+      if (row && row !== popup && row.parentElement && !row.matches?.(ownedSelector) && !row.closest?.(ownedSelector)) last = row;
     };
     for (const el of popup.querySelectorAll?.('[data-testid="model-selector-effort-group"]') || []) {
       if (isOrchestratorLabel(el.getAttribute?.('data-model-base') || el.textContent)) {
-        pushRow(el.closest?.('[role="menuitem"], [role="menuitemradio"], [role="option"], button') || el.parentElement);
+        consider(el.closest?.('[role="menuitem"], [role="menuitemradio"], [role="option"], button') || el.parentElement);
       }
     }
     for (const el of popup.querySelectorAll?.('[data-testid="model-selector-item"]') || []) {
-      if (isOrchestratorLabel(el.getAttribute?.('data-model-label') || el.textContent)) pushRow(el);
+      if (isOrchestratorLabel(el.getAttribute?.('data-model-label') || el.textContent)) consider(el);
     }
-    if (anchors.length) return anchors;
+    if (last) return last;
     const semanticRows = Array.from(popup.querySelectorAll?.('[role="menuitem"], [role="menuitemradio"], [role="option"], button') || [])
-      .filter(el => el !== popup && !el.matches?.(ownedSelector) && !el.closest?.(ownedSelector) && el.parentElement);
-    return semanticRows.filter(el => isOrchestratorLabel(el.textContent) &&
-      !semanticRows.some(other => other !== el && other.contains?.(el) && isOrchestratorLabel(other.textContent)));
+      .filter(el => el !== popup && el.parentElement && !el.matches?.(ownedSelector) && !el.closest?.(ownedSelector) && isOrchestratorLabel(el.textContent));
+    return semanticRows.filter(el => !semanticRows.some(other => other !== el && other.contains?.(el))).at(-1) || null;
   }
 
   function scanModelMenus() {
@@ -669,27 +678,21 @@ function installComposerButton(options, createComposerView) {
     syncModelMenuClickListener();
     let modRow = popup.querySelector?.('.agentsfullai-mod-model-row');
     if (!modRow) {
-      const orchestratorRows = findOrchestratorRowAnchors(popup);
-      const firstModelItem = orchestratorRows.length ? null : (
+      const orchAnchor = findOrchestratorAnchor(popup);
+      const anchor = orchAnchor ||
         popup.querySelector?.('[data-testid="model-selector-item"]') ||
-        popup.querySelector?.('[data-testid="model-selector-effort-group"]')?.closest?.('[role="menuitem"], button')
-      );
-      const viewUsageRow = (orchestratorRows.length || firstModelItem?.parentElement) ? null : (
+        popup.querySelector?.('[data-testid="model-selector-effort-group"]')?.closest?.('[role="menuitem"], button') ||
         Array.from(popup.querySelectorAll?.('[role="menuitem"], [role="menuitemradio"], [role="option"], button') || [])
-          .find(el => el !== popup && !el.matches?.(ownedSelector) && el.parentElement && /^View Usage$/i.test(String(el.textContent || '').trim()))
-      );
-      const anchor = orchestratorRows.at(-1) || firstModelItem || viewUsageRow;
-      modRow = view.modModelRow(routerMode, anchor || popup, onModRowClick, popup, formatRouterSubtitle(routerCatalog));
+          .find(el => el !== popup && el.parentElement && !el.matches?.(ownedSelector) && /^View Usage$/i.test(String(el.textContent || '').trim()));
+      if (!anchor) return;
+      modRow = view.modModelRow(routerMode, anchor, onModRowClick, popup, formatRouterSubtitle(routerCatalog));
       modRow.addEventListener('mouseenter', () => {
         modRow.focus?.({ preventScroll: true });
         openModSub1(modRow);
       });
       modRow.addEventListener('mouseleave', scheduleCloseModSubmenus);
-      if (orchestratorRows.length) insertAdjacent(orchestratorRows.at(-1), modRow, true);
-      else if (firstModelItem?.parentElement) insertAdjacent(firstModelItem, modRow);
-      else if (viewUsageRow) insertAdjacent(viewUsageRow, modRow);
-      else popup.appendChild(modRow);
-      if (anchor && anchor !== popup) view.alignModRowTitle?.(modRow, anchor);
+      insertAdjacent(anchor, modRow, Boolean(orchAnchor));
+      view.alignModRowTitle?.(modRow, anchor);
     }
     paintModelPopup(popup);
   }
@@ -950,18 +953,15 @@ function installComposerButton(options, createComposerView) {
     }
     for (const root of document.querySelectorAll(composerSelector)) {
       const existingNative = root.querySelector('[data-testid="model-selector-trigger"]');
-      if (existingNative && !documentOnly) {
+      if (existingNative && !documentOnly && !nativeTriggers.has(existingNative)) {
         nativeTriggers.add(existingNative);
-        if (!boundNativeTriggers.has(existingNative)) {
-          boundNativeTriggers.add(existingNative);
-          existingNative.addEventListener?.('click', onNativeTriggerClick);
-        }
+        existingNative.addEventListener?.('click', onNativeTriggerClick);
       }
       const existingBtn = root.querySelector('.agentsfullai-model-router-button');
       const existingCtxBtn = documentOnly ? null : root.querySelector('.agentsfullai-context-button');
       if (existingBtn && (documentOnly || existingCtxBtn)) continue;
-      existingBtn?.remove();
-      existingCtxBtn?.remove();
+      if (existingBtn) { existingBtn.remove(); buttons.delete(existingBtn); labels.delete(existingBtn); }
+      if (existingCtxBtn) { existingCtxBtn.remove(); contextButtons.delete(existingCtxBtn); contextLabels.delete(existingCtxBtn); }
       const send = root.querySelector('button[data-tooltip-id="input-send-button-send-tooltip"], button[data-tooltip-id="input-send-button-record-tooltip"], button[data-tooltip-id="input-send-button-cancel-tooltip"]');
       const footer = send?.closest('div.justify-between');
       const toolbar = footer?.firstElementChild;
@@ -1021,11 +1021,7 @@ function installComposerButton(options, createComposerView) {
           // Streaming output text and our own menu DOM cannot create a composer or model menu.
           if (node.nodeType !== 1 || node.matches(ownedSelector)) continue;
           if (node.matches(mountSelector) || node.querySelector(mountSelector) ||
-              (!documentOnly && (
-                node.matches(modelContentSelector) || node.querySelector(modelContentSelector) ||
-                node.matches(modelMenuSelector) || node.querySelector(modelMenuSelector) ||
-                (record.target === document.body && /(?:View Usage|Orchestrator\s*\()/i.test(String(node.textContent || '')))
-              ))) {
+              (!documentOnly && (node.matches(modelContentSelector) || node.querySelector(modelContentSelector)))) {
             needsScan = true;
             break outer;
           }
@@ -1046,6 +1042,7 @@ function installComposerButton(options, createComposerView) {
     clearTimeout(modelDisableTimer);
     clearTimeout(modelCloseTimer);
     clearTimeout(modelOpenScanTimer);
+    clearTimeout(modHoverTimer);
     closeModSubmenus();
     closeOpenMenus();
     syncGlobalListeners();
@@ -1053,11 +1050,9 @@ function installComposerButton(options, createComposerView) {
       hoverBoundPopup.removeEventListener?.('mouseover', onPopupMouseOver);
       hoverBoundPopup = null;
     }
-    if (activeModelPopup) {
-      activeModelPopup.querySelector?.('.agentsfullai-mod-model-row')?.remove();
-      activeModelPopup.removeAttribute?.('data-afai-router-mod-menu');
-      activeModelPopup = null;
-    }
+    for (const staleRow of document.querySelectorAll?.('.agentsfullai-mod-model-row') || []) staleRow.remove();
+    for (const staleMenu of document.querySelectorAll?.('[data-afai-router-mod-menu]') || []) staleMenu.removeAttribute?.('data-afai-router-mod-menu');
+    activeModelPopup = null;
     syncModelMenuClickListener();
     routerMode = false;
     for (const nativeBtn of nativeTriggers) {
@@ -1065,7 +1060,6 @@ function installComposerButton(options, createComposerView) {
       syncNativeTrigger(nativeBtn);
     }
     nativeTriggers.clear();
-    boundNativeTriggers.clear();
     for (const button of buttons) button.remove();
     for (const ctxBtn of contextButtons) ctxBtn.remove();
     buttons.clear();
@@ -1112,17 +1106,13 @@ function installComposerButton(options, createComposerView) {
         if (!isStale) {
           pendingLevel = confirmedLevel;
           currentLevel = confirmedLevel;
-          currentRevision = confirmedRevision;
           paintContextButtons('error');
           if (contextMenu && contextMenuCache) syncMenu(contextMenuCache, String(currentLevel));
         }
         return;
       }
 
-      if (Number.isInteger(revision)) {
-        confirmedRevision = revision;
-        currentRevision = revision;
-      }
+      if (Number.isInteger(revision)) confirmedRevision = revision;
       if (Number.isInteger(level) && level >= 1 && level <= 4) {
         confirmedLevel = level;
         options.contextAvailable = true;
@@ -1136,13 +1126,15 @@ function installComposerButton(options, createComposerView) {
       paintContextButtons(status, true);
       if (contextMenu && contextMenuCache) syncMenu(contextMenuCache, String(currentLevel));
     },
-    updateRouterMode(enabled, _revision, status = 'saved', seq = 0) {
+    updateRouterMode(enabled, revision, status = 'saved', seq = 0) {
       const isStale = acceptRouterSeq(seq);
       if (isStale === null) return;
+      if (!seq && status !== 'error' && Number.isInteger(revision) && revision < confirmedRouterRevision) return;
       if (status === 'error') {
         if (!isStale) { routerMode = confirmedRouterMode; paintRouterMode(); }
         return;
       }
+      if (Number.isInteger(revision) && revision >= confirmedRouterRevision) confirmedRouterRevision = revision;
       if (typeof enabled === 'boolean') confirmedRouterMode = enabled;
       if (isStale) return;
       routerMode = confirmedRouterMode;
@@ -1159,6 +1151,9 @@ function installComposerButton(options, createComposerView) {
       if (!result || typeof result !== 'object') return;
       const isStale = acceptRouterSeq(Number.isSafeInteger(result.seq) ? result.seq : 0);
       if (isStale === null) return;
+      if (result.ok && Number.isInteger(result.revision) && result.revision >= confirmedRouterRevision) {
+        confirmedRouterRevision = result.revision;
+      }
       if (result.catalog && typeof result.catalog === 'object') confirmedRouterCatalog = result.catalog;
       if (typeof result.enabled === 'boolean') confirmedRouterMode = result.enabled;
       if (isStale) return;

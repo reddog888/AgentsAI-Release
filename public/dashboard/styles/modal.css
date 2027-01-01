@@ -217,3 +217,28 @@
   transform: translateX(16px);
   background-color: #07090e;
 }
+
+.modal-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.btn-yetoken-preset {
+  background-color: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  color: var(--accent-cyan);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.18rem 0.5rem;
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+}
+
+.btn-yetoken-preset:hover {
+  background-color: rgba(0, 240, 255, 0.16);
+  border-color: rgba(0, 240, 255, 0.45);
+  color: var(--text-main);
+}

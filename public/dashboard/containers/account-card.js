@@ -126,7 +126,7 @@
     const isCookie = acc.auth_type === 'cli_token' || acc.auth_type === 'cookie' || acc.auth_type === 'web_cookie';
     const isApi = typeof window.isApiAccountMode === 'function' ? window.isApiAccountMode(acc) : Boolean(acc.execution_mode ? acc.execution_mode === 'api' : acc.auth_type === 'api_key');
     const supportsIde = isGemini && !isApi;
-    const supportsCli = (isOpenAI || provider === 'claude') && !isApi;
+    const supportsCli = isOpenAI && !isApi;
     const supportsModeToggle = supportsIde || supportsCli;
     const currentMode = acc.execution_mode || (typeof window.getAccountMode === 'function' ? window.getAccountMode(acc.id) : 'web');
     const isIdeActive = supportsIde && (currentMode === 'ide' || currentMode === 'cli');
@@ -688,7 +688,7 @@
             ${ICONS.reload}
             <span>Tải lại</span>
           </button>
-          <button class="btn-acc-action btn-reset-session" type="button" title="${q.isApi ? 'Làm mới cuộc trò chuyện API (Xóa Session cũ, dừng tiến trình và bắt đầu Chat mới)' : 'Làm mới cuộc trò chuyện trên Web (Xóa Session cũ, bắt đầu Chat mới)'}" data-action="reset-session" data-acc-id="${escapeHtml(acc.id)}">
+          <button class="btn-acc-action btn-reset-session" type="button" title="${q.isApi ? 'Làm mới cuộc trò chuyện API (Xóa Session cũ, dừng tiến trình và bắt đầu Chat mới)' : 'Làm mới cuộc trò chuyện (Xóa Session cũ, dừng tiến trình đang chạy và bắt đầu Chat mới)'}" data-action="reset-session" data-acc-id="${escapeHtml(acc.id)}">
             ${ICONS.chat}
             <span>Chat mới</span>
           </button>

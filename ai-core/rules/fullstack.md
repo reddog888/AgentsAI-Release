@@ -1,7 +1,7 @@
 ---
 id: fullstack
 title: "Chuẩn .ai Fullstack (Frontend + Backend) — On-Demand Core"
-version: "1.0.0"
+version: "1.1.0"
 kind: guidance
 ---
 
@@ -29,8 +29,8 @@ kind: guidance
 - **Frontend**: Không tạo mirror state dư thừa từ props/danh sách gốc; chỉ dùng `useMemo`/`useCallback` tại điểm nóng hoặc khi truyền vào component `memo`; với Vanilla JS gom cập nhật qua `DocumentFragment`, Event Delegation (`data-action`) và vá đúng node mục tiêu; dọn sạch listener/timer/`AbortController`/observer/blob URL khi đóng/unmount; giữ W3C HTML ngữ nghĩa (không lồng thẻ tương tác, không gắn `onClick` trần lên `div`/`span`, không `<a href="#">` giả nút) và đúng thứ tự `className`/biến CSS của dự án.
 - **Backend**: Mutation cạnh tranh dùng SQLite `BEGIN IMMEDIATE` + CAS / DB transaction; bảo đảm composite index cho truy vấn lọc kép và tránh N+1; dùng `async/await` nhất quán thay cho chuỗi `.then().catch()` rải rác.
 
-## 3. Chốt Chặn Kiểm Chứng (`>= 99%` & CPU Harness)
+## 3. Chốt Chặn Kiểm Chứng (`>= 99%`, Harness & `JSDoc`/`@note`)
 
-1. Kiểm tra cú pháp (`node --check` hoặc `tsc --noEmit`).
-2. Nếu MCP `run_project_checks` khả dụng: gọi `run_project_checks({ workspace_id: "<workspace đang mở hoặc gốc nhánh chạm tới>", files: ["<đường dẫn tương đối tệp vừa sửa>"] })` (bỏ trống `checks` để tự ghép `.agentsfullai/project.json` theo từng nhánh con; khi có `task_id`/`fencing_token` từ `@model-router` thì giữ đúng `workspace_id` của lease), kết hợp chạy các script có sẵn trong `package.json` (`harness:*`, `check:*`, `verify:*`, `doctor`, `lint`, unit test liên quan) tới **0 lỗi thật**.
-3. Đạt ngưỡng `>= 99%` theo `peak-verification.md` thì chốt ngay, không tinh chỉnh vi mô gây làm lố; báo rõ phần chưa kiểm chứng.
+1. Kiểm tra cú pháp (`node --check` hoặc `tsc --noEmit`) và bảo đảm `JSDoc`/`@note` được bảo toàn, cập nhật khớp hành vi mới.
+2. Nếu MCP `run_project_checks` khả dụng: gọi `run_project_checks({ workspace_id: "<workspace đang mở hoặc gốc nhánh chạm tới>", files: ["<đường dẫn tương đối tệp vừa sửa>"] })` (**truyền rõ `files`, bỏ trống `checks`** để tự ghép `checks`/`required_checks`/`disabled_rules` từ `.agentsfullai/project.json`; kiểm `verification_summary.skipped` không bỏ sót `required_checks`; khi có `task_id`/`fencing_token` từ `@model-router` thì giữ đúng `workspace_id` của lease). Kết hợp chạy các script an toàn trong `package.json` (`harness:*`, `check:*`, `doctor`, `lint`, unit test cô lập trong RAM/mock) tới **0 lỗi thật** — **tuyệt đối không** tự chạy `verify:*`/integration test ghi/xóa/kill-switch lên DB/Redis thật hoặc full production build.
+3. Đối chiếu đủ `5/5 tiêu chí` và `Net-Value Gate` của `peak-verification.md` (gồm kỷ luật `"Hỏi ≠ Sửa"`): đạt chuẩn thì kết luận dứt khoát **`ĐẠT >= 99% — CHỐT DỪNG`** kèm 3 căn cứ & giới hạn chưa kiểm chứng, không tự sửa thêm khi không có bằng chứng `file:line` mới.

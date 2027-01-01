@@ -1,7 +1,7 @@
 ---
 id: backend
 title: "Chuẩn .ai Backend — On-Demand Core"
-version: "1.0.0"
+version: "1.1.0"
 kind: guidance
 ---
 
@@ -28,8 +28,8 @@ kind: guidance
 - Bảo đảm index phù hợp (đặc biệt composite index cho truy vấn lọc kép) và tránh truy vấn N+1.
 - Ưu tiên `async/await` nhất quán thay cho chuỗi `.then().catch()` rải rác; mọi lỗi biết trước xử lý trong `try`, `catch` chỉ gọi error handler tập trung theo `coding.md`.
 
-## 3. Chốt Chặn Kiểm Chứng Backend (`>= 99%` & Harness Backend)
+## 3. Chốt Chặn Kiểm Chứng Backend (`>= 99%`, Harness BE & `JSDoc`/`@note`)
 
-1. Kiểm tra cú pháp (`node --check` trên mọi tệp JS/MJS/CJS vừa sửa và `JSON.parse` nếu sửa JSON).
-2. Nếu MCP `run_project_checks` khả dụng: gọi `run_project_checks({ workspace_id: "<workspace đang mở hoặc gốc nhánh/gói Backend>", files: ["<đường dẫn tương đối tệp vừa sửa>"] })` (bỏ trống `checks` để tự ghép `.agentsfullai/project.json` của nhánh Backend: `syntax`, `security`, `backend`, `docker` khi chạm file Docker; khi có `task_id`/`fencing_token` từ `@model-router` thì giữ đúng `workspace_id` của lease), kết hợp chạy các script trong `<backend>/package.json` (`verify:*`, `harness:be*`, `harness:all`, `doctor`, unit/integration test liên quan) tới **0 lỗi thật**.
-3. Đạt ngưỡng `>= 99%` theo `peak-verification.md` thì chốt ngay, không tinh chỉnh vi mô gây làm lố; báo rõ nếu chưa kiểm chứng trên tiến trình server thật hoặc môi trường triển khai thực tế.
+1. Kiểm tra cú pháp (`node --check` trên mọi tệp JS/MJS/CJS vừa sửa và `JSON.parse` nếu sửa JSON) và bảo đảm `JSDoc`/`@note` được bảo toàn, cập nhật khớp hợp đồng mới.
+2. Nếu MCP `run_project_checks` khả dụng: gọi `run_project_checks({ workspace_id: "<workspace đang mở hoặc gốc nhánh/gói Backend>", files: ["<đường dẫn tương đối tệp vừa sửa>"] })` (**truyền rõ `files`, bỏ trống `checks`** để tự ghép `checks`/`required_checks`/`disabled_rules` từ `.agentsfullai/project.json` của nhánh Backend; kiểm `verification_summary.skipped` không lọt `required_checks`; khi có `task_id`/`fencing_token` từ `@model-router` thì giữ đúng `workspace_id` của lease). Kết hợp chạy các script an toàn trong `<backend>/package.json` (`harness:be*`, `harness:all`, `doctor`, unit test cô lập trong RAM/mock) tới **0 lỗi thật** — **tuyệt đối không** tự chạy `verify:*` hoặc integration test có ghi/xóa/kill-switch lên DB/Redis thật.
+3. Đối chiếu đủ `5/5 tiêu chí` và `Net-Value Gate` của `peak-verification.md` (gồm kỷ luật `"Hỏi ≠ Sửa"`): đạt chuẩn thì kết luận dứt khoát **`ĐẠT >= 99% — CHỐT DỪNG`** kèm 3 căn cứ & giới hạn chưa kiểm chứng trên server/DB thật.

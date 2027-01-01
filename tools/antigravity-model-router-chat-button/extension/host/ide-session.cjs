@@ -85,19 +85,29 @@ function routerModeFilePath(wsPath, customRoot) {
 
 function readRouterModeState(wsPath, customRoot) {
   const normWs = normalizeWorkspaceKey(wsPath);
-  const file = routerModeFilePath(normWs, customRoot);
-  if (!file) return { enabled: false, revision: 0, workspace: '' };
-  try {
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return {
-      enabled: Boolean(parsed?.enabled),
-      revision: Number.isSafeInteger(parsed?.revision) && parsed.revision >= 0 ? parsed.revision : 0,
-      workspace: String(parsed?.workspace || normWs)
-    };
-  } catch {
-    // Missing or unreadable state defaults safely to Native mode.
-    return { enabled: false, revision: 0, workspace: normWs };
+  if (!normWs || normWs === 'default') return { enabled: false, revision: 0, workspace: '' };
+  let cur = normWs;
+  for (let depth = 0; depth <= 4; depth++) {
+    const file = routerModeFilePath(cur, customRoot);
+    if (!file) break;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return {
+        enabled: Boolean(parsed?.enabled),
+        revision: Number.isSafeInteger(parsed?.revision) && parsed.revision >= 0 ? parsed.revision : 0,
+        workspace: String(parsed?.workspace || cur)
+      };
+    } catch (err) {
+      if (err?.code !== 'ENOENT') {
+        // Existing unreadable or corrupt state defaults safely to Native mode.
+        return { enabled: false, revision: 0, workspace: cur };
+      }
+    }
+    const parent = normalizeWorkspaceKey(path.dirname(cur));
+    if (!parent || parent === cur) break;
+    cur = parent;
   }
+  return { enabled: false, revision: 0, workspace: normWs };
 }
 
 function writeRouterModeState(wsPath, enabled, customRoot) {
@@ -220,6 +230,25 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
     return { executionMode: 'web', transport: 'web' };
   }
 
+  function formatStoredApiWalletBadge(acc, transport) {
+    if (transport !== 'api') return '';
+    const tq = acc?.quota?.token_quota;
+    if (tq && typeof tq === 'object') {
+      if (tq.unlimited_quota === true) return 'Unlimited';
+      if (typeof tq.remain_cny === 'number' && Number.isFinite(tq.remain_cny)) {
+        const cur = String(acc?.quota?.billing_profile?.currency || 'CNY').toUpperCase();
+        const sym = cur === 'USD' ? '$' : '¥';
+        return `${tq.remain_cny.toFixed(2)}${sym}`;
+      }
+    }
+    const limits = acc?.quota?.provider_usage?.limits;
+    if (Array.isArray(limits)) {
+      const totalLim = limits.find(l => l && l.window === 'total' && typeof l.remaining_usd === 'number' && Number.isFinite(l.remaining_usd));
+      if (totalLim) return `${totalLim.remaining_usd.toFixed(2)}$`;
+    }
+    return '';
+  }
+
   /**
    * Read compact Web Local accounts, per-provider pins, model catalog, and provider model configs for the Select Model Mod submenu.
    * Uses `?skip_live=1` so reads stay pure SQLite (<5ms) and never trigger upstream quota network calls.
@@ -234,10 +263,14 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
         ...ROUTER_PROVIDERS.map(p => httpJsonRequest({ method: 'GET', path: `/api/accounts/model-config?provider=${p}` }))
       ]);
       if (accRes.status !== 200 || !Array.isArray(accRes.data?.accounts)) return empty;
+      if (modRes.status !== 200 || !Array.isArray(modRes.data?.models)) return empty;
+      if (cfgRes.some(r => r?.status !== 200 || !r.data || r.data.success === false || !Object.hasOwn(r.data, 'config') ||
+        (r.data.config !== null && (typeof r.data.config !== 'object' || Array.isArray(r.data.config))))) return empty;
       const accounts = accRes.data.accounts
         .filter(a => a && ROUTER_PROVIDERS.includes(String(a.provider || '').toLowerCase()))
         .map(a => {
           const modeInfo = resolveAccountTransport(a);
+          const walletBadge = formatStoredApiWalletBadge(a, modeInfo.transport);
           return {
             id: String(a.id),
             provider: String(a.provider).toLowerCase(),
@@ -247,7 +280,8 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
             transport: modeInfo.transport,
             status: String(a.status || 'active').toLowerCase(),
             is_sticky: Boolean(a.is_sticky),
-            is_provider_sticky: Boolean(a.is_sticky || a.is_provider_sticky)
+            is_provider_sticky: Boolean(a.is_sticky || a.is_provider_sticky),
+            ...(walletBadge ? { wallet_badge: walletBadge } : {})
           };
         });
       const providerPins = Object.fromEntries(ROUTER_PROVIDERS.map(provider => [
@@ -357,6 +391,14 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
     return { saved, targets };
   }
 
+  async function syncCurrentCatalog(current, { preserveOnError = false } = {}) {
+    const catalog = await readRouterCatalog();
+    if (!catalog.available && preserveOnError) return catalog;
+    current.routerCatalogConfirmed = Boolean(catalog.available);
+    current.lastRouterCatalogJson = JSON.stringify(catalog);
+    return catalog;
+  }
+
   /** Inject button and CSS into the matching chat iframe. */
   async function inject(current) {
     if (stopped || !vscode.workspace.isTrusted || !matchesWorkspace(vscode, current.workspace)) {
@@ -364,11 +406,9 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
     }
     const [setting, routerCatalog] = await Promise.all([
       readContextSetting(current),
-      readRouterCatalog()
+      syncCurrentCatalog(current)
     ]);
     current.contextConfirmed = Boolean(setting);
-    current.routerCatalogConfirmed = Boolean(routerCatalog.available);
-    current.lastRouterCatalogJson = JSON.stringify(routerCatalog);
     current.catalogTick = 0;
     const routerMode = readWindowRouterMode(current);
     const expression = createRendererExpression({
@@ -381,6 +421,8 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
       contextRevision: setting?.revision,
       contextAvailable: Boolean(setting),
       routerModeEnabled: Boolean(routerMode.enabled),
+      routerModeRevision: routerMode.revision ?? 0,
+      routerModeSeq: Number.isSafeInteger(current.latestRouterSeq) && current.latestRouterSeq > 0 ? current.latestRouterSeq : 0,
       routerCatalog
     });
     const result = await evaluate(current.client, expression);
@@ -453,17 +495,19 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
       payload.owner !== current.owner) return;
 
     if (payload.action === 'refresh_router_catalog') {
-      const catalog = await readRouterCatalog();
-      current.routerCatalogConfirmed = Boolean(catalog.available);
-      current.lastRouterCatalogJson = JSON.stringify(catalog);
+      await syncCurrentCatalog(current);
       await evalIfLive(current, `globalThis.${KEY}?.updateRouterCatalog(${current.lastRouterCatalogJson})`);
       return;
     }
 
     if (payload.action === 'select_router_target') {
-      const seq = Number.isSafeInteger(payload.seq) ? payload.seq : 0;
       const provider = String(payload.provider || '').trim().toLowerCase();
       if (!ROUTER_PROVIDERS.includes(provider)) return;
+      const seq = Number.isSafeInteger(payload.seq) && payload.seq > 0 ? payload.seq : 0;
+      if (seq && seq < (current.latestRouterSeq || 0)) return;
+      if (seq) current.latestRouterSeq = seq;
+      const opToken = (current.latestRouterOp = (current.latestRouterOp || 0) + 1);
+      const isSuperseded = () => stopped || entry !== current || opToken !== current.latestRouterOp;
       const modelId = String(payload.modelId || 'auto').trim() || 'auto';
       const reasoningStep = Number.isInteger(payload.reasoningStep) ? payload.reasoningStep : 3;
       try {
@@ -472,26 +516,43 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
           path: '/api/accounts/model-config',
           body: { provider, activateProvider: true, config: { modelId, reasoningStep } }
         });
+        if (isSuperseded()) return;
         if (res.status === 200 && res.data?.success !== false) {
-          const catalog = await readRouterCatalog();
-          current.routerCatalogConfirmed = Boolean(catalog.available);
-          current.lastRouterCatalogJson = JSON.stringify(catalog);
-          const activeAcc = catalog.accounts.find(a => a.is_sticky);
-          const activated = res.data?.activated !== false && Boolean(activeAcc && activeAcc.provider === provider);
-          const modeState = activated ? persistWindowRouterMode(current, true)?.saved : readWindowRouterMode(current);
+          const catalog = await syncCurrentCatalog(current, { preserveOnError: true });
+          if (isSuperseded()) return;
+          const activeAcc = catalog.available ? catalog.accounts.find(a => a.is_sticky) : null;
+          const activated = res.data?.activated !== false && (!catalog.available || Boolean(activeAcc && activeAcc.provider === provider));
+          let modeState = readWindowRouterMode(current);
+          let localPersistError = null;
+          if (activated) {
+            try {
+              modeState = persistWindowRouterMode(current, true)?.saved || modeState;
+            } catch (diskErr) {
+              localPersistError = diskErr;
+              output.warn(`Router target committed on server, but failed to persist Mod state: ${diskErr.message}`);
+            }
+          }
           output.info(`Updated Router via Select Model: ${provider}/${modelId} (step ${reasoningStep}, activated=${activated})`);
+          let resultCatalog = catalog;
+          if (!catalog.available) {
+            try { resultCatalog = current.lastRouterCatalogJson ? JSON.parse(current.lastRouterCatalogJson) : null; } catch { resultCatalog = null; }
+          }
           await evalIfLive(current, `globalThis.${KEY}?.applyRouterMutationResult(${JSON.stringify({
             ok: true,
             seq,
             enabled: Boolean(modeState?.enabled),
             revision: modeState?.revision ?? 0,
-            catalog
+            ...(resultCatalog ? { catalog: resultCatalog } : {})
           })})`);
-          const fallbackWarn = !activated
-            ? (!catalog.providerPins?.[provider]
-              ? `Chưa có tài khoản ${provider.toUpperCase()} nào được ghim trên Web Local (:8787). Đã lưu cấu hình Model; hãy ghim 1 tài khoản ${provider.toUpperCase()} trên Web Local để kích hoạt.`
-              : `Máy chủ Web Local (:8787) chưa chuyển sang ${provider.toUpperCase()} — hãy khởi động lại Server Fastify để nạp cơ chế ghim 1:1 mới.`)
-            : '';
+          const fallbackWarn = localPersistError
+            ? `Đã cập nhật Router trên Web Local nhưng lỗi lưu trạng thái [Mod] cục bộ: ${localPersistError.message}`
+            : (!catalog.available
+              ? 'Đã cập nhật Router trên Web Local nhưng tạm thời không tải lại được danh mục để đồng bộ UI.'
+              : (!activated
+                ? (!catalog.providerPins?.[provider]
+                  ? `Chưa có tài khoản ${provider.toUpperCase()} nào được ghim trên Web Local (:8787). Đã lưu cấu hình Model; hãy ghim 1 tài khoản ${provider.toUpperCase()} trên Web Local để kích hoạt.`
+                  : `Máy chủ Web Local (:8787) chưa chuyển sang ${provider.toUpperCase()} — hãy khởi động lại Server Fastify để nạp cơ chế ghim 1:1 mới.`)
+                : ''));
           const warningText = res.data?.warning || fallbackWarn;
           if (warningText) notifyRouterWarning(warningText);
           return;
@@ -500,23 +561,27 @@ function createIdeSession(vscode, context, output, windowId, selectedId = 'agent
         output.warn(`Router submenu mutation rejected (${res.status}): ${errMsg}`);
         notifyRouterWarning(errMsg);
       } catch (err) {
+        if (isSuperseded()) return;
         const errMsg = `Không kết nối được Web Local (:8787): ${err.message}`;
         output.warn(errMsg);
         vscode.window?.setStatusBarMessage?.(`Model Router: ${errMsg}`, 6000);
       }
+      if (isSuperseded()) return;
       const prevMode = readWindowRouterMode(current);
-      const fallbackCatalog = await readRouterCatalog();
-      current.routerCatalogConfirmed = Boolean(fallbackCatalog.available);
-      current.lastRouterCatalogJson = JSON.stringify(fallbackCatalog);
+      const fallbackCatalog = await syncCurrentCatalog(current, { preserveOnError: true });
+      if (isSuperseded()) return;
       await evalIfLive(current, `globalThis.${KEY}?.applyRouterMutationResult(${JSON.stringify({
-        ok: false, seq, enabled: Boolean(prevMode.enabled), revision: prevMode.revision, catalog: fallbackCatalog
+        ok: false, seq, enabled: Boolean(prevMode.enabled), revision: prevMode.revision, ...(fallbackCatalog.available ? { catalog: fallbackCatalog } : {})
       })})`);
       return;
     }
 
     if (payload.action === 'set_router_mode') {
       const enabled = Boolean(payload.enabled);
-      const seq = Number.isSafeInteger(payload.seq) ? payload.seq : 0;
+      const seq = Number.isSafeInteger(payload.seq) && payload.seq > 0 ? payload.seq : 0;
+      if (seq && seq < (current.latestRouterSeq || 0)) return;
+      if (seq) current.latestRouterSeq = seq;
+      current.latestRouterOp = (current.latestRouterOp || 0) + 1;
       try {
         const persisted = persistWindowRouterMode(current, enabled);
         if (!persisted) return;

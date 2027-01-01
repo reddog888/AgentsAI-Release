@@ -146,8 +146,12 @@
       else if (Number.isFinite(creditVal)) costHtml = `<span class="text-amber mono font-bold">${fmtCredit(creditVal)}</span>`;
 
       const groupBadge = it.billing_group ? `<span class="log-group-item">NHÓM: <code class="mono">${esc(it.billing_group)}${it.billing_ratio != null ? ` (${it.billing_ratio}x)` : ''}</code></span>` : '';
-      const hasDetail = Boolean(it.request_id || it.error_message || groupBadge);
-      const detailTip = [it.request_id ? `Request ID: ${it.request_id}` : '', it.billing_group ? `Nhóm: ${it.billing_group}` : '', it.error_message ? `Lỗi: ${it.error_message}` : ''].filter(Boolean).join('\n');
+      const jobBadge = it.task_id ? `<span class="log-id-item">JOB ID: <code class="mono select-all">${esc(it.task_id)}</code> <button type="button" class="btn-copy-mini" data-copy="${esc(`Lấy kết quả ${it.task_id}`)}" title="Sao chép lệnh lấy kết quả">📋 Lấy KQ</button></span>` : '';
+      const localReqBadge = (it.local_request_id && it.local_request_id !== it.request_id)
+        ? `<span class="log-id-item">REQ: <code class="mono select-all">${esc(it.local_request_id)}</code></span>`
+        : '';
+      const hasDetail = Boolean(it.request_id || jobBadge || localReqBadge || it.error_message || groupBadge);
+      const detailTip = [it.task_id ? `Job ID: ${it.task_id}` : '', it.request_id ? `Request ID: ${it.request_id}` : '', it.local_request_id && it.local_request_id !== it.request_id ? `Local Req: ${it.local_request_id}` : '', it.billing_group ? `Nhóm: ${it.billing_group}` : '', it.error_message ? `Lỗi: ${it.error_message}` : ''].filter(Boolean).join('\n');
 
       return `
         <tr class="log-row${hasDetail ? ' has-detail' : ''}" data-log-idx="${idx}"${hasDetail ? ' tabindex="0" role="button" aria-expanded="false"' : ''}${detailTip ? ` title="${esc(detailTip)}"` : ''}>
@@ -160,7 +164,7 @@
           <td class="col-cost mono text-right">${costHtml}</td>
           <td class="col-dur mono text-right">${esc(durStr)}</td>
         </tr>
-        ${hasDetail ? `<tr class="log-detail-row" data-detail-idx="${idx}"><td colspan="8"><div class="log-detail-box">${it.request_id ? `<span class="log-id-item">REQUEST ID: <code class="mono select-all">${esc(it.request_id)}</code> <button type="button" class="btn-copy-mini" data-copy="${esc(it.request_id)}" title="Sao chép Request ID">📋 Copy</button></span>` : ''}${groupBadge}${it.error_message ? `<span class="text-rose font-bold">LỖI: ${esc(it.error_message)}</span>` : ''}</div></td></tr>` : ''}
+        ${hasDetail ? `<tr class="log-detail-row" data-detail-idx="${idx}"><td colspan="8"><div class="log-detail-box">${jobBadge}${it.request_id ? `<span class="log-id-item">REQUEST ID: <code class="mono select-all">${esc(it.request_id)}</code> <button type="button" class="btn-copy-mini" data-copy="${esc(it.request_id)}" title="Sao chép Request ID">📋 Copy</button></span>` : ''}${localReqBadge}${groupBadge}${it.error_message ? `<span class="text-rose font-bold">LỖI: ${esc(it.error_message)}</span>` : ''}</div></td></tr>` : ''}
       `;
     }).join('');
 
@@ -204,7 +208,6 @@
       <div id="api-info-summary">${renderApiInfoSummary(acc, observation)}</div>
       <div class="api-info-sec-header">
         <div class="api-info-sec-title">Nhật Ký Lượt Gọi (Request Log)</div>
-        <div class="api-info-sec-actions"><span id="api-info-logs-source" class="api-info-source-badge">Đang nạp...</span></div>
       </div>
       <div id="api-info-logs-container"><div class="api-info-logs-loading">Đang tải nhật ký từng lượt gọi...</div></div>
     `;

@@ -2,8 +2,7 @@
  * Flat Minimalist (0ms transitions, native Tailwind/Antigravity CSS custom properties)
  * Matches the Google Antigravity chat iframe design tokens.
  */
-button.agentsfullai-model-router-button,
-button.agentsfullai-context-button {
+:is(button.agentsfullai-model-router-button, button.agentsfullai-context-button) {
   flex-shrink: 0;
   max-width: 180px;
   height: 28px;
@@ -18,22 +17,16 @@ button.agentsfullai-context-button {
   animation: none;
   outline: none;
 }
-button.agentsfullai-model-router-button > span:first-child,
-button.agentsfullai-context-button > span:first-child { white-space: nowrap; }
-button.agentsfullai-model-router-button > span,
-button.agentsfullai-context-button > span,
-.agentsfullai-instruction-menu button > span { color: inherit; }
-button.agentsfullai-model-router-button:hover,
-button.agentsfullai-context-button:hover {
+:is(button.agentsfullai-model-router-button, button.agentsfullai-context-button) > span:first-child { white-space: nowrap; }
+:is(button.agentsfullai-model-router-button, button.agentsfullai-context-button, .agentsfullai-instruction-menu button) > span { color: inherit; }
+:is(button.agentsfullai-model-router-button, button.agentsfullai-context-button):hover {
   background: var(--secondary, var(--color-secondary, #2d2e2f));
 }
-button.agentsfullai-model-router-button:focus-visible,
-button.agentsfullai-context-button:focus-visible {
+:is(button.agentsfullai-model-router-button, button.agentsfullai-context-button):focus-visible {
   outline: 1px solid var(--primary, var(--color-primary, #297aa0));
   outline-offset: -1px;
 }
-button.agentsfullai-model-router-button:disabled,
-button.agentsfullai-context-button:disabled { opacity: .5; cursor: wait; }
+:is(button.agentsfullai-model-router-button, button.agentsfullai-context-button):disabled { opacity: .5; cursor: wait; }
 button.agentsfullai-context-button[data-status="saving"] { opacity: .8; }
 button.agentsfullai-context-button[data-status="conflict"] { color: var(--warning, #eab308); }
 button.agentsfullai-context-button[data-status="error"] { color: var(--destructive, #e55); }
@@ -77,14 +70,15 @@ button.agentsfullai-context-button[data-status="error"] { color: var(--destructi
   font-size: inherit;
   line-height: inherit;
 }
-.agentsfullai-instruction-menu button[aria-checked="true"] {
+:is(.agentsfullai-instruction-menu button, .agentsfullai-mod-model-row)[aria-checked="true"] {
   color: var(--foreground, var(--color-foreground, #bfbfbf));
 }
 .agentsfullai-instruction-menu button:hover {
   color: var(--foreground, var(--color-foreground, #bfbfbf));
   background: var(--secondary, var(--color-secondary, #2d2e2f));
 }
-.agentsfullai-instruction-menu button:is(:focus-visible, [aria-expanded="true"]) {
+.agentsfullai-instruction-menu button:is(:focus-visible, [aria-expanded="true"]),
+.agentsfullai-mod-model-row:is(:hover, :focus-visible, [aria-expanded="true"]) {
   color: var(--foreground, var(--color-foreground, #bfbfbf));
   background: var(--secondary, var(--color-secondary, #2d2e2f));
 }
@@ -173,21 +167,22 @@ button[data-testid="model-selector-trigger"][data-afai-router-mod="1"]:hover .ag
   display: block;
   pointer-events: none;
 }
+.agentsfullai-mod-trigger-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+.agentsfullai-mod-trigger-icon .agentsfullai-mod-logo {
+  width: 100%;
+  height: 100%;
+}
 .agentsfullai-mod-model-row {
   border: 0;
   background: transparent;
   outline: none;
   transition: none;
   animation: none;
-}
-.agentsfullai-mod-model-row:hover,
-.agentsfullai-mod-model-row:focus-visible,
-.agentsfullai-mod-model-row[aria-expanded="true"] {
-  color: var(--foreground, var(--color-foreground, #bfbfbf));
-  background: var(--secondary, var(--color-secondary, #2d2e2f));
-}
-.agentsfullai-mod-model-row[aria-checked="true"] {
-  color: var(--foreground, var(--color-foreground, #bfbfbf));
 }
 [data-testid="model-selector-panel"]:has(.agentsfullai-mod-model-row) {
   max-height: min(23rem, calc(100vh - 96px));
@@ -240,6 +235,12 @@ button[data-testid="model-selector-trigger"][data-afai-router-mod="1"]:hover .ag
 }
 .agentsfullai-instruction-menu .agentsfullai-mod-tabs button > span:first-child {
   flex: 0 0 auto;
+}
+.agentsfullai-mod-tabs [data-icon] :is(svg, img) {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  display: block;
 }
 .agentsfullai-instruction-menu .agentsfullai-mod-tabs button[aria-selected="true"] {
   color: var(--foreground, var(--color-foreground, #bfbfbf));

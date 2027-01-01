@@ -92,6 +92,12 @@ function createComposerView(cssText) {
     if (target.title !== text) target.title = text;
   }
 
+  const isSymbolIcon = c => Boolean(c?.classList?.contains?.('google-symbols') || c?.classList?.contains?.('material-symbols-outlined'));
+  const isGraphicSlot = c => {
+    const tag = String(c?.tagName || '').toLowerCase();
+    return tag === 'svg' || tag === 'img' || c?.getAttribute?.('data-icon') != null || isSymbolIcon(c);
+  };
+
   /**
    * @param {HTMLElement} native Native model selector.
    * @param {string} title Tooltip.
@@ -129,8 +135,12 @@ function createComposerView(cssText) {
 
     const label = el('span', 'min-w-0 select-none overflow-hidden text-ellipsis whitespace-nowrap text-xs text-secondary-foreground' + (fontMono ? ' font-mono' : ''));
     const arrow = el('span', 'flex shrink-0 items-center text-secondary-foreground');
-    const nativeArrow = Array.from(native.querySelectorAll('svg')).at(-1) ||
-      Array.from(native.children).findLast?.(child => child.classList?.contains?.('shrink-0'));
+    const nativeChildren = Array.from(native.children || []).filter(c => !c.classList?.contains?.('agentsfullai-mod-trigger-label'));
+    const trailingChild = nativeChildren.length > 1 ? nativeChildren.at(-1) : null;
+    const nativeArrow = trailingChild?.querySelector?.('svg') ||
+      (trailingChild && (trailingChild.tagName?.toLowerCase?.() === 'svg' || trailingChild.classList?.contains?.('shrink-0') || isSymbolIcon(trailingChild)) ? trailingChild : null) ||
+      Array.from(native.querySelectorAll('svg')).at(-1) ||
+      nativeChildren.slice(1).findLast?.(child => child.classList?.contains?.('shrink-0'));
     if (nativeArrow) arrow.appendChild(nativeArrow.cloneNode(true));
     arrow.setAttribute('aria-hidden', 'true');
     arrow.style.transform = 'none';
@@ -280,29 +290,54 @@ function createComposerView(cssText) {
   }
 
   /**
+   * Measure the leading icon width on Antigravity IDE's native model selector trigger so Mod matches it 1:1.
+   * Defaults to 14px (Tailwind w-3.5 h-3.5), matching AGY IDE's trigger icon slot.
+   * @param {HTMLElement|null} nativeBtn
+   * @returns {number}
+   */
+  function resolveTriggerIconSize(nativeBtn) {
+    const directLead = Array.from(nativeBtn?.children || []).find(c => !c.classList?.contains?.('agentsfullai-mod-trigger-label'));
+    if (!directLead || (nativeBtn.children?.length || 0) <= 1) return 14;
+    const lead = isGraphicSlot(directLead) ? directLead : unwrapLeftContainer(directLead)?.children?.[0];
+    if (!lead || (!isGraphicSlot(lead) && (String(lead.textContent || '').trim() !== '' || !lead.querySelector?.('svg, img')))) return 14;
+    const graphic = /^(?:svg|img)$/i.test(lead.tagName || '') ? lead : (lead.querySelector?.('svg, img') || lead);
+    const rectW = typeof graphic.getBoundingClientRect === 'function' ? graphic.getBoundingClientRect().width : 0;
+    if (rectW >= 12 && rectW <= 20) return Math.round(rectW);
+    const cls = String(graphic.className || '') + ' ' + String(lead.className || '');
+    return (/\b(?:w-4|size-4)\b/.test(cls) || parseFloat(graphic.getAttribute?.('width')) === 16) ? 15 : 14;
+  }
+
+  /**
    * Build the owned trigger label shown on `[data-testid="model-selector-trigger"]` when Orchestrator [Mod] is active.
-   * Never mutates React's own label node or copies native trim/height utility classes; CSS hides the native span while Mod is active.
-   * @param {HTMLElement|null} [_nativeBtn] Native model selector trigger (retained for signature compatibility).
+   * Never mutates React's own label node or copies native trim/height utility classes; CSS hides native children while Mod is active.
+   * @param {HTMLElement|null} [nativeBtn] Native model selector trigger used to mirror leading icon sizing.
    * @param {string} [subtitleText] Active Web Local `<Model> <Effort>` summary shown in muted opacity-70.
    * @returns {HTMLSpanElement}
    */
-  function modTriggerLabel(_nativeBtn, subtitleText = '') {
+  function modTriggerLabel(nativeBtn, subtitleText = '') {
+    const iconPx = resolveTriggerIconSize(nativeBtn);
     const wrap = el('span', 'agentsfullai-mod-trigger-label flex items-center gap-1.5 min-w-0 max-w-full');
+    const iconSlot = el('span', 'agentsfullai-mod-trigger-icon inline-flex shrink-0 items-center justify-center');
+    iconSlot.setAttribute('aria-hidden', 'true');
+    iconSlot.setAttribute('data-icon', '');
+    iconSlot.style.width = iconSlot.style.height = iconPx + 'px';
+    iconSlot.appendChild(createRouterLogoIcon(iconPx));
     const text = el('span', 'agentsfullai-mod-trigger-text min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs');
     text.append(
       el('span', '', 'Orchestrator'),
       el('span', 'agentsfullai-mod-trigger-sub opacity-70', subtitleText ? ' ' + subtitleText : '')
     );
-    wrap.append(text, el('span', 'agentsfullai-mod-badge bg-secondary opacity-70 flex items-center rounded-full px-1.5 text-xs', 'Mod'));
+    wrap.append(iconSlot, text, el('span', 'agentsfullai-mod-badge bg-secondary opacity-70 flex items-center rounded-full px-1.5 text-xs', 'Mod'));
     return wrap;
   }
 
   const ROUTER_LOGO_SRC = 'data:image/png;base64,' +
     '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';
 
-  function createRouterLogoIcon() {
+  function createRouterLogoIcon(size = 15) {
+    const px = String(size);
     const img = el('img', 'agentsfullai-mod-logo shrink-0');
-    for (const [k, v] of [['src', ROUTER_LOGO_SRC], ['width', '15'], ['height', '15'], ['alt', ''], ['aria-hidden', 'true'], ['decoding', 'async']]) {
+    for (const [k, v] of [['src', ROUTER_LOGO_SRC], ['width', px], ['height', px], ['alt', ''], ['aria-hidden', 'true'], ['decoding', 'async']]) {
       img.setAttribute(k, v);
     }
     return img;
@@ -316,7 +351,9 @@ function createComposerView(cssText) {
       if ((tag === 'span' || tag === 'div') &&
           (first.children?.length || 0) > 0 &&
           String(first.textContent || '').trim() !== '' &&
-          !first.classList?.contains?.('rounded-full')) {
+          !first.classList?.contains?.('rounded-full') &&
+          first.getAttribute?.('data-icon') == null &&
+          !first.classList?.contains?.('agentsfullai-mod-icon-slot')) {
         cur = first;
       } else break;
     }
@@ -389,7 +426,7 @@ function createComposerView(cssText) {
       if (node.classList?.contains?.('rounded-full') && /^New\b/i.test(String(node.textContent || '').trim())) {
         const cls = String(node.className || '');
         const nativeIcon = Array.from(node.children || []).find(
-          c => c.tagName?.toLowerCase?.() === 'svg' || c.classList?.contains?.('material-symbols-outlined') || c.classList?.contains?.('google-symbols') || c.classList?.contains?.('h-3')
+          c => c.tagName?.toLowerCase?.() === 'svg' || isSymbolIcon(c) || c.classList?.contains?.('h-3')
         );
         return { className: /\bgap-/.test(cls) ? cls : (cls + ' gap-1').trim(), icon: cloneCleanGraphic(nativeIcon) };
       }
@@ -397,14 +434,12 @@ function createComposerView(cssText) {
     return { className: 'bg-secondary opacity-70 flex items-center gap-1 rounded-full px-1.5 text-xs', icon: null };
   }
 
+  const findRowTitleEl = row => Array.from(unwrapLeftContainer(row)?.children || [])
+    .find(c => !isGraphicSlot(c) && !c.classList?.contains?.('rounded-full') && String(c.textContent || '').trim());
+
   function findNativeLabelClass(referenceEl) {
-    for (const child of unwrapLeftContainer(referenceEl)?.children || []) {
-      if (!child.classList?.contains?.('rounded-full') && String(child.textContent || '').trim()) {
-        const cls = String(child.className || '').replace(/\bopacity-\d+\b/g, '').trim();
-        if (cls) return cls;
-      }
-    }
-    return 'truncate text-xs text-left';
+    const cls = String(findRowTitleEl(referenceEl)?.className || '').replace(/\bopacity-\d+\b/g, '').trim();
+    return cls || 'truncate text-xs text-left';
   }
 
   /**
@@ -577,20 +612,12 @@ function createComposerView(cssText) {
       } else {
         hintWrap.appendChild(el('span', 'truncate', 'Chưa ghim Acc trên Web Local'));
       }
-      const byKey = new Map();
-      for (const m of data.models || []) {
-        const key = String(m?.id || '').trim().toLowerCase();
-        if (key && !byKey.has(key)) byKey.set(key, m);
-      }
-      const autoModel = byKey.get('auto') || { id: 'auto', name: 'Auto', supports_reasoning: false, hasEffort: false, disabled: false, subLabel: '' };
-      byKey.delete('auto');
-      const modelsToRender = [autoModel, ...byKey.values()];
-      for (const model of modelsToRender) {
+      for (const model of data.models || []) {
         const isAuto = String(model.id || '').toLowerCase() === 'auto';
         const isDisabled = Boolean(model.disabled);
         const isSaved = String(data.activeModelId || 'auto').toLowerCase() === String(model.id).toLowerCase();
         const isChecked = Boolean(!isDisabled && data.isActiveProvider && isSaved);
-        const hasEffort = Boolean(!isAuto && !isDisabled && (model.hasEffort !== undefined ? model.hasEffort : model.supports_reasoning !== false));
+        const hasEffort = Boolean(!isAuto && !isDisabled && (model.hasEffort ?? model.supports_reasoning !== false));
         const sub = isDisabled
           ? String(model.subLabel || '')
           : (isAuto ? 'Mặc định' : (hasEffort ? (isSaved ? data.activeEffortLabel : model.defaultEffortLabel) : ''));
@@ -669,10 +696,7 @@ function createComposerView(cssText) {
     if (!modRow?.isConnected || !anchorRow?.isConnected || anchorRow === modRow) return;
     const modTitle = modRow.querySelector?.('.agentsfullai-mod-row-title');
     if (!modTitle || typeof modTitle.getBoundingClientRect !== 'function') return;
-    const leftWrap = unwrapLeftContainer(anchorRow);
-    const anchorTitle = Array.from(leftWrap?.children || []).find(
-      child => !child.classList?.contains?.('rounded-full') && String(child.textContent || '').trim()
-    );
+    const anchorTitle = findRowTitleEl(anchorRow);
     if (!anchorTitle || typeof anchorTitle.getBoundingClientRect !== 'function') return;
     const anchorLeft = anchorTitle.getBoundingClientRect().left;
     const modLeft = modTitle.getBoundingClientRect().left;

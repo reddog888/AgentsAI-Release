@@ -183,7 +183,9 @@
         const activeNote = quota.ide_active_session && quota.ide_active_session.toLowerCase() !== (quota.email || '').toLowerCase()
           ? ` • [IDE đang mở: ${quota.ide_active_session}]`
           : '';
-        modeText = `Chưa có Quota Live${activeNote}`;
+        modeText = quota.refresh_error === 'NATIVE_SWITCH_UNCONFIRMED'
+          ? 'Chưa xác nhận chuyển tài khoản Native'
+          : `Chưa có Quota Live${activeNote}`;
       } else if (isWebPool) {
         modeText = 'Tài Khoản Đang Dùng (Web Local)';
       } else if (quota.source === 'custom_target') {
@@ -224,8 +226,13 @@
         elStatus.innerText = 'LIVE';
         elStatus.className = 'status-badge-active';
       } else if (isVault) {
-        elStatus.innerText = 'HẾT HẠN';
-        elStatus.className = 'status-badge-expired';
+        if (quota.refresh_error === 'NATIVE_SWITCH_UNCONFIRMED') {
+          elStatus.innerText = 'CHƯA XÁC NHẬN';
+          elStatus.className = 'status-badge-disabled';
+        } else {
+          elStatus.innerText = 'HẾT HẠN';
+          elStatus.className = 'status-badge-expired';
+        }
       } else {
         elStatus.innerText = quota.status === 'active' || !quota.status ? 'ACTIVE' : 'IDLE';
         elStatus.className = (quota.status === 'active' || !quota.status) ? 'status-badge-active' : 'status-badge-disabled';

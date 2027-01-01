@@ -1,7 +1,7 @@
 ---
 id: ai-standards
 title: "Chuẩn mực Tư duy Kỹ thuật AI — On-Demand Core"
-version: "1.0.0"
+version: "1.1.0"
 kind: guidance
 ---
 
@@ -35,16 +35,18 @@ Tài liệu này quy định kỷ luật tư duy kỹ thuật, chống overengin
    - Luôn tìm kiếm và tái sử dụng constants, helpers, hooks, UI components và validation sẵn có trong dự án trước khi viết mới.
 3. **Kế thừa & Tác động Lan Truyền:**
    - Đọc component/module đích và stylesheet/caller liên quan trước khi chỉnh sửa để tránh trùng lặp hoặc phá vỡ tương thích ngược ở nơi khác.
+   - Khi Native cần lần theo ảnh hưởng liên tệp, dùng `get_context` với `include_related: true` nếu có MCP. Đọc các tệp liên quan trực tiếp trước khi sửa. Đồ thị chỉ gợi ý từ import tĩnh; kiểm tra riêng các hợp đồng HTTP hoặc phụ thuộc động cần thiết.
    - Tôn trọng các hook/module lõi đang đánh dấu `LOCKED` / `ĐÃ ĐẠT ĐỈNH` hoặc phục vụ nhiều màn hình/SSR/Docker: tuyệt đối không tự ý refactor vi mô 1% khi hành vi runtime đang ổn định; bảo toàn tham chiếu nguyên thủy (ví dụ khi trường dữ liệu thực sự là mảng thì truyền phần tử nguyên thủy `items?.[0]` thay cho truyền cả mảng `items` đổi tham chiếu sau fetch/SWR) khi truyền props vào component con bọc `memo`.
 4. **Sửa tối thiểu & Bảo toàn mã có sẵn (Minimal Diff):**
    - Giữ nguyên comment kỹ thuật, log có chủ đích và hợp đồng công khai không thuộc phạm vi thay đổi.
-   - Khi thực hiện **tinh gọn / rút gọn / tối ưu**, chỉ tối giản logic/code dư thừa; **không** cắt ngắn hay lược bỏ chi tiết của **`JSDoc`** và **`@note` / comment nghiệp vụ** (phải giữ đủ chi tiết để chống sai sót/thiếu thông tin).
+   - Khi thực hiện **tinh gọn / rút gọn / tối ưu**, chỉ tối giản logic/code dư thừa; **không** cắt ngắn hay lược bỏ chi tiết của **`JSDoc`** và **`@note` / comment nghiệp vụ** (khi đổi logic phải cập nhật `JSDoc`/`@note` khớp hành vi mới, không để chú thích lỗi thời; không đánh đồng tệp dài hợp lệ do gom SSOT / nhiều mục nghiệp vụ / giữ `JSDoc`-`@note` với mã thừa).
 5. **Xác minh Điểm Gọi Sống trước khi Xếp hạng Lỗi (`Live-Reachability Audit`):**
    - Khi rà soát lỗi đa tầng (FullStack FE–BE, SSR/Docker, Router/Menu), bắt buộc truy từ điểm vào thực tế (Root `layout` → nested `layout` → `page`/Sidebar/nơi gọi API thực tế & cấu hình deploy thực tế) trước khi gắn nhãn `P0`/`P1`.
    - Các API dự phòng chưa có caller phía UI, trang/menu đã chủ động comment ẩn, hoặc placeholder đã ghi nhận trong tài liệu phải tách riêng khỏi bug đang chạy sống — không đẩy thành lỗi khẩn gây refactor lan tràn (YAGNI).
 
 ---
 
-## 4. Phân định Nghiệm thu (`>= 99%` Quality Gate)
+## 4. Phân định Nghiệm thu (`>= 99%` Quality Gate & Kỷ luật `"Hỏi ≠ Sửa"`)
 
-- Trước khi kết thúc tác vụ, giải pháp phải đạt ngưỡng hoàn thiện thực tế **tối thiểu 99% (`9.9/10`)**: đúng nghiệp vụ, không lỗi hồi quy, không bỏ sót edge case đã biết và đã kiểm chứng qua bộ check phù hợp (xem `peak-verification`). Tuyệt đối không sa đà sửa đi sửa lại cho 1% vi mô gây phức tạp hoặc "làm lố" code.
+- Mọi quyết định **tiếp tục sửa** hay **chốt dừng `>= 99%` (`9.9/10`)** tuân thủ SSOT tại `peak-verification.md` (`5/5 tiêu chí`, `Net-Value Gate` và chốt chặn Harness/Test an toàn trên cụm tệp liên quan trực tiếp).
+- **Kỷ luật `"Hỏi / Phản biện / Đánh giá ≠ Tự ý sửa mã"`:** Khi người dùng hỏi kiểm tra chốt hoặc gửi phản biện chéo, chỉ sửa tiếp khi có bằng chứng `file:line` mới vi phạm tiêu chí hoặc vượt qua `Net-Value Gate`; nếu đã đạt đủ `5/5`, phải kết luận dứt khoát **`ĐẠT >= 99% — CHỐT DỪNG`**, tuyệt đối không tự ý chỉnh sửa để chứng tỏ có làm việc.

@@ -84,6 +84,18 @@ Trước khi tạo một tệp `.ai/rules/*.md` hay một bộ kiểm tra Harnes
    - **Bất biến an toàn**: Tuyệt đối không cho phép tắt các rule thuộc `syntax/*`, `security/*`, `io/*`, `checks/*` và `backend/catch-only-error-handler`.
 3. **Thêm Harness riêng của dòng stack hoặc dự án con**:
    - Đặt script kiểm tra đặc thù (như kiểm tra API contract `@apiClient`, kiểm tra hằng số, kiểm tra schema riêng) vào `scripts/` ngay tại **`main-setup`** (nếu dùng chung cho cả dòng stack — Đích 2) hoặc tại **dự án con** (nếu chỉ dự án đó dùng — Đích 3), đồng thời cấu hình trong `package.json` (`npm run prebuild` / `check:*`).
+4. **Khai báo Multi-Root Read-Only (`allowed_roots`) cho dự án FullStack đa nhánh (Fail-Closed)**:
+   - Với dự án tách nhánh (`Backend` + `Frontend_NextJS14` + `docs`), khai báo thêm mục `"allowed_roots"` trong `.agentsfullai/project.json` (đặt tại nhánh con hoặc tại thư mục dự án cha 1 cấp có tham chiếu `primary`) để `@model-router` API được đọc đối chiếu hợp đồng FE ↔ BE qua cú pháp `@fe/...`, `@docs/...`:
+     ```json
+     {
+       "allowed_roots": {
+         "be": "./Backend",
+         "fe": "./Frontend_NextJS14",
+         "docs": "./docs"
+       }
+     }
+     ```
+   - **Bất biến bảo mật**: `delegate_ai.allowed_roots` chỉ được phép **thu hẹp tập con** từ danh sách đã tin cậy này; tuyệt đối không tự mở rộng sang thư mục anh em ngoài khai báo, chặn symlink/junction trỏ chéo giữa các root và giữ nguyên bộ lọc cấm `.env*`, `.git`, `token_vault`.
 
 ---
 

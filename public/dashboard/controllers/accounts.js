@@ -63,8 +63,13 @@
     if (current.email !== startedAccount.email || current.provider !== startedAccount.provider ||
       current.execution_mode !== startedAccount.execution_mode) return false;
     const account = { ...receivedAccount };
+    // Only a full list can update all pin badges consistently across providers.
+    for (const key of ['is_sticky', 'is_active_sticky', 'is_provider_sticky']) {
+      if (Object.hasOwn(current, key)) account[key] = current[key];
+      else delete account[key];
+    }
     // A user mutation during refresh must not be reverted by the earlier GET.
-    for (const key of ['status', 'source', 'is_sticky', 'is_active_sticky', 'is_provider_sticky', 'execution_mode', 'email',
+    for (const key of ['status', 'source', 'execution_mode', 'email',
       'provider', 'label', 'priority', 'auth_type', 'user_prefix', 'base_url', 'api_endpoint_exact',
       'detected_tier', 'plan_name', 'cooldown_until', 'cooldown_reason']) {
       if (current[key] !== startedAccount[key]) account[key] = current[key];
@@ -339,7 +344,7 @@
     const isSticky = Boolean(acc.is_sticky || (window.getGlobalStickyAccountId && window.getGlobalStickyAccountId() === acc.id));
     const confirmMsg = isApi
       ? `Bạn có chắc chắn muốn làm mới phiên và bắt đầu Chat mới cho tài khoản "${accName}" (${providerName} API)${isSticky ? ' [Đang Ghim]' : ''}?\n\nThao tác này sẽ xóa toàn bộ dữ liệu phiên chat và dừng toàn bộ tiến trình đang xử lý của tài khoản này.`
-      : `Bạn có chắc chắn muốn tạo Chat mới cho tài khoản "${accName}" (${providerName})?\n\nThao tác này sẽ làm mới cuộc trò chuyện trên Web (xóa session cũ, bắt đầu phiên mới).`;
+      : `Bạn có chắc chắn muốn tạo Chat mới cho tài khoản "${accName}" (${providerName})${isSticky ? ' [Đang Ghim]' : ''}?\n\nThao tác này sẽ xóa session cũ và dừng các tác vụ/khóa đang treo (nếu có) của tài khoản này để bắt đầu phiên mới.`;
 
     if (!confirm(confirmMsg)) {
       return;
@@ -359,7 +364,7 @@
       const res = await fetch(`/api/accounts/${encodeURIComponent(acc.id)}/reset-session`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(isApi ? { confirmed: true, terminate_active: true } : { confirmed: true })
+        body: JSON.stringify({ confirmed: true, terminate_active: true })
       });
       const data = await res.json().catch(() => ({}));
 
@@ -380,6 +385,12 @@
     const res = await fetch(`/api/accounts/${encodeURIComponent(accId)}?skip_live=1`, { cache: 'no-store' });
     if (!res.ok) return null;
     const data = await res.json().catch(() => ({}));
+    if (data.account && Object.hasOwn(data, 'active_id')) {
+      const active = window.cachedAccounts?.find(item => item.is_sticky || item.is_active_sticky);
+      if (data.active_id !== (active?.id ?? null)) {
+        await window.fetchAccounts?.({ background: true });
+      }
+    }
     return data.account || data;
   }
 
@@ -407,12 +418,15 @@
     const isIdeOrCli = currentMode === 'ide' || currentMode === 'cli';
 
     const isApi = isApiAcc(acc);
+    let syncedSiblingIds = [];
 
     try {
       if (isApi) {
         // Local usage refresh only: no browser sync or billable probe.
         const usageRes = await fetch(`/api/accounts/${encodeURIComponent(acc.id)}/quota`, { cache: 'no-store' });
         if (!usageRes.ok) throw new Error('Không thể tải thống kê sử dụng API.');
+        const usageData = typeof usageRes.json === 'function' ? await usageRes.json().catch(() => ({})) : {};
+        if (Array.isArray(usageData?.synced_sibling_ids)) syncedSiblingIds = usageData.synced_sibling_ids;
       } else if (isOpenAI && isIdeOrCli) {
         // Quota is an account observation, not an execution request. Any
         // previously authenticated Codex App hoặc extension account may refresh it; only
@@ -498,6 +512,30 @@
       if (!updatedAcc) throw new Error('Account read failed after quota refresh.');
       if (reloadSequences.get(acc.id) !== seq) return { ok: false, skipped: true };
       if (!commitReloadedAccount(acc, updatedAcc, card, seq)) return { ok: false, skipped: true };
+      if (syncedSiblingIds.length > 0 && updatedAcc?.quota?.token_quota) {
+        const tokenQuota = updatedAcc.quota.token_quota;
+        const observedAt = updatedAcc.quota.observed_at || Date.now();
+        for (const sibId of syncedSiblingIds) {
+          const sib = getCachedAcc(sibId);
+          if (!sib || sib.id === updatedAcc.id) continue;
+          sib.quota = sib.quota || {};
+          sib.quota.token_quota = tokenQuota;
+          sib.quota.observed_at = observedAt;
+          sib.quota.billing = {
+            ...(sib.quota.billing || {}),
+            cost_usd: tokenQuota.used_cny,
+            currency: 'CNY',
+            group: tokenQuota.group,
+            cost_known: true,
+            is_live_gateway: true,
+          };
+          const sibPool = getAccountPoolElement(sib.provider);
+          const sibCard = findCardForAccount(sib.id, sibPool);
+          if (sibCard && typeof window.patchAccountCardQuota === 'function') {
+            window.patchAccountCardQuota(sibCard, sib);
+          }
+        }
+      }
       return { ok: true };
     } catch (err) {
       console.warn('Lỗi khi tải lại tài khoản:', err);

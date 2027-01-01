@@ -167,7 +167,7 @@ Tiện ích mở rộng đóng vai trò là Cầu nối In-Tab Bridge, tự đ�
 
 ---
 
-## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.25)
+## 📊 PHẦN 7: QUẢN LÝ QUOTA & THAO TÁC TRÊN WEB DASHBOARD (v0.7.26)
 
 - Địa chỉ truy cập: `http://127.0.0.1:8787/dashboard`
 - **Ghim Độc Tôn 1:1 Theo Hãng (`1 ĐANG DÙNG` + `2 ĐÃ GHIM`)**: Bấm vào thẻ tài khoản bất kỳ để đưa vào trạng thái `"ĐANG DÙNG"` (`global_sticky`) đồng thời giữ tối đa `1:1` tài khoản ghim dự phòng (`sticky_<provider>`) cho mỗi hãng AI khác — đồng bộ hai chiều với `Select Model → Orchestrator [Mod]` trên Antigravity IDE và loại trừ hoàn toàn rủi ro auto-rotation ngầm.

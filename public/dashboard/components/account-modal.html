@@ -94,8 +94,12 @@
       </div>
 
       <div class="form-group" id="form-group-base-url" style="display: none;">
-        <label for="modal-base-url">Endpoint API đầy đủ</label>
-        <input type="url" id="modal-base-url" class="control-input mono" placeholder="https://api.mwapi.dev/v1/messages"
+        <div class="modal-label-row">
+          <label for="modal-base-url">Endpoint API đầy đủ</label>
+          <button type="button" class="btn-yetoken-preset mono" id="btn-preset-yetoken"
+            title="Tự động điền endpoint chuẩn YeToken cho hãng AI đang chọn">Điền nhanh YeToken</button>
+        </div>
+        <input type="url" id="modal-base-url" class="control-input mono" placeholder="https://yetoken.vip/v1/messages"
           autocomplete="off" spellcheck="false" aria-describedby="base-url-hint">
         <span class="text-muted" id="base-url-hint">Dán URL endpoint đầy đủ từ nhà cung cấp. Gửi đúng URL đã nhập; không
           tự nối /v1/messages hoặc /chat/completions.</span>

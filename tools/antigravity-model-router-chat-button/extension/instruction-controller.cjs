@@ -14,11 +14,12 @@ function normalizeFsKey(fsPath) {
 /**
  * Document picker catalog. Add an entry here to expose it in the dropdown.
  * Paths are relative to the selected workspace and shared core respectively.
- * @note `model-router` is activated from the native Select Model dropdown (`Orchestrator (Router) [Mod]`)
- * and kept only in `RESOLVABLE_DOCUMENTS` for backward compatibility with legacy direct-command callers.
+ * @note `model-router` stays exposed here alongside Select Model (`Orchestrator (Router) [Mod]`)
+ * so users can attach the Dual-Core rule directly for one-off dispatches without toggling Mod mode.
  * @type {ReadonlyArray<{id: string, label: string, project?: string, core?: string, selectable?: boolean, children?: string[]}>}
  */
 const DOCUMENTS = Object.freeze([
+  { id: 'model-router', label: 'model-router', project: '.ai/model-router.md', core: '.ai/model-router.md' },
   { id: 'agents', label: 'AGENTS', project: 'AGENTS.md', core: 'rules/AGENTS.md' },
   { id: 'skill', label: 'SKILL', project: '.ai/SKILL.md', core: '.ai/SKILL.md' },
   { id: 'frontend', label: 'frontend', project: '.ai/rules/frontend.md', core: '.ai/rules/frontend.md' },
@@ -36,10 +37,6 @@ const DOCUMENTS = Object.freeze([
   { id: 'recover-chat-history', label: 'recover-chat-history', project: '.ai/skills/recover-chat-history.md', core: '.ai/skills/recover-chat-history.md' },
   { id: 'other', label: 'Khác', selectable: false, children: ['ai-standards', 'docker', 'seo', 'ui-generator', 'recover-chat-history'] }
 ]);
-const LEGACY_HIDDEN_DOCUMENTS = Object.freeze([
-  { id: 'model-router', label: 'model-router', project: '.ai/model-router.md', core: '.ai/model-router.md' }
-]);
-const RESOLVABLE_DOCUMENTS = Object.freeze([...DOCUMENTS, ...LEGACY_HIDDEN_DOCUMENTS]);
 
 /**
  * @typedef {object} AttachmentReceipt
@@ -126,7 +123,7 @@ function createInstructionController(vscode) {
    * @returns {Promise<{uri: import('vscode').Uri, source: string, label: string}|null>}
    */
   async function resolve(folder, id) {
-    const document = RESOLVABLE_DOCUMENTS.find(item => item.id === id);
+    const document = DOCUMENTS.find(item => item.id === id);
     if (!document || document.selectable === false || !document.project || !document.core) throw new Error('Mục này không phải tài liệu để đính kèm.');
     // Quy tắc phân giải tài liệu (Dual-Core Authority Architecture):
     // Đối với 'model-router', chỉ ưu tiên file project nếu workspace hiện tại là AgentsFullAI.
@@ -134,59 +131,61 @@ function createInstructionController(vscode) {
     // Các tài liệu thông thường khác (AGENTS, coding, design, experience...) ưu tiên project trước:
     // kiểm tra cấp gốc trước, nếu thiếu mới dò nhánh con có `.ai/` (cấp 1..3) theo phạm vi FE/BE, file đang mở hoặc QuickPick.
     const folderBase = path.basename(folder?.uri?.fsPath || '').toLowerCase();
-    const isAfai = folderBase === 'agentsfullai' || folderBase === 'mock-project' || folder?.name === 'project';
+    const isAfai = folderBase === 'agentsfullai';
     const local = vscode.Uri.joinPath(folder.uri, ...document.project.split('/'));
     if (id !== 'model-router' || isAfai) {
       try { return { uri: await read(local), source: 'project', label: document.label }; }
       catch (error) { if (error.code !== 'FileNotFound') throw error; }
 
-      const subProjects = await discoverSubProjects(folder.uri);
-      const checkedSubs = await Promise.all(subProjects.map(async (sub) => {
-        const candidate = vscode.Uri.joinPath(sub.uri, ...document.project.split('/'));
-        try {
-          return { uri: await statFile(candidate), subFsPath: sub.uri.fsPath, rel: sub.rel, isFrontend: sub.isFrontend, isBackend: sub.isBackend };
-        } catch (error) {
-          if (error.code !== 'FileNotFound') throw error;
-          return null;
-        }
-      }));
-      let matches = checkedSubs.filter(Boolean);
-      if (matches.length > 1) {
-        if (['frontend', 'design', 'seo', 'ui-generator'].includes(id)) {
-          const feOnly = matches.filter(m => m.isFrontend);
-          if (feOnly.length) matches = feOnly;
-        } else if (id === 'backend') {
-          const beOnly = matches.filter(m => m.isBackend && !m.isFrontend);
-          const beFallback = beOnly.length ? beOnly : matches.filter(m => m.isBackend);
-          if (beFallback.length) matches = beFallback;
-        }
-      }
-      if (matches.length === 1) {
-        return { uri: await read(matches[0].uri), source: 'project', label: document.label };
-      }
-      if (matches.length > 1) {
-        const activePath = vscode.window?.activeTextEditor?.document?.uri?.fsPath;
-        if (activePath) {
-          const activeNorm = normalizeFsKey(activePath);
-          const containing = matches
-            .filter(m => {
-              const subNorm = normalizeFsKey(m.subFsPath);
-              return activeNorm === subNorm || activeNorm.startsWith(subNorm + '/');
-            })
-            .sort((a, b) => b.rel.length - a.rel.length);
-          if (containing.length > 0) {
-            return { uri: await read(containing[0].uri), source: 'project', label: document.label };
+      if (id !== 'model-router') {
+        const subProjects = await discoverSubProjects(folder.uri);
+        const checkedSubs = await Promise.all(subProjects.map(async (sub) => {
+          const candidate = vscode.Uri.joinPath(sub.uri, ...document.project.split('/'));
+          try {
+            return { uri: await statFile(candidate), subFsPath: sub.uri.fsPath, rel: sub.rel, isFrontend: sub.isFrontend, isBackend: sub.isBackend };
+          } catch (error) {
+            if (error.code !== 'FileNotFound') throw error;
+            return null;
+          }
+        }));
+        let matches = checkedSubs.filter(Boolean);
+        if (matches.length > 1) {
+          if (['frontend', 'design', 'seo', 'ui-generator'].includes(id)) {
+            const feOnly = matches.filter(m => m.isFrontend);
+            if (feOnly.length) matches = feOnly;
+          } else if (id === 'backend') {
+            const beOnly = matches.filter(m => m.isBackend && !m.isFrontend);
+            const beFallback = beOnly.length ? beOnly : matches.filter(m => m.isBackend);
+            if (beFallback.length) matches = beFallback;
           }
         }
-        if (typeof vscode.window?.showQuickPick === 'function') {
-          const picked = await vscode.window.showQuickPick(
-            matches.map(m => ({ label: m.rel, description: `${m.rel}/${document.project}`, match: m })),
-            { placeHolder: `Chọn nhánh dự án cho ${document.label} (ưu tiên dự án trước lõi)` }
-          );
-          if (!picked) return null;
-          return { uri: await read(picked.match.uri), source: 'project', label: document.label };
+        if (matches.length === 1) {
+          return { uri: await read(matches[0].uri), source: 'project', label: document.label };
         }
-        return { uri: await read(matches[0].uri), source: 'project', label: document.label };
+        if (matches.length > 1) {
+          const activePath = vscode.window?.activeTextEditor?.document?.uri?.fsPath;
+          if (activePath) {
+            const activeNorm = normalizeFsKey(activePath);
+            const containing = matches
+              .filter(m => {
+                const subNorm = normalizeFsKey(m.subFsPath);
+                return activeNorm === subNorm || activeNorm.startsWith(subNorm + '/');
+              })
+              .sort((a, b) => b.rel.length - a.rel.length);
+            if (containing.length > 0) {
+              return { uri: await read(containing[0].uri), source: 'project', label: document.label };
+            }
+          }
+          if (typeof vscode.window?.showQuickPick === 'function') {
+            const picked = await vscode.window.showQuickPick(
+              matches.map(m => ({ label: m.rel, description: `${m.rel}/${document.project}`, match: m })),
+              { placeHolder: `Chọn nhánh dự án cho ${document.label} (ưu tiên dự án trước lõi)` }
+            );
+            if (!picked) return null;
+            return { uri: await read(picked.match.uri), source: 'project', label: document.label };
+          }
+          return { uri: await read(matches[0].uri), source: 'project', label: document.label };
+        }
       }
     }
     const config = vscode.workspace.getConfiguration('agentsfullai.chatButton');
@@ -231,7 +230,7 @@ function createInstructionController(vscode) {
    * @returns {Promise<AttachmentReceipt>}
    */
   async function attach(id, workspaceUriOrOptions, maybeOptions) {
-    if (!RESOLVABLE_DOCUMENTS.some(item => item.id === id && item.selectable !== false)) throw new Error('Mục này không phải tài liệu để đính kèm.');
+    if (!DOCUMENTS.some(item => item.id === id && item.selectable !== false)) throw new Error('Mục này không phải tài liệu để đính kèm.');
     if (attaching) return { status: 'busy' };
     const workspaceUri = typeof workspaceUriOrOptions === 'string' ? workspaceUriOrOptions : undefined;
     const options = (typeof workspaceUriOrOptions === 'object' && workspaceUriOrOptions !== null)

@@ -59,8 +59,8 @@ Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [
    - Terminal delivery mâu thuẫn phải trả `JOB_TERMINAL_CONFLICT` và không ghi đè kết quả đầu tiên; nếu lỗi, phanh ngay và yêu cầu chỉ thị từ người dùng. Chi tiết: `model-router.md §3`.
 
 6. **Phanh Nhanh, Không Gửi Trùng (Bounded Wait & Single Send)**:
-   - Web/IDE giữ ngân sách 90s chờ + 15s recovery. API caller chờ tối đa 360s (headersMs 300s cho Mwapi/Xpiki) từ HTTP dispatch đầu tiên; hết hạn chỉ trả `jobId/awaiting_result` chứ không abort worker đang xử lý trên server.
-   - Trong lượt xảy ra lỗi/timeout: cấm gọi lại `delegate_ai`, cấm fallback sang nguồn khác, dừng báo trạng thái/jobId. Sau lỗi chỉ tra cứu đọc trạng thái qua `get_delegate_job`/`get_bridge_job`. Chi tiết: `model-router.md §3`.
+   - Web/IDE giữ ngân sách 90s chờ + 15s recovery. API worker giữ tối đa 360s (`headersMs` 300s cho các HTTPS proxy gateway đã đăng ký) từ HTTP dispatch đầu tiên; riêng MCP `delegate_ai` trả sớm ở `150s` (`MCP_API_CALLER_WAIT_MS < 180s` của Anti IDE) với `job_id`/`request_id`/`awaiting_result` và không abort worker đang xử lý trên server.
+   - Trong lượt xảy ra lỗi/timeout: cấm gọi lại `delegate_ai`, cấm fallback sang nguồn khác, dừng báo trạng thái/`job_id`. Sau lỗi chỉ tra cứu đọc trạng thái qua `get_delegate_job` (hỗ trợ `task_id`, `request_id` `req-...`, và mã `REQUEST ID` provider như `x-oneapi-request-id`) hoặc `get_bridge_job`. Chi tiết: `model-router.md §3`.
 
 7. **Điều Tra Có Bằng Chứng (Evidence-First)**:
    - Không đọc/sửa mã trong chính lượt MCP vừa lỗi. Khi Người dùng yêu cầu chẩn đoán ở lượt mới: kiểm tra có mục tiêu theo thứ tự Response → SQLite → Log trước khi chuyển cho Router. Chi tiết: `model-router.md §5`.
@@ -112,7 +112,7 @@ Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [
 
 ### 4. Kiến Trúc Extension Chat Composer (Select Model `[Mod]`, Nút Tài Liệu AI & Nút Ngữ Cảnh)
 - **Tích hợp `Select Model` (`Orchestrator <Model> <Effort> [Mod ⓘ] >`)**: Mục kích hoạt `@model-router` nằm trực tiếp trong menu `Select Model` của Antigravity IDE (cùng tooltip `ⓘ` đồng bộ native) với submenu 2 cấp (`[Gemini | GPT | Claude]` → `Model` → `Effort`), chuyển nhanh hãng/model/effort cho tài khoản đã ghim sẵn (1:1 theo hãng) và đồng bộ hai chiều với SQLite / Web Local.
-- **Nút Tài Liệu AI & Nút Ngữ Cảnh độc lập**: Nút Tài liệu AI (mặc định `AGENTS` ở đầu danh sách, `fullstack` → submenu `frontend`/`backend`, tự dò `.ai/` nhánh con cấp 1–3) và Nút chọn Ngữ cảnh (`Low`, `Medium`, `High`, `Max`) hoàn toàn tách biệt khỏi Model và Effort native của Anti IDE; VS Code extension cô lập chỉ gắn nút Tài liệu AI (`documentOnly: true`).
+- **Nút Tài Liệu AI & Nút Ngữ Cảnh độc lập**: Nút Tài liệu AI (nhãn mặc định `AGENTS`, đầu danh sách có `model-router` đính kèm nhanh Dual-Core 1 lượt, `fullstack` → submenu `frontend`/`backend`, tự dò `.ai/` nhánh con cấp 1–3 cho tài liệu thường) và Nút chọn Ngữ cảnh (`Low`, `Medium`, `High`, `Max`) hoàn toàn tách biệt khỏi Model và Effort native của Anti IDE; VS Code extension cô lập chỉ gắn nút Tài liệu AI (`documentOnly: true`).
 - **Flat Minimalist UX & Chống xung đột tuần tự (Monotonic Sequence)**: Không dùng thanh trượt kéo để tránh trượt sai mức; menu popover sử dụng icon vector SVG Checkmark Lucide (`M20 6 9 17l-5-5`) và tự căn lề. Đánh số thứ tự `seq` tăng đơn điệu cho mỗi mutation nhằm loại bỏ 100% tình trạng phản hồi polling cũ/trễ ghi đè lên lựa chọn của người dùng.
 
 ---
@@ -157,7 +157,7 @@ Xem sơ đồ đầy đủ 5 phân hệ, danh mục file cốt lõi (bao gồm [
 - [Hợp đồng bảo trì Xpiki Claude API Agentic](agents-ai-local/docs/xpiki-session-maintenance.md) — đọc trước khi sửa session, cache, tool/coverage hoặc timeout/lease của Xpiki.
 - [Hợp đồng bảo trì Gemini IDE Live Quota](agents-ai-local/docs/gemini-ide-quota-maintenance.md) — đọc trước khi sửa quota IDE, OAuth quota, formatter hoặc nhãn Live; không phục hồi Snapshot thành Live.
 - [Phiên Codex Desktop từ Web Local](agents-ai-local/docs/codex-app-sessions.md) — danh mục/cache/binding OpenAI IDE; chưa bật gửi/nhận khi chưa xác minh owner Desktop.
-- [Nhật ký Nâng cấp v0.7.25 (Đã chốt)](changelog/CHANGELOG_v0.7.25.md) · [Bản trước v0.7.24](changelog/CHANGELOG_v0.7.24.md) · [Bản đồ Workspace](workspace.manifest.json) · [Lịch sử Migration 2 tầng](.ai/RULE_GUIDE.md)
+- [Nhật ký Nâng cấp v0.7.26 (Đã chốt)](changelog/CHANGELOG_v0.7.26.md) · [Bản trước v0.7.25 (Đã chốt)](changelog/CHANGELOG_v0.7.25.md) · [Bản đồ Workspace](workspace.manifest.json) · [Lịch sử Migration 2 tầng](.ai/RULE_GUIDE.md)
 
 <!-- Hệ thống tác nhân AI: tên chung cho toàn bộ nền tảng.
 Hệ thống/Backend: server, SQLite, định tuyến, quản lý tài khoản/quota và khóa an toàn.

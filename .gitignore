@@ -28,6 +28,7 @@ tmp/
 
 # Dev-only private modules
 public/gemini/
+public/agency/
 
 # OS metadata
 .DS_Store

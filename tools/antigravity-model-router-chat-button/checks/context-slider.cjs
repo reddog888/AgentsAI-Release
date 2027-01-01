@@ -154,6 +154,13 @@ assert.equal(items[1].querySelector('.truncate')?.textContent, 'Medium (Mặc đ
 assert.equal(items[2].querySelector('.truncate')?.textContent, 'High');
 assert.equal(items[3].querySelector('.truncate')?.textContent, 'Max');
 
+// Tooltip của từng mức khớp thuật toán Dependency Graph và ghi rõ chỉ dành cho API
+assert.match(items[0].title, /1\/4 Low.*API.*Tệp gốc và phụ thuộc\/caller trực tiếp, tối đa 1 cấp\./);
+assert.match(items[1].title, /2\/4 Medium.*API.*Mở rộng phụ thuộc và caller tối đa 2 cấp\./);
+assert.match(items[2].title, /3\/4 High.*API.*Medium \+ chuỗi phụ thuộc sâu và caller bổ sung có giới hạn\./);
+assert.match(items[3].title, /4\/4 Max.*API.*Toàn bộ tệp hợp lệ của đồ thị trong giới hạn ngân sách\./);
+assert.match(contextBtn.title, /quét tự động API.*2\/4 Medium/);
+
 // Mỗi item đều có checkmark SVG icon chuẩn Anti IDE
 for (const item of items) {
   const check = item.querySelector('.agentsfullai-menu-check');

@@ -7,13 +7,6 @@
   'use strict';
 
   const BACKDROP_GUARD_MS = 250;
-  const SOURCE_STATIC_MAP = {
-    google_ai_studio: ['Google AI Studio', 'is-gemini'],
-    openai_direct: ['OpenAI Direct', 'is-openai'],
-    custom_proxy: ['Custom Proxy Live', 'is-proxy'],
-    newapi: ['NewAPI Live', 'is-proxy'],
-    local: ['Local Log', 'is-local']
-  };
   let currentAccId = null;
   let currentPage = 1;
   let openedAt = 0;
@@ -40,7 +33,6 @@
 
   async function loadRequestLogs(accId, page = 1, options = {}) {
     const box = document.getElementById('api-info-logs-container');
-    const badge = document.getElementById('api-info-logs-source');
     if (!box || !accId) return;
 
     const force = typeof options === 'boolean' ? options : Boolean(options?.force);
@@ -102,6 +94,30 @@
             if (card && typeof window.patchAccountCardQuota === 'function') {
               window.patchAccountCardQuota(card, cached);
             }
+            if (Array.isArray(data.synced_sibling_ids) && data.synced_sibling_ids.length > 0) {
+              const observedAt = cached.quota.observed_at || Date.now();
+              for (const sibId of data.synced_sibling_ids) {
+                const sib = getAcc(sibId);
+                if (!sib || sib.id === cached.id) continue;
+                sib.quota = sib.quota || {};
+                sib.quota.token_quota = data.token_info;
+                sib.quota.observed_at = observedAt;
+                sib.quota.billing = {
+                  ...(sib.quota.billing || {}),
+                  cost_usd: data.token_info.used_cny,
+                  currency: 'CNY',
+                  group: data.token_info.group,
+                  cost_known: true,
+                  is_live_gateway: true,
+                };
+                if (data.billing_profile) sib.quota.billing_profile = data.billing_profile;
+                const sibPool = document.getElementById(`pool-${sib.provider}`) || document.getElementById(`${sib.provider}-pool`);
+                const sibCard = sibPool?.querySelector(`[data-acc-id="${sib.id}"]`);
+                if (sibCard && typeof window.patchAccountCardQuota === 'function') {
+                  window.patchAccountCardQuota(sibCard, sib);
+                }
+              }
+            }
           }
           if (data.billing_profile) {
             const prevGroup = cached.quota.billing_profile?.group;
@@ -121,25 +137,6 @@
         lastLiveStat = data.stat;
       } else if (page > 1 && !data.stat && lastLiveStat) {
         data.stat = lastLiveStat;
-      }
-
-      if (badge) {
-        const src = data.source || 'local';
-        const isLocal = src.endsWith('_local');
-        const gwId = isLocal ? src.slice(0, -6) : src;
-        const gw = (window.GATEWAY_CATALOG && typeof window.GATEWAY_CATALOG.getGateway === 'function')
-          ? window.GATEWAY_CATALOG.getGateway(gwId)
-          : null;
-
-        const [label, cls] = SOURCE_STATIC_MAP[src] || (gw
-          ? [`${gw.name.replace(' Gateway', '')} ${isLocal ? 'Log' : 'Live'}`, gw.sourceBadgeClass || `is-${gwId}`]
-          : [isLocal ? `${gwId.toUpperCase()} Log` : 'Local Log', isLocal ? `is-${gwId}` : 'is-local']);
-
-        const freshBadge = document.getElementById('api-info-logs-source') || badge;
-        if (freshBadge) {
-          freshBadge.textContent = label;
-          freshBadge.className = `api-info-source-badge ${cls}`;
-        }
       }
 
       if (typeof window.renderRequestLogs === 'function') {
@@ -185,22 +182,12 @@
         const existingLogs = document.getElementById('api-info-logs-container');
         const hasLoadedLogs = existingLogs && !existingLogs.querySelector('.api-info-logs-loading');
         const savedHtml = hasLoadedLogs ? existingLogs.innerHTML : null;
-        const existingBadge = document.getElementById('api-info-logs-source');
-        const savedBadgeText = existingBadge?.textContent;
-        const savedBadgeCls = existingBadge?.className;
 
         body.innerHTML = window.renderApiInfoModalContent(target, target.quota?.provider_usage);
 
         if (savedHtml) {
           const newLogs = document.getElementById('api-info-logs-container');
           if (newLogs) newLogs.innerHTML = savedHtml;
-        }
-        if (savedBadgeText && savedBadgeCls) {
-          const newBadge = document.getElementById('api-info-logs-source');
-          if (newBadge) {
-            newBadge.textContent = savedBadgeText;
-            newBadge.className = savedBadgeCls;
-          }
         }
       }
     }

@@ -148,10 +148,18 @@ const fullstack = () => menu().children.find(node => node.children[0]?.textConte
 assert.equal(trigger().children[0].textContent, 'AGENTS');
 trigger().events.click(event);
 const cachedMain = menu();
-assert.equal(cachedMain.children.length, 7); // Heading + six root entries (model-router moved to Select Model).
+assert.equal(cachedMain.children.length, 8); // Heading + seven root entries including model-router.
 assert.deepEqual(cachedMain.children.slice(1).map(node => node.children[0]?.textContent),
-  ['AGENTS', 'SKILL', 'fullstack', 'experience', 'peak-verification', 'Khác']);
-assert.equal(cachedMain.children.some(node => node.children[0]?.textContent === 'model-router'), false);
+  ['model-router', 'AGENTS', 'SKILL', 'fullstack', 'experience', 'peak-verification', 'Khác']);
+assert.equal(cachedMain.children.some(node => node.children[0]?.textContent === 'model-router'), true);
+const routerItem = cachedMain.children.find(node => node.children[0]?.textContent === 'model-router');
+routerItem.events.click(event);
+assert.equal(bindings.length, 1);
+assert.equal(bindings[0].documentId, 'model-router');
+assert.equal(bindings[0].action, undefined);
+context.__agentsfullaiComposerButton.complete(bindings[0].requestId, { status: 'attached' });
+bindings.length = 0;
+trigger().events.click(event);
 experience().events.mouseenter(event);
 const cachedSubmenu = submenu();
 assert.deepEqual(cachedSubmenu.children.map(node => node.children[0].textContent),
@@ -328,9 +336,23 @@ for (let i = 0; i < 50; i++) {
 assert.equal(created, warmTooltipCreated);
 console.log('PASS: 50 warm tooltip hover/leave cycles allocate 0 new DOM elements');
 
+// IDE Sidebar containing conversation titles mentioning Model/Gemini/Claude + Settings must NEVER receive Mod injection
+const ideSidebar = new Element('div');
+ideSidebar.setAttribute('role', 'dialog');
+const sidebarThread = new Element('div'); sidebarThread.textContent = 'Select Model Gemini 4 Carbon Claude Opus 5.5 Orchestrator (Router)';
+const sidebarSettings = new Element('button'); sidebarSettings.textContent = 'Settings';
+ideSidebar.append(sidebarThread, sidebarSettings);
+body.appendChild(ideSidebar);
+observer([{ target: body, addedNodes: [ideSidebar] }]);
+assert.equal(frames.size, 0, 'Sidebar mutations with model keywords must NOT schedule Select Model scans');
+assert.equal(ideSidebar.querySelector('.agentsfullai-mod-model-row'), undefined, 'Mod row must NEVER inject into IDE Sidebar');
+assert.equal(listeners.has('click'), false, 'Sidebar must NOT bind global Select Model capture listeners');
+ideSidebar.remove();
+
 // Select Model dropdown injection for Orchestrator (Router) [Mod]
 const modelPopup = new Element('div');
 modelPopup.setAttribute('role', 'menu');
+modelPopup.setAttribute('data-testid', 'model-selector-panel');
 const modelHeading = new Element('div'); modelHeading.textContent = 'Model';
 const orchRow = new Element('button'); orchRow.setAttribute('role', 'menuitem'); orchRow.textContent = 'Orchestrator (Neon)';
 const geminiRow = new Element('button'); geminiRow.setAttribute('role', 'menuitem'); geminiRow.textContent = 'Gemini 3.8 Flash';
@@ -377,7 +399,14 @@ clickListener({ isTrusted: true, target: usageRow });
 clickListener({ isTrusted: true, target: unavailableRow });
 assert.equal(native.getAttribute('data-afai-router-mod'), '1');
 
-// Clicking a real native model row + closing popup turns Mod OFF automatically
+// Clicking a native item with explicit data-disabled="true" must NOT turn Mod off
+const disabledAttrRow = new Element('button'); disabledAttrRow.setAttribute('role', 'menuitem'); disabledAttrRow.setAttribute('data-disabled', 'true'); disabledAttrRow.textContent = 'Gemini Locked';
+modelPopup.append(disabledAttrRow);
+clickListener({ isTrusted: true, target: disabledAttrRow });
+assert.equal(native.getAttribute('data-afai-router-mod'), '1');
+
+// Clicking a real native model row (even with explicit data-disabled="false") + closing popup turns Mod OFF automatically
+geminiRow.setAttribute('data-disabled', 'false');
 clickListener({ isTrusted: true, target: geminiRow });
 modelPopup.remove();
 for (const [id, fn] of Array.from(timers.entries())) {
@@ -502,6 +531,11 @@ assert.equal(Boolean(native.title), false, 'Native trigger must not receive a re
 assert.equal(Boolean(ideModRow.title), false, 'Mod row must not set a redundant browser title attribute');
 assert.equal(Boolean(modBadge.title), false, 'Mod (i) pill must rely solely on Antigravity glass tooltip');
 context.__agentsfullaiComposerButton.updateRouterMode(true, 2, 'saved', bindings.at(-1).seq);
+// Stale background poll (seq=0, older revision) must NOT overwrite confirmed Mod ON state; newer revision applies cleanly
+context.__agentsfullaiComposerButton.updateRouterMode(false, 1, 'saved', 0);
+assert.equal(native.getAttribute('data-afai-router-mod'), '1', 'Stale seq=0 poll with older revision must NOT turn Mod OFF');
+context.__agentsfullaiComposerButton.updateRouterMode(true, 3, 'saved', 0);
+assert.equal(native.getAttribute('data-afai-router-mod'), '1');
 
 // Push live Web Local catalog -> verify "Orchestrator <Model> <Effort>" subtitle and 2-level segmented tabs menu (Phương án A)
 const sampleCatalog = {
@@ -730,3 +764,185 @@ assert.equal(timers.size, 0);
 assert.equal(listeners.size, 0);
 assert.equal(windowListeners.size, 0);
 console.log('PASS: documentOnly isolation for VS Code verified');
+
+// AGY IDE v1.6.4 / v2.43.x sync: leading model icon on trigger, dynamic quota/chevron ligatures, and new non-selectable menu rows
+const v243Trigger = new Element('button');
+v243Trigger.setAttribute('data-testid', 'model-selector-trigger');
+const v243LeadIcon = new Element('svg');
+v243LeadIcon.className = 'w-3.5 h-3.5 shrink-0';
+const v243Label = new Element('span');
+v243Label.textContent = 'Orchestrator Gemini Carbon High';
+const v243Arrow = new Element('span');
+v243Arrow.className = 'google-symbols shrink-0';
+v243Arrow.textContent = 'keyboard_arrow_down';
+v243Trigger.append(v243LeadIcon, v243Label, v243Arrow);
+native.remove();
+toolbar.append(v243Trigger);
+
+const v243Res = vm.runInContext(createRendererExpression(options), context);
+assert.equal(v243Res.installed, true);
+assert.match(head.children[0].textContent, /\.agentsfullai-mod-trigger-icon \.agentsfullai-mod-logo\s*\{/);
+assert.match(head.children[0].textContent, /\.agentsfullai-mod-tabs \[data-icon\] :is\(svg, img\)\s*\{/);
+// createTrigger must clone trailing chevron (NOT leading model icon SVG)
+const docTriggerArrow = toolbar.querySelector('.agentsfullai-model-router-button').children[1];
+assert.equal(docTriggerArrow.children[0]?.textContent, 'keyboard_arrow_down',
+  'AI Document trigger must clone trailing chevron instead of leading model SVG');
+
+// Enable Mod -> trigger must render official AgentsFullAI logo matching native 14px slot, hide native lead+label, keep chevron
+context.__agentsfullaiComposerButton.updateRouterMode(true, 10, 'saved', 200);
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), '1');
+assert.equal(v243LeadIcon.getAttribute('data-afai-native-label'), '1', 'Native leading icon must be hidden while Mod is active');
+assert.equal(v243Label.getAttribute('data-afai-native-label'), '1', 'Native model label must be hidden while Mod is active');
+assert.equal(v243Arrow.getAttribute('data-afai-native-label'), undefined, 'Trailing chevron must remain visible');
+const modTriggerWrap = v243Trigger.querySelector('.agentsfullai-mod-trigger-label');
+assert.ok(modTriggerWrap, 'Mod trigger wrapper must mount');
+assert.equal(v243Trigger.children.indexOf(modTriggerWrap) < v243Trigger.children.indexOf(v243Arrow), true,
+  'Mod trigger wrapper must mount before trailing chevron');
+const modTriggerIcon = modTriggerWrap.querySelector('.agentsfullai-mod-trigger-icon');
+assert.ok(modTriggerIcon, 'Mod trigger must render leading AgentsFullAI icon slot');
+assert.equal(modTriggerIcon.style.width, '14px');
+assert.equal(modTriggerIcon.style.height, '14px');
+const modTriggerImg = modTriggerIcon.querySelector('.agentsfullai-mod-logo');
+assert.ok(modTriggerImg, 'Mod trigger icon slot must contain AgentsFullAI logo img');
+assert.match(modTriggerImg.getAttribute('src'), /^data:image\/png;base64,/);
+assert.equal(modTriggerImg.getAttribute('width'), '14');
+assert.equal(modTriggerImg.getAttribute('height'), '14');
+
+// Dynamic low-quota warning icon (speed) & chevron ligature flip (keyboard_arrow_up) must NOT falsely disable Mod
+const quotaBadge = new Element('span');
+quotaBadge.setAttribute('data-tooltip-id', 'model-quota-warning');
+quotaBadge.className = 'shrink-0';
+const speedGlyph = new Element('span');
+speedGlyph.className = 'google-symbols';
+speedGlyph.textContent = 'speed';
+quotaBadge.appendChild(speedGlyph);
+v243Trigger.insertBefore(quotaBadge, v243Arrow);
+v243Arrow.textContent = 'keyboard_arrow_up';
+context.__agentsfullaiComposerButton.updateRouterCatalog(sampleCatalog);
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), '1',
+  'Dynamic quota speed icon or chevron ligature flip must NOT falsely turn Mod OFF');
+assert.equal(quotaBadge.getAttribute('data-afai-native-label'), '1',
+  'Dynamic native icon injected while Mod is active must also be hidden');
+
+// Background React model/effort label switch (without trusted user click) must NOT turn Mod OFF
+const bindingsBeforeReactLabel = bindings.length;
+v243Label.textContent = 'Gemini Helium (Low)';
+context.__agentsfullaiComposerButton.updateRouterCatalog(sampleCatalog);
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), '1',
+  'Passive native trigger text change without a user click must NOT disable Mod');
+assert.equal(bindings.length, bindingsBeforeReactLabel,
+  'Passive native trigger text change must NOT dispatch set_router_mode: false');
+v243Label.textContent = 'Orchestrator Gemini Carbon High';
+
+// Clicking new AGY v2.43.x non-selectable controls (Refresh, quota-refreshing, Manage API Key, View plans link, Add Model) must NOT turn Mod OFF
+const v243Panel = new Element('div');
+v243Panel.setAttribute('data-testid', 'model-selector-panel');
+const v243Header = new Element('div'); v243Header.textContent = 'Model';
+const v243OrchRow = new Element('button');
+v243OrchRow.setAttribute('role', 'menuitem');
+v243OrchRow.setAttribute('data-testid', 'model-selector-item');
+v243OrchRow.setAttribute('data-model-label', 'Orchestrator');
+const v243OrchMain = new Element('span');
+v243OrchMain.className = 'flex items-center gap-1.5 min-w-0';
+const v243OrchSvg = new Element('svg');
+v243OrchSvg.className = 'w-4 h-4 shrink-0';
+const v243OrchSvgTitle = new Element('title');
+v243OrchSvgTitle.textContent = 'Orchestrator Icon';
+v243OrchSvg.appendChild(v243OrchSvgTitle);
+const v243OrchText = new Element('span');
+v243OrchText.className = 'truncate text-xs';
+v243OrchText.textContent = 'Orchestrator';
+v243OrchMain.append(v243OrchSvg, v243OrchText);
+v243OrchRow.appendChild(v243OrchMain);
+const v243RefreshBtn = new Element('button'); v243RefreshBtn.textContent = 'Refresh';
+const v243RefreshingWrap = new Element('div'); v243RefreshingWrap.setAttribute('data-testid', 'model-quota-refreshing');
+const v243RefreshingBtn = new Element('button'); v243RefreshingBtn.textContent = 'Refreshing...';
+v243RefreshingWrap.appendChild(v243RefreshingBtn);
+const v243ApiKeyBtn = new Element('button'); v243ApiKeyBtn.setAttribute('role', 'menuitem'); v243ApiKeyBtn.textContent = 'Manage API Key';
+const v243PlansLink = new Element('a'); v243PlansLink.setAttribute('href', 'https://antigravity.google/plans'); v243PlansLink.textContent = 'View plans';
+const v243AddModelBtn = new Element('button'); v243AddModelBtn.setAttribute('role', 'menuitem'); v243AddModelBtn.textContent = 'Add Model';
+v243Panel.append(v243Header, v243OrchRow, v243RefreshBtn, v243RefreshingWrap, v243ApiKeyBtn, v243PlansLink, v243AddModelBtn);
+body.appendChild(v243Panel);
+observer([{ target: body, addedNodes: [v243Panel] }]);
+if (frames.size) {
+  const [fId, fn] = frames.entries().next().value;
+  frames.delete(fId); fn();
+}
+const v243ModTitle = v243Panel.querySelector('.agentsfullai-mod-row-title');
+assert.ok(v243ModTitle, 'Mod row must mount after native Orchestrator anchor with SVG <title>');
+assert.equal(/\b(?:w-4|h-4)\b/.test(v243ModTitle.className), false,
+  'findRowTitleEl must ignore leading <svg><title> so Mod row title never inherits icon width/height classes');
+for (const nonSelectTarget of [v243RefreshBtn, v243RefreshingBtn, v243ApiKeyBtn, v243PlansLink, v243AddModelBtn]) {
+  listeners.get('click')({ isTrusted: true, target: nonSelectTarget });
+  for (const [id, fn] of Array.from(timers.entries())) {
+    if (id === 1) continue;
+    timers.delete(id); fn();
+  }
+  assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), '1',
+    `Clicking "${nonSelectTarget.textContent}" must NOT turn Mod OFF`);
+}
+// Clicking a selectable native model row while popup stays open and React updates trigger label before 30ms timer must still exit Mod
+listeners.get('click')({ isTrusted: true, target: v243OrchRow });
+v243Label.textContent = 'Gemini 4 Carbon';
+context.__agentsfullaiComposerButton.updateRouterCatalog(sampleCatalog);
+for (const [id, fn] of Array.from(timers.entries())) {
+  if (id === 1) continue;
+  timers.delete(id); fn();
+}
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), undefined,
+  'Trusted click on selectable native model row must still exit Mod even if React updates trigger label before 30ms timer');
+v243Panel.remove();
+
+// Turning Mod OFF must restore native leading icon & label cleanly
+context.__agentsfullaiComposerButton.updateRouterMode(false, 11, 'saved', 201);
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), undefined);
+assert.equal(v243LeadIcon.getAttribute('data-afai-native-label'), undefined, 'Native leading icon must be restored when Mod turns OFF');
+assert.equal(v243Label.getAttribute('data-afai-native-label'), undefined, 'Native model label must be restored when Mod turns OFF');
+assert.equal(v243Trigger.querySelector('.agentsfullai-mod-trigger-label'), undefined, 'Mod trigger wrapper must be removed when Mod turns OFF');
+
+context.__agentsfullaiComposerButton.dispose();
+assert.equal(timers.size, 0);
+assert.equal(listeners.size, 0);
+assert.equal(windowListeners.size, 0);
+console.log('PASS: AGY IDE v1.6.4 / v2.43.x trigger logo sync, dynamic quota/chevron ligature guard & non-selectable menu items verified');
+
+// Re-injected renderer seeded with routerModeSeq: 7 continues monotonically with seq 8 and ignores stale seq 6
+bindings.length = 0;
+assert.equal(vm.runInContext(createRendererExpression({
+  ...options,
+  owner: 'reinject-seq',
+  routerModeEnabled: false,
+  routerModeRevision: 5,
+  routerModeSeq: 7,
+  routerCatalog: sampleCatalog
+}), context).buttons, 1);
+context.__agentsfullaiComposerButton.updateRouterMode(true, 6, 'saved', 6);
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), undefined, 'Stale seq 6 below initial routerModeSeq 7 must be ignored');
+const reinjPanel = new Element('div');
+reinjPanel.setAttribute('data-testid', 'model-selector-panel');
+const reinjOrch = new Element('button');
+reinjOrch.setAttribute('role', 'menuitem');
+reinjOrch.setAttribute('data-testid', 'model-selector-item');
+reinjOrch.textContent = 'Orchestrator';
+reinjPanel.appendChild(reinjOrch);
+body.appendChild(reinjPanel);
+observer([{ target: body, addedNodes: [reinjPanel] }]);
+if (frames.size) {
+  const [fId, fn] = frames.entries().next().value;
+  frames.delete(fId); fn();
+}
+const reinjModRow = reinjPanel.querySelector('.agentsfullai-mod-model-row');
+assert.ok(reinjModRow, 'Re-injected panel must mount Mod row');
+reinjModRow.events.click(event);
+assert.equal(bindings.at(-1)?.action, 'set_router_mode');
+assert.equal(bindings.at(-1)?.seq, 8, 'First mutation after reinject with routerModeSeq 7 must emit seq 8');
+context.__agentsfullaiComposerButton.updateRouterMode(true, 7, 'saved', 8);
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), '1', 'ACK seq 8 must apply on re-injected renderer');
+context.__agentsfullaiComposerButton.updateRouterMode(false, 8, 'saved', 7);
+assert.equal(v243Trigger.getAttribute('data-afai-router-mod'), '1', 'Stale seq 7 after seq 8 must be ignored');
+reinjPanel.remove();
+context.__agentsfullaiComposerButton.dispose();
+assert.equal(timers.size, 0);
+assert.equal(listeners.size, 0);
+assert.equal(windowListeners.size, 0);
+console.log('PASS: Re-injected renderer routerModeSeq continuity and stale ACK rejection verified');

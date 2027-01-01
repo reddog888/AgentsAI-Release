@@ -2,6 +2,7 @@
 
 > **Trạng thái**: ✅ Đã Chốt (Finalized — Khởi tạo từ nền tảng `v0.7.24` đã chốt)  
 > **Thời gian thực hiện**: 08/12/2026 – 14/12/2026  
+> **Phiên bản tiếp theo**: [v0.7.26](./CHANGELOG_v0.7.26.md)  
 > **Phiên bản trước (Đã chốt)**: [v0.7.24](./CHANGELOG_v0.7.24.md)
 
 ---

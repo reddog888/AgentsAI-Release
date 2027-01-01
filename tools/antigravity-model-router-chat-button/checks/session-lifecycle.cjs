@@ -79,6 +79,8 @@ assert.equal(matchesWorkspace(mockVscode, 'file:///D%3A/other-project'), false);
   const httpCalls = [];
   let lockNextMutation = false;
   let simulateOffline = false;
+  let simulateModelsError = false;
+  let delayNextModelConfig = null;
   let stickyId = 'acc-claude-1';
   const modelConfigs = {
     gemini: { provider: 'gemini', modelId: 'auto', reasoningStep: 3 },
@@ -114,15 +116,20 @@ assert.equal(matchesWorkspace(mockVscode, 'file:///D%3A/other-project'), false);
                   };
                 }
               } else if (opts.method === 'GET' && opts.path === '/api/models') {
-                statusCode = 200;
-                bodyObj = {
-                  ok: true,
-                  models: [
-                    { id: 'auto', provider: 'openai', name: 'Mặc định (Auto)', supports_reasoning: false, transports: { web: { wireSlug: 'auto' }, api: { wireSlug: 'auto' } } },
-                    { id: 'gpt-5.4', provider: 'openai', name: 'GPT-5.4', supports_reasoning: true, default_effort: 'medium', transports: { api: { reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'] }, ide: { wireSlug: 'gpt-5.4' } } },
-                    { id: 'claude-sonnet-4-6', provider: 'claude', name: 'Claude Sonnet 4.6', supports_reasoning: true, default_effort: 'high', transports: { api: { reasoningEfforts: ['low', 'medium', 'high', 'max'] } } }
-                  ]
-                };
+                if (simulateModelsError) {
+                  statusCode = 503;
+                  bodyObj = { error: 'Models unavailable' };
+                } else {
+                  statusCode = 200;
+                  bodyObj = {
+                    ok: true,
+                    models: [
+                      { id: 'auto', provider: 'openai', name: 'Mặc định (Auto)', supports_reasoning: false, transports: { web: { wireSlug: 'auto' }, api: { wireSlug: 'auto' } } },
+                      { id: 'gpt-5.4', provider: 'openai', name: 'GPT-5.4', supports_reasoning: true, default_effort: 'medium', transports: { api: { reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'] }, ide: { wireSlug: 'gpt-5.4' } } },
+                      { id: 'claude-sonnet-4-6', provider: 'claude', name: 'Claude Sonnet 4.6', supports_reasoning: true, default_effort: 'high', transports: { api: { reasoningEfforts: ['low', 'medium', 'high', 'max'] } } }
+                    ]
+                  };
+                }
               } else if (opts.method === 'GET' && opts.path.startsWith('/api/accounts/model-config?provider=')) {
                 const prov = opts.path.split('provider=')[1];
                 statusCode = 200;
@@ -156,12 +163,21 @@ assert.equal(matchesWorkspace(mockVscode, 'file:///D%3A/other-project'), false);
                   }
                 }
               }
-              const payloadStr = JSON.stringify(bodyObj);
-              const res = {
-                statusCode,
-                on(ev, fn) { if (ev === 'data') fn(payloadStr); if (ev === 'end') fn(); return res; }
+              const respond = () => {
+                const payloadStr = JSON.stringify(bodyObj);
+                const res = {
+                  statusCode,
+                  on(ev, fn) { if (ev === 'data') fn(payloadStr); if (ev === 'end') fn(); return res; }
+                };
+                if (cb) queueMicrotask(() => cb(res));
               };
-              if (cb) queueMicrotask(() => cb(res));
+              if (opts.method === 'POST' && opts.path === '/api/accounts/model-config' && delayNextModelConfig) {
+                const resolveDelay = delayNextModelConfig;
+                delayNextModelConfig = null;
+                resolveDelay(respond);
+              } else {
+                respond();
+              }
             }
           };
           return req;
@@ -205,6 +221,17 @@ assert.equal(matchesWorkspace(mockVscode, 'file:///D%3A/other-project'), false);
     assert.equal(readRouterModeState('D:\\project', routerModeRoot).enabled, true);
     writeRouterModeState('D:\\project', false, routerModeRoot);
 
+    // Ancestor inheritance parity with Hook (up to 4 levels); explicit child OFF wins over parent ON
+    const inheritParent = 'D:\\inherit-ws';
+    const inheritChild = 'D:\\inherit-ws\\Backend';
+    const inheritChildOff = 'D:\\inherit-ws\\Frontend';
+    const parentSaved = writeRouterModeState(inheritParent, true, routerModeRoot);
+    const childRead = readRouterModeState(inheritChild, routerModeRoot);
+    assert.equal(childRead.enabled, true, 'Child without own file must inherit parent Mod ON');
+    assert.equal(childRead.revision, parentSaved.revision);
+    writeRouterModeState(inheritChildOff, false, routerModeRoot);
+    assert.equal(readRouterModeState(inheritChildOff, routerModeRoot).enabled, false, 'Explicit child OFF must override parent ON');
+
     const missingErr = Object.assign(new Error('Fixture missing'), { code: 'FileNotFound' });
     const sessionVscode = {
       FileType: { File: 1 },
@@ -234,6 +261,7 @@ assert.equal(matchesWorkspace(mockVscode, 'file:///D%3A/other-project'), false);
     await new Promise(r => setTimeout(r, 40));
 
     const injectExpr = evalCalls.find(e => e.includes('owner'));
+    assert.match(injectExpr, /"routerModeRevision":\d+/, 'inject must pass routerModeRevision to renderer');
     const ownerMatch = injectExpr.match(/"owner":"([^"]+)"/);
     assert.ok(ownerMatch, 'session must have injected button owner');
     assert.match(injectExpr, /"id":"acc-gpt-cli"[^}]*"execution_mode":"cli","transport":"ide"/,
@@ -328,6 +356,35 @@ assert.equal(matchesWorkspace(mockVscode, 'file:///D%3A/other-project'), false);
     assert.ok(evalCalls.find(e => e.includes('updateRouterCatalog(') && e.includes('"available":true')),
       'Recovery refresh_router_catalog must restore available:true cleanly');
 
+    // Test stale async select_router_target (seq=10) resolving after set_router_mode(false, seq=11) must NOT re-enable Mod on disk or UI
+    writeRouterModeState('D:/project', false, routerModeRoot);
+    let releaseDelayedModelConfig;
+    delayNextModelConfig = (fn) => { releaseDelayedModelConfig = fn; };
+    evalCalls.length = 0;
+    eventListener({
+      method: 'Runtime.bindingCalled',
+      params: {
+        name: '__agentsfullaiAttachModelRouter',
+        payload: JSON.stringify({ owner: ownerMatch[1], action: 'select_router_target', subAction: 'set_model', provider: 'openai', modelId: 'gpt-5.4', reasoningStep: 4, seq: 10 })
+      }
+    });
+    await new Promise(r => setTimeout(r, 15));
+    assert.equal(typeof releaseDelayedModelConfig, 'function', 'Delayed model-config HTTP request must be in flight');
+    eventListener({
+      method: 'Runtime.bindingCalled',
+      params: {
+        name: '__agentsfullaiAttachModelRouter',
+        payload: JSON.stringify({ owner: ownerMatch[1], action: 'set_router_mode', enabled: false, seq: 11 })
+      }
+    });
+    await new Promise(r => setTimeout(r, 15));
+    assert.equal(readRouterModeState('D:/project', routerModeRoot).enabled, false);
+    evalCalls.length = 0;
+    releaseDelayedModelConfig();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(readRouterModeState('D:/project', routerModeRoot).enabled, false, 'Stale async select_router_target must NOT re-enable Mod on disk');
+    assert.equal(evalCalls.find(e => e.includes('applyRouterMutationResult(')), undefined, 'Stale async select_router_target must NOT push stale UI mutation result');
+
     evalCalls.length = 0;
     const warningsBeforeMissing = warnings.length;
     const statusBeforeMissing = statusMessages.length;
@@ -346,7 +403,126 @@ assert.equal(matchesWorkspace(mockVscode, 'file:///D%3A/other-project'), false);
     assert.match(completeExpr, /"status":"error"/);
     assert.equal(warnings.length, warningsBeforeMissing + 1);
     assert.equal(statusMessages.length, statusBeforeMissing + 1);
+
+    // 5b. Re-injection after Runtime.executionContextsCleared must preserve host latestRouterSeq
     await session.dispose();
+    const origSetTimeout = global.setTimeout;
+    let scheduledRefresh = null;
+    global.setTimeout = (fn, ms, ...args) => {
+      if (ms === 4000) {
+        scheduledRefresh = fn;
+        return { unref() {} };
+      }
+      return origSetTimeout(fn, ms, ...args);
+    };
+    const wait = ms => new Promise(r => origSetTimeout(r, ms));
+    try {
+      const reinjectModeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'afai-router-reinject-'));
+      try {
+        evalCalls.length = 0;
+        const reinjectSession = createIdeSession(sessionVscode, { routerModeRoot: reinjectModeRoot }, output, 1);
+        reinjectSession.start();
+        await wait(40);
+        const rInject1 = evalCalls.slice().reverse().find(e => e.includes('"routerModeEnabled":'));
+        assert.ok(rInject1, 'Initial reinject-test inject must evaluate renderer expression');
+        const rOwner = rInject1.match(/"owner":"([^"]+)"/)[1];
+        assert.match(rInject1, /"routerModeSeq":0/, 'Initial inject must pass routerModeSeq: 0');
+
+        for (const [s, enabled] of [[1, true], [2, false], [3, true]]) {
+          eventListener({
+            method: 'Runtime.bindingCalled',
+            params: { name: '__agentsfullaiAttachModelRouter', payload: JSON.stringify({ owner: rOwner, action: 'set_router_mode', enabled, seq: s }) }
+          });
+          await wait(15);
+        }
+        assert.equal(readRouterModeState('D:/project', reinjectModeRoot).enabled, true);
+
+        evalCalls.length = 0;
+        eventListener({ method: 'Runtime.executionContextsCleared' });
+        assert.equal(typeof scheduledRefresh, 'function', 'Re-inject refresh timer must be captured');
+        scheduledRefresh();
+        await wait(40);
+        const rInject2 = evalCalls.find(e => e.includes('"routerModeEnabled":'));
+        assert.ok(rInject2, 'Host must re-inject after executionContextsCleared');
+        assert.match(rInject2, /"routerModeSeq":3/, 'Re-inject must preserve host latestRouterSeq');
+
+        // Stale seq 1 below latestRouterSeq must remain ignored
+        evalCalls.length = 0;
+        eventListener({
+          method: 'Runtime.bindingCalled',
+          params: { name: '__agentsfullaiAttachModelRouter', payload: JSON.stringify({ owner: rOwner, action: 'set_router_mode', enabled: false, seq: 1 }) }
+        });
+        await wait(20);
+        assert.equal(readRouterModeState('D:/project', reinjectModeRoot).enabled, true);
+        assert.equal(evalCalls.find(e => e.includes('updateRouterMode(')), undefined);
+
+        // Next monotonic seq 4 from re-injected renderer must persist and ACK
+        evalCalls.length = 0;
+        eventListener({
+          method: 'Runtime.bindingCalled',
+          params: { name: '__agentsfullaiAttachModelRouter', payload: JSON.stringify({ owner: rOwner, action: 'set_router_mode', enabled: false, seq: 4 }) }
+        });
+        await wait(20);
+        assert.equal(readRouterModeState('D:/project', reinjectModeRoot).enabled, false);
+        assert.ok(evalCalls.find(e => /updateRouterMode\(false,\s*\d+,\s*'saved',\s*4\)/.test(e)));
+
+        // Re-injected select_router_target seq 5 must activate provider and ACK with seq 5
+        evalCalls.length = 0;
+        stickyId = 'acc-claude-1';
+        eventListener({
+          method: 'Runtime.bindingCalled',
+          params: { name: '__agentsfullaiAttachModelRouter', payload: JSON.stringify({ owner: rOwner, action: 'select_router_target', subAction: 'set_model', provider: 'openai', modelId: 'gpt-5.4', reasoningStep: 4, seq: 5 }) }
+        });
+        await wait(30);
+        assert.equal(stickyId, 'acc-gpt-1');
+        assert.ok(evalCalls.find(e => e.includes('applyRouterMutationResult(') && e.includes('"seq":5') && e.includes('"ok":true')));
+
+        // Invalid provider must not bump latestRouterSeq, so valid call with same seq 6 still succeeds
+        evalCalls.length = 0;
+        eventListener({
+          method: 'Runtime.bindingCalled',
+          params: { name: '__agentsfullaiAttachModelRouter', payload: JSON.stringify({ owner: rOwner, action: 'select_router_target', provider: 'unknown_vendor', modelId: 'x', seq: 6 }) }
+        });
+        await wait(20);
+        // Partial catalog failure (GET /api/models 503 after POST 200) must still enable Mod, preserve good catalog, and never emit false unpinned warning
+        simulateModelsError = true;
+        const warningsBeforePartial = warnings.length;
+        stickyId = 'acc-claude-1';
+        eventListener({
+          method: 'Runtime.bindingCalled',
+          params: { name: '__agentsfullaiAttachModelRouter', payload: JSON.stringify({ owner: rOwner, action: 'select_router_target', subAction: 'set_model', provider: 'openai', modelId: 'gpt-5.4', reasoningStep: 5, seq: 6 }) }
+        });
+        await wait(30);
+        simulateModelsError = false;
+        assert.equal(stickyId, 'acc-gpt-1');
+        assert.equal(readRouterModeState('D:/project', reinjectModeRoot).enabled, true, 'Committed POST must enable Mod even when follow-up catalog GET fails');
+        const partialAck = evalCalls.find(e => e.includes('applyRouterMutationResult(') && e.includes('"seq":6'));
+        assert.ok(partialAck && partialAck.includes('"ok":true') && partialAck.includes('"enabled":true'));
+        assert.equal(partialAck.includes('"models":[]'), false, 'Partial GET failure must preserve prior models instead of wiping catalog');
+        assert.equal(warnings.slice(warningsBeforePartial).some(w => /Chưa có tài khoản/i.test(w)), false, 'Must not emit false unpinned warning on catalog refresh failure');
+
+        // Valid HTTP 200 with config: null (unconfigured provider) must keep catalog available with auto fallback
+        const savedClaudeCfg = modelConfigs.claude;
+        modelConfigs.claude = null;
+        evalCalls.length = 0;
+        eventListener({
+          method: 'Runtime.bindingCalled',
+          params: { name: '__agentsfullaiAttachModelRouter', payload: JSON.stringify({ owner: rOwner, action: 'refresh_router_catalog' }) }
+        });
+        await wait(25);
+        modelConfigs.claude = savedClaudeCfg;
+        const nullCfgEval = evalCalls.find(e => e.includes('updateRouterCatalog('));
+        assert.ok(nullCfgEval && nullCfgEval.includes('"available":true'), 'HTTP 200 config:null must keep catalog available');
+        assert.ok(nullCfgEval.includes('"claude":{"provider":"claude","modelId":"auto","reasoningStep":3}'), 'config:null must fall back to auto');
+
+        await reinjectSession.dispose();
+      } finally {
+        fs.rmSync(reinjectModeRoot, { recursive: true, force: true });
+      }
+    } finally {
+      global.setTimeout = origSetTimeout;
+    }
+
     fs.rmSync(routerModeRoot, { recursive: true, force: true });
   } finally {
     Module._load = origLoad;

@@ -16,8 +16,9 @@ The package icon is only extension metadata, not a chat UI asset.
 
 ### Orchestrator (Router) `[Mod]` in Select Model
 
-Activation of `@model-router` has been moved out of the document picker into Antigravity IDE's
-native **Select Model** dropdown (`[data-testid="model-selector-trigger"]`):
+Persistent `@model-router` mode is integrated directly into Antigravity IDE's native **Select Model**
+dropdown (`[data-testid="model-selector-trigger"]`), working alongside the top `model-router` item
+in the document picker (for one-off Dual-Core attachments without toggling `Mod`):
 
 - Injects **`Orchestrator <Model> <Effort>`** with the official AgentsFullAI logo, a **`Mod ⓘ`**
   pill badge (hovering `Mod ⓘ` displays an Antigravity glass tooltip), and a **`>`** 2-level hover
@@ -59,7 +60,8 @@ documents stop instead of falling back.
 
 | Item | Project-relative file | Core-relative file |
 | --- | --- | --- |
-| AGENTS.md *(default)* | AGENTS.md | rules/AGENTS.md |
+| model-router | .ai/model-router.md *(AgentsFullAI root only)* | .ai/model-router.md |
+| AGENTS.md *(default label)* | AGENTS.md | rules/AGENTS.md |
 | SKILL.md | .ai/SKILL.md | .ai/SKILL.md |
 | fullstack | .ai/rules/fullstack.md | .ai/rules/fullstack.md |
 | frontend | .ai/rules/frontend.md | .ai/rules/frontend.md |
@@ -75,9 +77,7 @@ documents stop instead of falling back.
 | ui-generator.md | .ai/rules/ui-generator.md | .ai/rules/ui-generator.md |
 | recover-chat-history.md | .ai/skills/recover-chat-history.md | .ai/skills/recover-chat-history.md |
 
-*(Note: `model-router` is no longer shown in the document picker UI; it is toggled via
-`Orchestrator (Router) [Mod]` inside `Select Model`, while legacy direct command resolution stays
-available internally via `RESOLVABLE_DOCUMENTS`.)*
+*(Note: `model-router` sits at the top of the document picker while `AGENTS` remains the initial button label. It enforces Dual-Core resolution: only the `AgentsFullAI` root reads local `.ai/model-router.md` without scanning sub-project `.ai/` folders, while all external workspaces always attach the authoritative core `~/.gemini/config/.ai/model-router.md` or the `routerCorePath` override.)*
 
 The `fullstack` row is clickable directly to attach `.ai/rules/fullstack.md` (Frontend + Backend),
 and has a right-chevron submenu with `frontend` (`frontend.md`) and `backend` (`backend.md`) to scope to one side only.

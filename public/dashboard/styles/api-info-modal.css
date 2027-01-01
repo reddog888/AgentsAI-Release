@@ -79,6 +79,7 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
   white-space: nowrap;
+  overflow: hidden;
 }
 
 .api-info-endpoint {
@@ -97,6 +98,19 @@
 .api-info-endpoint .endpoint-text,
 .log-detail-box code {
   color: #93c5fd;
+}
+
+/* Pure CSS Privacy Blur: có delay khi hover để tránh lộ do lướt chuột nhầm */
+:is(.api-info-id > span, .api-info-endpoint > .endpoint-text) {
+  filter: blur(12px);
+  opacity: 0.5;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+:is(.api-info-id, .api-info-endpoint):is(:hover, :focus-within)> :is(span, .endpoint-text) {
+  filter: none;
+  opacity: 1;
+  transition: filter 0.2s ease 0.15s, opacity 0.2s ease 0.15s;
 }
 
 /* Section Titles & Headers */
@@ -317,67 +331,17 @@
   user-select: all;
 }
 
-/* Source Badges & Status Pills */
-:is(.api-info-source-badge, .status-pill) {
+/* Status Pills */
+.status-pill {
   display: inline-block;
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 600;
-  padding: 0.1rem 0.4rem;
+  padding: 0.08rem 0.35rem;
   border-radius: var(--radius-xs);
   border: 1px solid rgba(var(--pill-rgb, 100, 116, 139), 0.35);
   background: rgba(var(--pill-rgb, 100, 116, 139), 0.15);
   color: var(--pill-fg, var(--text-secondary));
   white-space: nowrap;
-}
-
-.api-info-source-badge.is-xpiki {
-  --pill-rgb: 139, 92, 246;
-  --pill-fg: #c4b5fd;
-}
-
-.api-info-source-badge.is-linksapi {
-  --pill-rgb: 6, 182, 212;
-  --pill-fg: #67e8f9;
-}
-
-.api-info-source-badge.is-boxying {
-  --pill-rgb: 236, 72, 153;
-  --pill-fg: #f472b6;
-}
-
-.api-info-source-badge.is-uuapi {
-  --pill-rgb: 99, 102, 241;
-  --pill-fg: #a5b4fc;
-}
-
-.api-info-source-badge.is-yetoken {
-  --pill-rgb: 16, 185, 129;
-  --pill-fg: #6ee7b7;
-}
-
-.api-info-source-badge.is-gemini,
-.api-info-source-badge.is-proxy {
-  --pill-rgb: 59, 130, 246;
-  --pill-fg: #60a5fa;
-}
-
-.api-info-source-badge.is-mwapi {
-  --pill-rgb: 14, 165, 233;
-  --pill-fg: var(--color-sky);
-}
-
-.api-info-source-badge.is-openai {
-  --pill-rgb: 16, 185, 129;
-  --pill-fg: var(--q-emerald-text);
-}
-
-.api-info-source-badge.is-local {
-  --pill-rgb: 100, 116, 139;
-}
-
-.status-pill {
-  font-size: 0.62rem;
-  padding: 0.08rem 0.35rem;
   text-transform: capitalize;
 }
 

@@ -1,7 +1,7 @@
 ---
 id: frontend
 title: "Chuẩn .ai Frontend — On-Demand Core"
-version: "1.0.0"
+version: "1.1.0"
 kind: guidance
 ---
 
@@ -29,8 +29,8 @@ kind: guidance
 - Dọn sạch `addEventListener`, `setTimeout`/`setInterval`, `AbortController`, `ResizeObserver`/`MutationObserver` và `URL.createObjectURL` khi đóng/unmount.
 - Giữ W3C HTML ngữ nghĩa (không lồng thẻ tương tác, không gắn `onClick` trần lên `div`/`span` thiếu keyboard/role, không `<a href="#">` giả nút, không trùng `id`) và tuân thủ thứ tự `className`/biến CSS của dự án.
 
-## 3. Chốt Chặn Kiểm Chứng Frontend (`>= 99%` & Harness Frontend)
+## 3. Chốt Chặn Kiểm Chứng Frontend (`>= 99%`, Harness FE & `JSDoc`/`@note`)
 
-1. Kiểm tra cú pháp & kiểu (`node --check`, `tsc --noEmit` hoặc ESLint cục bộ).
-2. Nếu MCP `run_project_checks` khả dụng: gọi `run_project_checks({ workspace_id: "<workspace đang mở hoặc gốc nhánh Frontend>", files: ["<đường dẫn tương đối tệp vừa sửa>"] })` (bỏ trống `checks` để tự ghép `.agentsfullai/project.json` của nhánh Frontend: `syntax`, `security`, `semantics`, `style`, `seo`, `conventions`; khi có `task_id`/`fencing_token` từ `@model-router` thì giữ đúng `workspace_id` của lease), kết hợp chạy các script trong `<frontend>/package.json` (`check:*`, `harness:fe*`, `harness:api*`, `lint`, unit test UI liên quan) tới **0 lỗi thật**.
-3. Đạt ngưỡng `>= 99%` theo `peak-verification.md` thì chốt ngay, không tinh chỉnh vi mô gây làm lố; báo rõ nếu chưa kiểm thử trên trình duyệt thật hoặc production build.
+1. Kiểm tra cú pháp & kiểu (`node --check`, `tsc --noEmit` hoặc ESLint cục bộ) và bảo đảm `JSDoc`/`@note`/log có chủ đích được bảo toàn, cập nhật khớp mã mới.
+2. Nếu MCP `run_project_checks` khả dụng: gọi `run_project_checks({ workspace_id: "<workspace đang mở hoặc gốc nhánh Frontend>", files: ["<đường dẫn tương đối tệp vừa sửa>"] })` (**truyền rõ `files`, bỏ trống `checks`** để tự ghép `checks`/`required_checks`/`disabled_rules` từ `.agentsfullai/project.json` của nhánh Frontend; kiểm `verification_summary.skipped` không lọt `required_checks`; khi có `task_id`/`fencing_token` từ `@model-router` thì giữ đúng `workspace_id` của lease). Kết hợp chạy các script trong `<frontend>/package.json` (`check:*`, `harness:fe*`, `harness:api*`, `lint`, unit test cô lập) tới **0 lỗi thật** (không tự chạy `next build`/`npm run build`).
+3. Đối chiếu đủ `5/5 tiêu chí` và `Net-Value Gate` của `peak-verification.md` (gồm kỷ luật `"Hỏi ≠ Sửa"`): đạt chuẩn thì kết luận dứt khoát **`ĐẠT >= 99% — CHỐT DỪNG`** kèm 3 căn cứ & giới hạn chưa kiểm chứng trên trình duyệt thật hoặc production build.

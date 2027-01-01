@@ -11,7 +11,7 @@ async function main() {
   assert.deepEqual(logo, fs.readFileSync(path.join(__dirname, '../antigravity-model-router-chat-button/extension/assets/agentsfullai-logo.png')));
   const commands = new Map(), calls = [], errors = [];
   let missing = false, available = true, choice = null;
-  const folder = { name: 'project', uri: { fsPath: 'D:/project' } };
+  const folder = { name: 'AgentsFullAI', uri: { fsPath: 'D:/AgentsFullAI' } };
   const uri = p => ({ fsPath: p, toString: () => `file:///${p}` });
   const vscode = {
     FileType: { File: 1 }, Uri: { joinPath: (base, ...parts) => uri([base.fsPath, ...parts].join('/')), file: uri },
@@ -31,7 +31,7 @@ async function main() {
   await commands.get('agentsfullai.vscode.modelRouter')();
   assert.equal(calls.length, 1); assert.equal(calls[0][0], 'antigravity.addContext');
   assert.equal(calls[0][1], ' '); assert.equal(calls[0].length, 3); // No explicit trailing space: Google supplies it.
-  assert.equal(calls[0][2].uri, 'file:///D:/project/.ai/model-router.md');
+  assert.equal(calls[0][2].uri, 'file:///D:/AgentsFullAI/.ai/model-router.md');
   missing = true; await commands.get('agentsfullai.vscode.modelRouter')(); assert.equal(calls.length, 1); assert.equal(errors.length, 1);
   missing = false; available = false; await commands.get('agentsfullai.vscode.modelRouter')(); assert.equal(calls.length, 1);
   available = true; vscode.workspace.isTrusted = false; await commands.get('agentsfullai.vscode.modelRouter')(); assert.equal(calls.length, 1);

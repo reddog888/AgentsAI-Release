@@ -33,7 +33,40 @@
     const toggleProxy = document.getElementById('modal-toggle-proxy');
     const groupBaseUrl = document.getElementById('form-group-base-url');
     const inputBaseUrl = document.getElementById('modal-base-url');
+    const btnPresetYetoken = document.getElementById('btn-preset-yetoken');
     const errorBox = document.getElementById('modal-error-msg');
+
+    const YETOKEN_PATHS = {
+      claude: '/v1/messages',
+      openai: '/v1/chat/completions',
+      gemini: '/v1beta',
+    };
+    const YETOKEN_ENDPOINTS = {
+      claude: `https://yetoken.vip${YETOKEN_PATHS.claude}`,
+      openai: `https://yetoken.vip${YETOKEN_PATHS.openai}`,
+      gemini: `https://yetoken.vip${YETOKEN_PATHS.gemini}`,
+    };
+    const RE_YETOKEN_PRESET_URL = /^(https:\/\/(?:api\.|www\.)?yetoken\.vip)\/(?:v1\/messages|v1\/chat\/completions|v1beta)\/?$/i;
+
+    function resolveYetokenOrigin(rawUrl) {
+      const m = String(rawUrl || '').trim().match(/^https:\/\/(?:api\.|www\.)?yetoken\.vip(?=\/|$)/i);
+      if (!m) return '';
+      // `api.yetoken.vip` and `www.yetoken.vip` have no DNS A record; canonical live host is `yetoken.vip`.
+      return 'https://yetoken.vip';
+    }
+
+    function isGeminiBaseEndpoint(prov, rawUrl) {
+      if (prov !== 'gemini' || !rawUrl) return false;
+      try {
+        const parsed = new URL(rawUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol)) return false;
+        const cleanPath = parsed.pathname.replace(/\/+$/, '');
+        return cleanPath === '' || /^\/v1(?:beta)?$/i.test(cleanPath);
+      } catch {
+        /* invalid URL is validated right below */
+        return false;
+      }
+    }
 
     if (!modal) return;
     if (modal.dataset.initialized === 'true') return;
@@ -93,18 +126,26 @@
         }
       }
 
-      // 2. Đồng bộ Chế độ thực thi (IDE vs CLI)
+      // 2. Đồng bộ Chế độ thực thi (IDE cho Gemini, CLI chỉ cho OpenAI; giữ nguyên bản ghi Claude cũ đã mang CLI khi mở sửa)
+      const isOpenAI = provider === 'openai';
+      const isClaude = provider === 'claude';
       const optExec = document.getElementById('opt-exec-ide-cli') || executionModeSelect?.querySelector('option[value="ide"], option[value="cli"]');
       const targetExecVal = isGemini ? 'ide' : 'cli';
       const targetExecText = isGemini ? 'IDE' : 'CLI';
+      const keepLegacyClaudeCli = modal.dataset.mode === 'edit' && isClaude && selectedMode === 'cli';
+      const isExecHidden = isClaude && !keepLegacyClaudeCli;
       if (optExec) {
         if (optExec.value !== targetExecVal) optExec.value = targetExecVal;
         if (optExec.textContent !== targetExecText) optExec.textContent = targetExecText;
+        if (optExec.hidden !== isExecHidden) optExec.hidden = isExecHidden;
+        if (optExec.disabled !== isExecHidden) optExec.disabled = isExecHidden;
       }
 
       if (executionModeSelect) {
         const current = selectedMode || executionModeSelect.value;
-        if (current === 'ide' || current === 'cli') {
+        if (isExecHidden && (current === 'ide' || current === 'cli')) {
+          executionModeSelect.value = 'web';
+        } else if (current === 'ide' || current === 'cli') {
           if (executionModeSelect.value !== targetExecVal) executionModeSelect.value = targetExecVal;
         } else if (current && executionModeSelect.value !== current) {
           executionModeSelect.value = current;
@@ -116,7 +157,7 @@
       if (modeHint) {
         const hintText = isGemini
           ? 'Chế độ IDE cho Gemini.'
-          : (provider === 'openai' ? 'Chế độ CLI cho OpenAI.' : 'Chế độ CLI cho Claude.');
+          : (isOpenAI ? 'Chế độ CLI cho OpenAI.' : 'Claude chỉ hỗ trợ Web và API.');
         if (modeHint.textContent !== hintText) modeHint.textContent = hintText;
       }
     }
@@ -128,15 +169,34 @@
       syncProxyVisibility();
     }
 
+    function authCredentialFamily(type) {
+      const clean = String(type || '').trim().toLowerCase();
+      if (clean === 'api_key') return 'api_key';
+      if (clean === 'cli_token' || clean === 'cookie' || clean === 'web_cookie') return 'web_session';
+      return clean;
+    }
+
+    function requiresFreshCredentialOnEdit() {
+      if (modal.dataset.mode !== 'edit') return false;
+      const orig = modal.dataset.originalAuthType || '';
+      const next = authTypeSelect ? authTypeSelect.value : '';
+      return Boolean(orig && next && authCredentialFamily(orig) !== authCredentialFamily(next));
+    }
+
     function openModal(mode = 'add', accData = null) {
       clearError();
       modal.dataset.mode = mode;
       const endpointHint = document.getElementById('base-url-hint');
-      if (endpointHint) endpointHint.textContent = accData?.base_url && !accData.api_endpoint_exact
-        ? 'Tài khoản đang lưu Base URL kiểu cũ. Khi lưu lại, hãy nhập endpoint đầy đủ từ nhà cung cấp; hệ thống không tự chuyển đổi.'
-        : 'Dán URL endpoint đầy đủ từ nhà cung cấp. Gửi đúng URL đã nhập, không tự nối đường dẫn.';
+      if (endpointHint) {
+        endpointHint.textContent = isGeminiBaseEndpoint(accData?.provider, accData?.base_url)
+          ? 'Endpoint Gemini (/v1beta): tự động ghép model Gemini đang chọn khi gửi yêu cầu.'
+          : (accData?.base_url && !accData.api_endpoint_exact
+            ? 'Tài khoản đang lưu Base URL kiểu cũ. Khi lưu lại, hãy nhập endpoint đầy đủ từ nhà cung cấp; hệ thống không tự chuyển đổi.'
+            : 'Dán URL endpoint đầy đủ từ nhà cung cấp. Gửi đúng URL đã nhập, không tự nối đường dẫn.');
+      }
 
       if (mode === 'edit' && accData) {
+        modal.dataset.originalAuthType = accData.auth_type || 'cli_token';
         if (modalTitle) modalTitle.textContent = `Chỉnh Sửa Tài Khoản: ${accData.id}`;
         if (inputId) {
           inputId.value = accData.id;
@@ -165,6 +225,7 @@
         }
         if (btnSaveText) btnSaveText.textContent = 'Lưu Thay Đổi';
       } else {
+        delete modal.dataset.originalAuthType;
         if (modalTitle) modalTitle.textContent = 'Thêm Tài Khoản Mới';
         if (inputId) {
           inputId.value = '';
@@ -275,6 +336,7 @@
       const isCookie = authTypeSelect.value === 'cli_token';
       const provider = providerSelect.value;
       const isEdit = modal.dataset.mode === 'edit';
+      const mustProvideNew = requiresFreshCredentialOnEdit();
 
       const targetHtml = isCookie
         ? (provider === 'gemini'
@@ -287,28 +349,70 @@
       }
 
       if (inputCredential && !inputCredential.value) {
-        const targetPlaceholder = isCookie
-          ? (isEdit ? '•••••••• (Để trống nếu không đổi khóa)' : '__Secure-xxx=... hoặc session cookies')
-          : (isEdit ? '•••••••• (Để trống nếu không đổi khóa)' : 'sk-... (Nhập API Key)');
+        const targetPlaceholder = mustProvideNew
+          ? (isCookie ? '__Secure-xxx=... (Bắt buộc nhập cookie mới)' : 'sk-... (Bắt buộc nhập API Key mới)')
+          : isCookie
+            ? (isEdit ? '•••••••• (Để trống nếu không đổi khóa)' : '__Secure-xxx=... hoặc session cookies')
+            : (isEdit ? '•••••••• (Để trống nếu không đổi khóa)' : 'sk-... (Nhập API Key)');
         if (inputCredential.placeholder !== targetPlaceholder) {
           inputCredential.placeholder = targetPlaceholder;
         }
+      }
+      if (isEdit && credentialHint && (!inputCredential || !inputCredential.value.trim())) {
+        credentialHint.innerHTML = mustProvideNew
+          ? '<span style="color: #f59e0b;">Bắt buộc nhập khóa bảo mật mới khi đổi loại xác thực.</span>'
+          : 'Để trống nếu giữ nguyên khóa cũ.';
       }
     }
 
     if (providerSelect) {
       providerSelect.addEventListener('change', () => {
         syncAllFields();
+        const prov = providerSelect.value;
         if (modal.dataset.mode !== 'edit' && inputId && !inputId.value) {
-          const prov = providerSelect.value;
           inputId.placeholder = `Ví dụ: ${prov}_acc_1`;
         }
+        if (inputBaseUrl && YETOKEN_PATHS[prov]) {
+          const curUrl = inputBaseUrl.value.trim();
+          if (RE_YETOKEN_PRESET_URL.test(curUrl)) {
+            const origin = resolveYetokenOrigin(curUrl) || 'https://yetoken.vip';
+            inputBaseUrl.value = `${origin}${YETOKEN_PATHS[prov]}`;
+          }
+        }
+      });
+    }
+
+    if (btnPresetYetoken && inputBaseUrl) {
+      btnPresetYetoken.addEventListener('click', () => {
+        const prov = providerSelect ? providerSelect.value : 'claude';
+        if (authTypeSelect) authTypeSelect.value = 'api_key';
+        if (executionModeSelect) executionModeSelect.value = 'api';
+        if (toggleProxy) toggleProxy.checked = true;
+        syncAllFields();
+        inputBaseUrl.value = YETOKEN_ENDPOINTS[prov] || YETOKEN_ENDPOINTS.claude;
+        clearError();
+        const endpointHint = document.getElementById('base-url-hint');
+        if (endpointHint) {
+          endpointHint.textContent = prov === 'gemini'
+            ? 'YeToken Gemini (/v1beta): tự động ghép model Gemini đang chọn, hỗ trợ đổi model tự do trên Select Model [Mod].'
+            : `Đã điền sẵn endpoint YeToken chuẩn cho ${prov.toUpperCase()}.`;
+        }
+        if (inputCredential && !inputCredential.value.trim()) inputCredential.focus();
       });
     }
 
     if (authTypeSelect) {
       authTypeSelect.addEventListener('change', () => {
-        if (authTypeSelect.value !== 'api_key') {
+        const authVal = authTypeSelect.value;
+        if (executionModeSelect) {
+          const prov = providerSelect?.value;
+          const nextMode = authVal === 'api_key' ? 'api'
+            : authVal === 'oauth_refresh' ? (prov === 'openai' ? 'cli' : 'web')
+            : authVal === 'ide_token' ? (prov === 'gemini' ? 'ide' : (prov === 'openai' ? 'cli' : 'web'))
+            : (authVal === 'cli_token' && executionModeSelect.value === 'api' ? 'web' : '');
+          if (nextMode) executionModeSelect.value = nextMode;
+        }
+        if (authVal !== 'api_key') {
           if (toggleProxy) toggleProxy.checked = false;
           if (inputBaseUrl) inputBaseUrl.value = '';
         }
@@ -370,7 +474,9 @@
           if (inputCredential.value.trim().length > 0) {
             credentialHint.innerHTML = '<span style="color: #10b981;">✓ Sẽ cập nhật khóa mới khi Lưu.</span>';
           } else {
-            credentialHint.innerHTML = 'Để trống nếu giữ nguyên khóa cũ.';
+            credentialHint.innerHTML = requiresFreshCredentialOnEdit()
+              ? '<span style="color: #f59e0b;">Bắt buộc nhập khóa bảo mật mới khi đổi loại xác thực.</span>'
+              : 'Để trống nếu giữ nguyên khóa cũ.';
           }
         }
       });
@@ -414,13 +520,14 @@
           openai: { free: 'ChatGPT Free', go: 'ChatGPT Go', k12: 'ChatGPT K12 / Edu', plus: 'ChatGPT Plus', pro: 'ChatGPT Pro', ultra: 'ChatGPT Team / Enterprise' },
           claude: { free: 'Claude Free', go: 'Claude Go', k12: 'Claude K12', plus: 'Claude Plus', pro: 'Claude Pro', ultra: 'Claude Team' }
         };
-        const api_endpoint_exact = auth_type === 'api_key' && execution_mode === 'api' && Boolean(toggleProxy?.checked);
+        const isGeminiBase = isGeminiBaseEndpoint(provider, base_url);
+        const api_endpoint_exact = auth_type === 'api_key' && execution_mode === 'api' && Boolean(toggleProxy?.checked) && !isGeminiBase;
         if (api_endpoint_exact) {
           try {
             const endpoint = new URL(base_url);
             if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.pathname === '/' || /^\/v\d+[a-z]*\/?$/i.test(endpoint.pathname)) throw new Error();
           } catch {
-            showError('Nhập endpoint đầy đủ, ví dụ https://api.mwapi.dev/v1/messages; không chỉ domain hoặc /v1.');
+            showError('Nhập endpoint đầy đủ, ví dụ https://yetoken.vip/v1/messages; không chỉ domain hoặc /v1.');
             inputBaseUrl?.focus(); return;
           }
         }
@@ -435,6 +542,12 @@
         if (isEdit && provider === 'gemini' && user_prefix && !/^\/u\/\d+$/.test(user_prefix)) {
           showError('Gemini Profile Prefix phải có định dạng /u/N, ví dụ /u/0 hoặc /u/1.');
           if (inputUserPrefix) inputUserPrefix.focus();
+          return;
+        }
+
+        if (isEdit && requiresFreshCredentialOnEdit() && !credential) {
+          showError('Đổi loại xác thực không tương thích bắt buộc phải nhập khóa bảo mật (Credential) mới.');
+          if (inputCredential) inputCredential.focus();
           return;
         }
 
